@@ -8,5 +8,5 @@
   // 只有 /api/* 會執行程式（計入每天的請求數），其他直接回檔案
   "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"], "not_found_handling": "404-page" },
   "routes": [{ "pattern": "knowtopia.csiesheep.com/*", "zone_name": "csiesheep.com" }],
-  "d1_databases": [{ "binding": "DB", "database_name": "knowtopia", "database_id": "TO-BE-CREATED", "migrations_dir": "migrations" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "knowtopia", "database_id": "614a9201-8745-4a81-8624-aea72d60bf06", "migrations_dir": "migrations" }]
 }

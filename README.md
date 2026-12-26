@@ -38,6 +38,8 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 
 需要 `CLOUDFLARE_API_TOKEN`，權限：Workers Scripts、Workers Routes、D1、Browser Rendering。推到 GitHub 不會自動部署。
 
+在 Claude 的雲端環境裡，金鑰不能存成 Network secrets：上傳網頁檔案時用的是 Cloudflare 發的臨時通行證，代理會把它換成存的金鑰，部署就會 401。建資料庫、跑 migration 不受影響。
+
 管理頁的 Worker 有三個 secret：`ACCESS_AUD`、`ACCESS_TEAM`、`OWNER_EMAIL`，跟遊戲間統計用同一個 Access。值不寫進 repo。
 
 要退回時，拿掉 `knowtopia.csiesheep.com/*` 這條路由。`/fortune`、`/usanp`、`/3dwiki` 是另外的 Worker，不受影響；新頁面也不能用這三個名字。
