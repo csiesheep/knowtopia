@@ -387,6 +387,19 @@ check('推薦：空的、已收錄的、斷線', { ...DESK, expectErrors: true }
   assert.equal(await page.inputValue('#why'), '寫了很久');
   site.state.down = false; await send(); await page.waitForSelector('[data-thanks]:visible');
 });
+check('Google Analytics：送造訪、打開了哪個站；留 utm，不送搜尋的字；自己測試時什麼都不送', DESK, async ({ page, context, site }) => {
+  const live = 'https://knowtopia.csiesheep.com', asked = [];
+  await context.route(/googletagmanager|google-analytics/, (r) => { asked.push(r.request().url()); return r.fulfill({ contentType: 'text/javascript', body: '' }); });
+  await context.route(live + '/**', async (r) => { const u = new URL(r.request().url()); if (r.request().method() !== 'GET') return r.fulfill({ status: 204 }); const got = await fetch(site.url + u.pathname + u.search); return r.fulfill({ status: got.status, contentType: got.headers.get('content-type') || '', body: Buffer.from(await got.arrayBuffer()) }); });
+  await context.route(/chatgpt\.site/, (r) => r.fulfill({ body: 'ok' }));
+  const layer = () => page.evaluate(() => (window.dataLayer || []).map((x) => JSON.stringify([...x])));
+  await page.goto(live + '/site/stroke-dino/?utm_source=threads&q=小明'); await page.waitForFunction(() => document.querySelector('script[src*=gtag]'));
+  const at = JSON.parse((await layer()).find((x) => x.startsWith('["config"')))[2]; assert.equal(at.page_location, live + '/site/stroke-dino/?utm_source=threads'); assert.equal(at.allow_google_signals, false);
+  assert.match(asked[0], /id=G-Q4VS3P3T58/);
+  await Promise.all([context.waitForEvent('page'), page.click('.chip >> text=第 2 課')]);
+  assert.deepEqual((await layer()).filter((x) => x.startsWith('["event"')), ['["event","open_site",{"site":"stroke-dino"}]']);
+  await page.goto(live + '/?internal=1'); await page.waitForTimeout(300); assert.deepEqual(await layer(), []);
+});
 check('自己測試時不記統計', DESK, async ({ page, go, events }) => {
   await go('/?internal=1'); await page.click('[data-save=usanp]'); await go('/site/fortune/');
   assert.deepEqual(await events(), []);

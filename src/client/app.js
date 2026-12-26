@@ -1,5 +1,5 @@
 import { $, $$ } from './dom.js';
-import './ga.js';
+import { tell } from './ga.js';
 import home from './home.js';
 import { note } from './log.js';
 import { sort } from './order.js';
@@ -17,7 +17,7 @@ for (const type of ['click', 'auxclick']) {
     const id = e.target.closest('[data-out]')?.dataset.out;
     if (!id || (type === 'auxclick' && e.button !== 1)) return;
     went(id);
-    if (!counted.has(id)) { counted.add(id); track('out', id); }
+    if (!counted.has(id)) { counted.add(id); track('out', id); tell('open_site', { site: id }); }
   });
 }
 // 換頁時，點的那張封面會移到介紹頁的位置（樣式 .going；不支援的瀏覽器就直接換頁）

@@ -126,6 +126,9 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--sea);flex:none;ma
 .facts{margin-top:14px;font-size:15px;color:#3c5268}.facts+.facts{margin-top:6px}
 .intro .sub{margin:22px 0 6px}
 .links{display:flex;gap:24px;margin-top:8px}
+.more{margin-top:14px;max-width:44em}.more p{font-size:17px;line-height:1.75}.more p+p{margin-top:10px}.more .chips{margin-bottom:0}.two-up{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0 44px;max-width:none}
+.about{font-size:17px;margin:-4px 0 16px}
+.what{margin-top:44px}.what h2{margin-bottom:8px}.what p{font-size:17px;line-height:1.75;max-width:44em}.what ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 44px;margin-top:12px}.what li{line-height:1.6}.what li a{font-weight:700;margin-right:10px;white-space:nowrap}
 .next{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
 .row-site{display:flex;align-items:center;gap:11px;padding:10px 0;border-top:1px solid var(--line)}
 .row-site img,.gone{flex:none;width:60px;height:75px;border-radius:10px;object-fit:cover;background:var(--mist)}
@@ -245,7 +248,7 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 @media(min-width:701px){.logo{width:270px}.top{padding-top:14px}.slogan{font-size:18px}.motto a{font-size:16px}}
 @media(min-width:1001px){.hero{grid-template-columns:minmax(0,1fr) 420px;align-items:center;gap:12px 40px;padding-top:4px}.motto{gap:22px}.slogan{margin:0}
 .many{flex-wrap:wrap;justify-content:center;gap:6px 14px;max-width:1160px}.many .isle{flex:0 0 calc((100% - (var(--c) - 1)*14px)/var(--c))}.c6{--c:6}.c7{--c:7}.c8{--c:8}.c5{--c:5}.c9{--c:9}.c10{--c:10}}
-@media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{gap:20px 28px}.intro h1{font-size:32px}.next{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1000px){.two-up{gap:0 28px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{gap:20px 28px}.intro h1{font-size:32px}.next{grid-template-columns:minmax(0,1fr)}
 .many{overflow:auto hidden;scrollbar-width:none;margin:-26px -20px 0;padding:26px 20px 0;pointer-events:none}.many .isle{flex:0 0 calc((100% - 80px)/5.5);pointer-events:auto}}
 @media(max-width:700px){
 .wrap{padding-left:16px;padding-right:16px}
@@ -261,6 +264,6 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 .look-big [data-page=home] :is(.isles,.many){gap:6px 4%;margin:2px 0 0}.look-big [data-page=home] .isle{flex:0 0 47%;font-size:21px}.look-big [data-page=home] .isle:last-child:nth-child(odd){margin-top:-18px}
 .cards{grid-template-columns:minmax(0,1fr);gap:12px}
 .card{display:grid;grid-template-columns:116px minmax(0,1fr)}.card picture,.card img{height:100%}.card img{aspect-ratio:auto}
-.intro{grid-template-columns:minmax(0,1fr)}.intro h1{font-size:28px}
+.intro,.two-up,.what ul{grid-template-columns:minmax(0,1fr)}.intro h1{font-size:28px}.what{margin-top:32px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.art,.card,.card img{transition:none}.isle:hover .art{translate:none}.card:hover,.card:hover img{transform:none}}

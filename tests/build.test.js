@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { COVERS, ISLES, TAGS, live, withTag } from '../src/shared/data.js';
+import { COVERS, ISLES, TAGS, live, startUrl, withTag } from '../src/shared/data.js';
 import { facts } from '../src/site/pages.js';
 import { cover } from '../tools/shot.mjs';
 
@@ -23,7 +23,7 @@ test('每一頁有標題、說明、預覽圖，站內連結都打得開', () =>
     assert.ok(!seen.has(title), `標題重複 ${title}`); seen.add(title);
     assert.match(h, /<meta name="description" content="[^"]{8,}">/, f);
     assert.equal((h.match(/<h1/g) || []).length, 1, f);
-    assert.ok(there(new URL(h.match(/og:image" content="([^"]+)"/)[1]).pathname), f);
+    assert.ok(there(new URL(h.match(/og:image" content="([^"]+)"/)[1]).pathname), f); assert.match(h, /og:image:alt" content="[^"]{4,}"/, f);
     for (const [, url] of h.matchAll(/(?:href|src|srcset)="(\/[^"]*)"/g)) assert.ok(there(url), `${f} → ${url}`);
     assert.doesNotMatch(h, / style="|undefined|\[object/, f); // 安全規則會擋掉行內樣式
   }
@@ -46,6 +46,25 @@ test('搜尋引擎看得到的頁都在 sitemap，書籤和找不到的頁不在
     if (canonical) assert.ok(map.includes(`<loc>${canonical}</loc>`), f); else assert.match(h, /content="noindex"/, f);
   }
   assert.ok(!map.includes('bookmarks')); assert.ok(!map.includes('recommend'), '推薦搬進「我的」了');
+});
+test('搜尋引擎讀的：標題有別人會搜的詞、說明不重複、結構化資料讀得懂而且跟畫面一致', async () => {
+  const said = new Set();
+  for (const [f, h] of Object.entries(html)) {
+    if (h.includes('content="noindex"')) { assert.ok(!h.includes('ld+json'), f); continue; }
+    const title = h.match(/<title>([^<]+)/)[1], desc = h.match(/name="description" content="([^"]*)"/)[1];
+    assert.ok([...title].length <= 42, `${f} 標題 ${[...title].length} 字`); assert.ok([...desc].length >= 40, `${f} 說明 ${[...desc].length} 字`);
+    assert.ok(!said.has(desc), f); said.add(desc);
+    const graph = JSON.parse(h.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'], trail = graph.find((x) => x['@type'] === 'BreadcrumbList');
+    for (const x of [...(trail?.itemListElement || []).map((x) => x.item), ...graph.flatMap((x) => (x.itemListElement || x.mainEntity?.itemListElement || []).map((y) => y.url)).filter(Boolean)]) assert.ok(there(new URL(x).pathname), `${f} → ${x}`);
+    if (f !== 'index.html') assert.equal(trail.itemListElement.at(-1).item, h.match(/rel="canonical" href="([^"]+)"/)[1], f);
+  }
+  for (const s of live) {
+    const h = html[`site/${s.id}/index.html`]; assert.ok(h.includes(`<title>${s.name}：${s.key}｜`), s.id);
+    for (const x of s.more) assert.ok(h.includes(x), s.id); for (const [name, to] of s.start || []) assert.ok(h.includes(`href="${startUrl(s, to).replace(/&/g, '&amp;')}"`), name);
+    const { width, height } = await sharp(path.join(dist, new URL(h.match(/og:image" content="([^"]+)"/)[1]).pathname)).metadata(); assert.ok(h.includes(`og:image:width" content="${width}"`) && h.includes(`og:image:height" content="${height}"`), s.id);
+  }
+  const ico = readFileSync(path.join(dist, 'favicon.ico')); assert.equal(ico.readUInt16LE(2), 1); assert.equal((await sharp(ico.subarray(22)).metadata()).width, 48);
+  const map = readFileSync(path.join(dist, 'sitemap.xml'), 'utf8'); for (const [, img] of map.matchAll(/<image:loc>([^<]+)/g)) assert.ok(there(new URL(img).pathname), img); assert.equal((map.match(/<image:loc>/g) || []).length, live.length);
 });
 test('robots.txt 列出同一個網域的四份 sitemap', () => {
   const robots = readFileSync(path.join(dist, 'robots.txt'), 'utf8');

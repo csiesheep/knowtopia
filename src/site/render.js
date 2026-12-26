@@ -21,11 +21,12 @@ export function render(a) {
   return out;
 }
 
-export const sitemap = () => {
-  const newest = (list) => list.map((s) => s.added).sort().at(-1);
+/** share：每個站的預覽圖，讓圖片搜尋也找得到。 */
+export const sitemap = (share = {}) => {
+  const day = (s) => s.updated || s.added, newest = (list) => list.map(day).sort().at(-1);
   const rows = [['/', newest(live)], ...TAGS.filter((t) => withTag(t.name).length).map((t) => [`/tag/${t.slug}/`, newest(withTag(t.name))]),
-    ...live.map((s) => [`/site/${s.id}/`, s.added]), ['/isles/', newest(live)]];
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.map(([p, d]) => `<url><loc>${ORIGIN}${p}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
+    ...live.map((s) => [`/site/${s.id}/`, day(s), share[s.id]]), ['/isles/', newest(live)]];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${rows.map(([p, d, img]) => `<url><loc>${ORIGIN}${p}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}${img ? `<image:image><image:loc>${ORIGIN}${img}</image:loc></image:image>` : ''}</url>`).join('\n')}\n</urlset>\n`;
 };
 
 /** 用標題字型的字：站名、h1 到 h3、class 有 d 的，加上瀏覽器程式會寫的。 */

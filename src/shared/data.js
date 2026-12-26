@@ -25,6 +25,8 @@ export function nextSites(site, n = 3, sites = live) {
   const near = [...same.slice(at + 1), ...same.slice(0, at)].slice(0, n);
   return [...near, ...elsewhere(site.tags[0], n - near.length, sites)];
 }
+/** 站裡面某一頁的完整網址。 */
+export const startUrl = (site, to) => new URL(to, site.url).href;
 export const byId = new Map(SITES.map((s) => [s.id, s]));
 export const urlMap = (sites) => new Map(sites.flatMap((s) => [s.url, ...(s.oldUrls || [])].map((u) => [normUrl(u), s])));
 export const byUrl = urlMap(SITES);
@@ -63,11 +65,14 @@ export function checkData({ isles = ISLES, subs = SUBS, sites = SITES, has = () 
     if (!s.name || !s.line) say('缺站名或介紹');
     else if (len(s.line) > 30) say(`介紹 ${len(s.line)} 字，超過 30`);
     if ((s.can || []).length > 3) say('「在這裡可以」超過 3 點');
+    if (!s.off && (!s.key || len(s.key) > 20)) say('key（標題裡別人會搜的說法）沒寫或超過 20 字');
+    if (!s.off && (s.more?.length !== 2 || len(s.more.join('')) < 60)) say('more（介紹頁的兩段話）沒寫或太短');
+    for (const [name, to] of s.start || []) if (!name || startUrl(s, to).split('/')[2] !== new URL(s.url).host) say(`「先看這些」的「${name}」不在這個站裡`);
     if (!isles.some((i) => i.name === s.tags?.[0])) say(`第一個標籤「${s.tags?.[0]}」不是島`);
     for (const t of s.tags || []) if (!names.has(t)) say(`沒有「${t}」這個標籤`);
     if (!s.forms?.length || s.forms.some((f) => !FORMS.includes(f))) say('形式不對');
     if (!s.langs?.length || typeof s.mobile !== 'boolean' || !s.cost) say('缺介面語言、裝置或費用');
-    if (!/^\d{4}-\d\d-\d\d$/.test(s.added)) say('上架日期格式不對');
+    for (const d of [s.added, s.updated || s.added]) if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < s.added) say('上架或更新的日期不對');
     if (s.off) continue;
     for (const x of ['.jpg', '-wide.webp', '-tall.webp']) if (!has(`shots/${s.id}${x}`)) say(`缺截圖 ${s.id}${x}`);
     for (const [k, size] of Object.entries(COVERS)) {

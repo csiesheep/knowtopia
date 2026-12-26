@@ -11,8 +11,14 @@ const SWELLS = '<div class="swells" aria-hidden="true"><i></i><i></i><i></i><i><
 
 export const searchForm = `<form class="find" action="/" role="search"><label for="q" class="vh">找一個站</label>${LENS}<input id="q" name="q" type="search" placeholder="找站名、分類、作者" autocomplete="off" enterkeyhint="search" maxlength="60"></form>`;
 
+/** 給搜尋引擎讀的資料（schema.org）。 */
+const data = (graph) => `\n<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+/** 首頁 › 島 › 站。steps：[[名字, 路徑]…]，不用寫首頁。 */
+export const trail = (steps) => ({ '@type': 'BreadcrumbList', itemListElement: [[NAME, '/'], ...steps].map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: ORIGIN + path })) });
+export const SITE = { '@type': 'WebSite', '@id': ORIGIN + '/#site', name: NAME, alternateName: 'Knowtopia', url: ORIGIN + '/', inLanguage: 'zh-Hant-TW' };
+
 /** a：建置時算好的檔名 { css, js, font, icon, touch, og … } 和招牌字 logo。sea：藍色海面上、選單下面的內容。首頁的招牌字就是大標題。 */
-export function layout(a, { page, title, desc, path, image, sea = '', body, noindex, head = '' }) {
+export function layout(a, { page, title, desc, path, image, imageAlt, sea = '', body, noindex, head = '', ld }) {
   const url = ORIGIN + path, here = (p) => (p === path ? ' aria-current="page"' : ''), top = page === 'home' ? 'h1' : 'div';
   return `<!doctype html>
 <html lang="zh-Hant-TW" class="look-big">
@@ -21,7 +27,7 @@ export function layout(a, { page, title, desc, path, image, sea = '', body, noin
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`}
+${noindex ? '<meta name="robots" content="noindex">' : `<meta name="robots" content="max-image-preview:large">\n<link rel="canonical" href="${url}">`}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${NAME}">
 <meta property="og:locale" content="zh_TW">
@@ -29,15 +35,19 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${ORIGIN}${image || a.og}">
+<meta property="og:image:width" content="${image ? 1280 : 1200}">
+<meta property="og:image:height" content="${image ? 720 : 630}">
+<meta property="og:image:alt" content="${esc(imageAlt || '知識烏托邦：海上的一群島，每座島是一個主題')}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b679f">
-<link rel="icon" href="${a.icon}" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="${a.icon}" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="${a.touch}">
 <link rel="preload" href="${a.font}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${a.css}">
 <script src="${a.first}"></script>
 <noscript><link rel="stylesheet" href="${a.noscript}"></noscript>
-<script type="module" src="${a.js}"></script>${a.shared.map((x) => `<link rel="modulepreload" href="${x}">`).join('')}${head}
+<script type="module" src="${a.js}"></script>${a.shared.map((x) => `<link rel="modulepreload" href="${x}">`).join('')}${ld ? data(ld) : ''}${head}
 </head>
 <body data-page="${page}">
 <a class="skip" href="#main">跳到內容</a>
@@ -46,7 +56,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 ${sea}${WAVE}
 </div>
 ${body}
-<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤和看過的站只存在你的裝置。</div></footer>
+<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤、看過的清單和小動物只存在你的裝置。<br>我們用 Google Analytics 算有多少人來、哪個站被點了幾次，不會送出搜尋的字、書籤和小動物的名字。</div></footer>
 </body>
 </html>
 `;

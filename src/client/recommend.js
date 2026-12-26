@@ -2,6 +2,7 @@ import { ISLES } from 'virtual:data';
 import { REASONS } from '../shared/words.js';
 import { normUrl } from '../shared/url.js';
 import { $, $$, h, post } from './dom.js';
+import { tell } from './ga.js';
 import { earn } from './play.js';
 
 const day = (ms) => { const d = new Date(ms + 8 * 3600000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
@@ -49,7 +50,7 @@ export default function recommend() {
       if (!r.ok) { said.textContent = SAID[body.error] || '送不出去，內容還在，等一下再試。'; return; }
       if (body.again) return wrong('這個站你推薦過了，狀態在下面。');
       recs = [body.rec, ...recs]; list();
-      form.reset(); form.hidden = true; thanks.hidden = false; $('.done', thanks).focus();
+      tell('recommend_site'); form.reset(); form.hidden = true; thanks.hidden = false; $('.done', thanks).focus();
     } catch { said.textContent = '送不出去，內容還在，再按一次送出。'; } finally { sending = false; button.disabled = false; }
   });
   $('[data-again]').addEventListener('click', () => { thanks.hidden = true; form.hidden = false; url.focus(); });

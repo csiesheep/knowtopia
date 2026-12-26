@@ -1,11 +1,12 @@
 // 主標籤就是島，畫面上照這裡的順序排。每座島要有一張 data/isles/<slug>.svg。
+// about 接在島名後面當網頁標題；intro 是那座島頁面上的一句話，有站的島才需要。
 // 還沒有站的島只出現在「全部的島」那一頁；有站上架就會自己出現在首頁。細分標籤沒有插圖。slug 會出現在網址，上線後不改。
 export const ISLES = [
-  { slug: 'chinese', name: '中文', about: '學中文的站', color: '#f7a896' },
-  { slug: 'english', name: '英文', about: '學英文的站', color: '#ffb976' },
-  { slug: 'science', name: '科普', about: '看懂東西怎麼運作的站', color: '#d6c9f7' },
-  { slug: 'travel', name: '旅遊', about: '帶你到處看看的站', color: '#9bd884' },
-  { slug: 'fortune', name: '算命', about: '看命盤、算運勢的站', color: '#f7c62f' },
+  { slug: 'chinese', name: '中文', about: '學中文的站', intro: '認國字、練筆順、讀唐詩，在家也能一點一點學中文。', color: '#f7a896' },
+  { slug: 'english', name: '英文', about: '學英文的站', intro: '聽發音、認母音，用小遊戲把英文變熟。', color: '#ffb976' },
+  { slug: 'science', name: '科普', about: '看懂東西怎麼運作的站', intro: '東西為什麼會動、裡面長什麼樣子，轉一轉、拆開來就看得懂。', color: '#d6c9f7' },
+  { slug: 'travel', name: '旅遊', about: '帶你到處看看的站', intro: '還沒出門，先到當地的地圖上走一走。', color: '#9bd884' },
+  { slug: 'fortune', name: '算命', about: '看命盤、算運勢的站', intro: '八字、紫微斗數、星盤，輸入生日就能看。僅供娛樂參考。', color: '#f7c62f' },
   { slug: 'math', name: '數學', about: '算數學、玩圖形的站', color: '#a3daf6' },
   { slug: 'history', name: '歷史', about: '回到以前看看的站', color: '#efd2a2' },
   { slug: 'geography', name: '地理', about: '看地圖、認識世界的站', color: '#92ddcf' },
@@ -23,6 +24,6 @@ export const ISLES = [
   { slug: 'craft', name: '手作', about: '動手做東西的站', color: '#ebe4d8' },
 ];
 export const SUBS = [
-  { slug: 'us', name: '美國' },
-  { slug: 'tang-poetry', name: '唐詩' },
+  { slug: 'us', name: '美國', intro: '想認識美國的風景和地方，從這裡開始。' },
+  { slug: 'tang-poetry', name: '唐詩', intro: '一首一首讀唐詩、背唐詩，親子可以一起。' },
 ];

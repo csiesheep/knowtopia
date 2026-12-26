@@ -96,7 +96,11 @@ put('dist-admin/_headers', read('admin/_headers'));
 const missing = [...displayChars([...pages.values(), adminHtml])].filter((c) => !read('assets/huninn.txt').includes(c));
 if (missing.length) stop('標題字型少了這些字，請執行 node tools/font.mjs：', [missing.join('')]);
 
-put('dist/sitemap.xml', sitemap());
+put('dist/sitemap.xml', sitemap(share));
+// 搜尋結果旁邊的小圖示，和不認得 SVG 圖示的瀏覽器用：一個只裝一張 48×48 PNG 的 .ico
+const dot = await sharp(Buffer.from(read('assets/icon.svg')), { density: 300 }).resize(48, 48).png().toBuffer(), ico = Buffer.alloc(22);
+ico.writeUInt16LE(1, 2); ico.writeUInt16LE(1, 4); ico[6] = 48; ico[7] = 48; ico.writeUInt16LE(1, 10); ico.writeUInt16LE(32, 12); ico.writeUInt32LE(dot.length, 14); ico.writeUInt32LE(22, 18);
+put('dist/favicon.ico', Buffer.concat([ico, dot]));
 copyFileSync(at('assets/robots.txt'), at('dist/robots.txt'));
 copyFileSync(at('assets/_headers'), at('dist/_headers'));
 copyFileSync(at('assets/_redirects'), at('dist/_redirects'));

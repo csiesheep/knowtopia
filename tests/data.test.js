@@ -18,6 +18,9 @@ test('錯的資料會被擋下', () => {
   assert.match(bad({ sites: [{ ...one, line: '字'.repeat(31) }] }), /超過 30/);
   assert.match(bad({ sites: [{ ...one, crop: { ...one.crop, tall: [1000, 0, 300] } }] }), /取景 tall/);
   assert.match(bad({ sites: [{ ...one, crop: undefined }] }), /取景 wide/);
+  assert.match(bad({ sites: [{ ...one, key: '' }] }), /key/); assert.match(bad({ sites: [{ ...one, more: ['太短'] }] }), /more/);
+  assert.match(bad({ sites: [{ ...one, start: [['別人的頁', 'https://example.com/']] }] }), /「別人的頁」不在這個站裡/);
+  assert.match(bad({ sites: [{ ...one, updated: '2025-01-01' }] }), /日期不對/);
   assert.match(bad({ isles: [...ISLES, { slug: 'stars', name: '星星和月亮', about: '算數學的站', color: '#aabbcc' }] }), /島名最多 4 個字/);
   assert.match(bad({ isles: [...ISLES, { slug: 'stars', name: '天文', about: '看星星的站', color: '#aabbcc' }] }), /「天文」島沒有插圖/);
 });
