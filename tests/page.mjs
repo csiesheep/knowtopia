@@ -4,6 +4,9 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import worker from '../src/worker.js';
 import { live } from '../src/shared/data.js';
+import adminWorker from '../src/admin.js';
+import { DAY, twDay } from '../src/server/http.js';
+import { AUD, EMAIL, TEAM, signer } from './jwt.mjs';
 import { serve } from './serve.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -232,6 +235,59 @@ check('沒有 JavaScript 也看得到站和連結', { ...PHONE, javaScriptEnable
   await go('/site/usanp/'); assert.ok(await page.locator('[data-out]').isVisible());
   assert.equal(await page.locator('.three:visible').count(), 0);
 });
+// ---- 管理頁 ----
+const me = await signer(), secrets = { ACCESS_AUD: AUD, ACCESS_TEAM: TEAM, OWNER_EMAIL: EMAIL };
+globalThis.caches = { default: { match: async () => undefined, put: async () => {} } }; // Workers 才有的快取
+const realFetch = globalThis.fetch;
+globalThis.fetch = (u, o) => (String(u).startsWith(TEAM) ? Promise.resolve(Response.json({ keys: [me.jwk] })) : realFetch(u, o));
+const asOwner = async () => serve({ worker: adminWorker, dir: 'dist-admin', env: { ...secrets }, headers: { 'cf-access-jwt-assertion': await me.sign() } });
+const seed = (db) => {
+  const now = Date.now(), day = (n) => twDay(now - n * DAY);
+  const e = (u, n, t, k = null, ref = null, dev = 'mobile') => db.rows('INSERT INTO events (u,t,k,ref,dev,day,at) VALUES (?,?,?,?,?,?,1)', u, t, k, ref, dev, day(n));
+  for (let i = 0; i < 40; i++) { const u = 'p' + i, n = i % 13, s = live[i % live.length].id; e(u, n, 'visit', null, ['threads', 'google', 'direct', 'line'][i % 4]); e(u, n, 'isle', ['travel', 'chinese', 'fortune'][i % 3]); e(u, n, 'view', s); if (i % 2) e(u, n, 'out', s); if (i % 5 === 0) e(u, n, 'save', s); if (i % 8 === 0) e(u, n, 'miss', ['數學', '日文'][i % 16 ? 0 : 1]); }
+  for (let i = 0; i < 7; i++) e('b' + i, i, 'visit', null, 'direct', 'desktop');
+  const rec = (id, u, url, note, tags, mine) => db.rows('INSERT INTO recs (id,u,url,url_norm,note,tags,mine,created_at) VALUES (?,?,?,?,?,?,?,?)', id, u, 'https://' + url, url, note, tags, mine, now - 1000);
+  rec('1', 'a', 'example.com/bridges', '橋怎麼蓋 <img src=x onerror=alert(1)>', '["科普"]', 1); rec('2', 'b', 'example.com/bridges', null, '["美國"]', 0); rec('3', 'a', 'example.com/math', '算數學', '[]', 0);
+  db.rows("INSERT INTO reports (id,u,site,why,note,created_at) VALUES ('1','a','vowel-forest','wrong','第 3 關的聲音不對',?)", now);
+  db.rows("INSERT INTO health (site,fails,code,day) VALUES ('little-poet',2,'503',?)", day(0));
+};
+for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`管理頁（${size}）：統計、推薦、回報、打不開的站都能處理`, o, async ({ page, go, site, text }) => {
+  seed(site.db);
+  await go('/knowtopia/');
+  await page.waitForSelector('.nums .d'); await page.waitForSelector('[data-recs] h3');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), o.viewport.width);
+  assert.match(await text('.nums'), /扣掉 7 個疑似機器人|扣掉 \d+ 個疑似機器人/);
+  assert.equal(await page.locator('.days button').count(), 14);
+  if (shots) await page.screenshot({ path: `${shots}/管理_${size}.png`, fullPage: true });
+  assert.equal(await page.locator('[data-recs] img').count(), 0, '陌生人寫的字只當文字');
+  assert.match(await text('[data-recs]'), /<img src=x/);
+  const bridges = page.locator('[data-recs] > li', { hasText: 'example.com/bridges' }), math = page.locator('[data-recs] > li', { hasText: 'example.com/math' });
+  assert.ok(await bridges.locator('input[value=科普]').isChecked(), '先幫忙選好推薦的人選的島');
+  await math.getByRole('button', { name: '上架', exact: true }).click();
+  assert.match(await text('[data-wrong]'), /要放在哪座島/);
+  await math.getByPlaceholder('新的島').fill('數學'); await math.getByPlaceholder(/新的細分/).fill('幾何、代數');
+  await math.getByRole('button', { name: '上架', exact: true }).click();
+  await page.waitForFunction(() => /等下次更新：數學、幾何、代數/.test(document.querySelector('[data-recs]').textContent));
+  await bridges.locator('select').selectOption('login'); await bridges.getByRole('button', { name: '不上架' }).click();
+  await page.waitForFunction(() => /沒有上架：要登入/.test(document.querySelector('[data-recs]').textContent));
+  assert.deepEqual(site.db.rows('SELECT id, state FROM recs ORDER BY id').map((r) => r.state), ['rejected', 'rejected', 'approved']);
+  await page.locator('[data-reports]').getByPlaceholder(/要改什麼/).fill('換掉聲音'); await page.locator('[data-reports]').getByRole('button', { name: '下次更新時修改' }).click();
+  await page.waitForFunction(() => /等下次更新：修改（換掉聲音）/.test(document.querySelector('[data-reports]').textContent));
+  await page.locator('[data-broken]').getByRole('button', { name: '不用處理' }).click();
+  await page.waitForFunction(() => /每個站都打得開/.test(document.querySelector('[data-broken]').textContent));
+  assert.deepEqual(await page.locator('.counts .d').allInnerTexts(), ['0', '0', '0']);
+  await page.click('[data-range="30d"]'); await page.waitForFunction(() => document.querySelector('.nums .d').textContent === '40');
+}, asOwner);
+check('管理頁：還沒有資料時說得清楚', DESK, async ({ page, go, text }) => {
+  await go('/knowtopia/'); await page.waitForSelector('.nums .d');
+  assert.match(await text('main'), /還沒有人來/); await page.waitForSelector('[data-recs] .none');
+  assert.match(await text('.todo'), /沒有新的推薦[^]*沒有回報/);
+}, asOwner);
+check('管理頁：沒登入就拿不到資料', { ...DESK, expectErrors: true }, async ({ page, go, text }) => {
+  await go('/knowtopia/'); await page.waitForSelector('[data-wrong]:visible');
+  assert.match(await text('[data-wrong]'), /登入過期/); assert.equal(await page.locator('.nums .d').count(), 0);
+}, () => serve({ worker: adminWorker, dir: 'dist-admin', env: { ...secrets } }));
+
 // 每一項有自己的伺服器、資料庫和瀏覽器分頁，可以同時跑
 await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await run(jobs.shift()); }));
 await browser.close();

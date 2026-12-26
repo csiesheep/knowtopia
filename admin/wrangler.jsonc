@@ -1,0 +1,18 @@
+{
+  // 統計與管理頁 https://hub-monitor.csiesheep.com/knowtopia/ 。那個網域是遊戲間的 hub-monitor Worker，路由比較精確的先接。
+  "name": "knowtopia-admin",
+  "main": "../src/admin.js",
+  "compatibility_date": "2026-12-01",
+  // 每天的檢查要連到同一個網域的 fortune、usanp、3dwiki；沒有這個設定會繞過它們的 Worker，誤判成壞掉
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "../dist-admin", "binding": "ASSETS", "run_worker_first": ["/knowtopia/api/*"] },
+  "routes": [
+    { "pattern": "hub-monitor.csiesheep.com/knowtopia", "zone_name": "csiesheep.com" },
+    { "pattern": "hub-monitor.csiesheep.com/knowtopia/*", "zone_name": "csiesheep.com" }
+  ],
+  // 台灣時間早上 6:10、6:20、6:30：一次查 25 個站，查過的會跳過
+  "triggers": { "crons": ["10,20,30 22 * * *"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "knowtopia", "database_id": "TO-BE-CREATED" }]
+}
