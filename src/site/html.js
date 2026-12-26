@@ -6,7 +6,8 @@ export const ORIGIN = 'https://knowtopia.csiesheep.com';
 export const NAME = '知識烏托邦';
 
 const LENS = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l5 5"/></svg>';
-const WAVE = '<div class="wave" aria-hidden="true"><i></i><i></i><i></i></div>'; // 三層浪，樣式在 styles.css，會動的在 motion.css
+// 海：四層遠近不同的浪在後面，三層近浪和泡沫在最下面。樣式在 styles.css，會動的在 motion.css
+const SWELLS = '<div class="swells" aria-hidden="true"><i></i><i></i><i></i><i></i></div>', WAVE = '<div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
 
 export const searchForm = `<form class="find" action="/" role="search"><label for="q" class="vh">找一個站</label>${LENS}<input id="q" name="q" type="search" placeholder="找站名、分類、作者" autocomplete="off" enterkeyhint="search" maxlength="60"></form>`;
 
@@ -39,7 +40,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 </head>
 <body data-page="${page}">
 <a class="skip" href="#main">跳到內容</a>
-<div class="sea">
+<div class="sea">${SWELLS}
 <header class="wrap top"><${top} class="brand"><a href="/"><span class="vh">${NAME}</span>${a.logo}</a></${top}><nav aria-label="主選單"><a class="marks" href="/my/"${here('/my/')}>${BOOKMARK}我的<span class="count" data-saved-count></span></a><a class="pill" href="/recommend/"${here('/recommend/')}>推薦<span class="more">一個站</span></a></nav></header>
 ${sea}${WAVE}
 </div>

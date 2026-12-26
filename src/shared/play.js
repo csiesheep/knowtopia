@@ -4,6 +4,7 @@
 export const STAY = 60e3;         // 在作者的網站待這麼久再回來，才有小魚
 export const LONG = 5 * 60e3;     // 「認真看」
 export const AWAY = 3 * 3600e3;   // 離開更久就不知道是不是真的在看，只給小魚
+export const ASHORE = 4;          // 島上一次最多幾隻，其他的在圖鑑裡，點一下就來
 export const DAILY = 5, FINDS = 2; // 一天最多幾條小魚、撿到幾樣東西
 export const BIG = 5, CAPTAIN = 15; // 吃到幾條會長大、會當船長
 export const NAME_MAX = 8;
@@ -22,7 +23,8 @@ export const STICKERS = [
   { id: 'flag', name: '發現新島', how: '推薦的站上架了' },
 ];
 export const isleSticker = (i) => ({ id: 'i-' + i.slug, name: `${i.name}島`, how: `打開${i.name}島的一個站` });
-export const PETS = { turtle: '海龜', penguin: '企鵝', seal: '海豹', octopus: '章魚', fox: '小狐狸', owl: '貓頭鷹' };
+export const PETS = { turtle: '海龜', penguin: '企鵝', seal: '海豹', octopus: '章魚', fox: '小狐狸', owl: '貓頭鷹',
+  cat: '小貓', dog: '小狗', panda: '熊貓', dino: '恐龍', unicorn: '獨角獸', robot: '機器人', alien: '外星人' };
 export const TRAITS = ['好奇的', '愛吃的', '愛睡覺的', '愛講話的', '害羞的']; // 孵出來的時候決定
 export const GROUNDS = { grass: '草地', sand: '沙灘', snow: '雪地', sakura: '櫻花', candy: '糖果' };
 /** 帽子：[名字, 要幾張貼紙]。船長帽要牠自己當上船長。長大才戴得住。 */
@@ -36,7 +38,7 @@ export const THINGS = {
   pavilion: ['亭子', 'chinese', 26, '亭子沒有牆，走累了進去坐一下。'],
   blocks: ['字母積木', 'english', 16, 'A、B、C 是前三個，英文字母一共有 26 個。'],
   booth: ['電話亭', 'english', 19, '紅色的電話亭，是從英國來的。'],
-  bus: ['雙層巴士', 'english', 24, '倫敦的公車有兩層，坐上面看得遠。'],
+  bus: ['雙層巴士', 'english', 24, '倫敦很多公車有兩層，坐上面看得遠。'],
   scope: ['望遠鏡', 'science', 17, '用望遠鏡看月亮，看得到一個一個的坑。'],
   planet: ['土星燈', 'science', 17, '土星的環，是很多很多冰塊和石頭。'],
   rocket: ['火箭', 'science', 20, '火箭往下噴氣，自己就往上飛。'],
@@ -73,7 +75,8 @@ export function clean(v) {
   s.got = dates(v.got, (id) => /^[a-z-]{2,24}$/.test(id)); s.have = dates(v.have, (id) => Object.hasOwn(THINGS, id));
   s.gifts = [...new Set(list(v.gifts))].filter((id) => Object.hasOwn(s.have, id));
   Object.assign(s, { fish: count(v.fish), days: count(v.days), day: date(v.day), today: count(v.today, DAILY), found: count(v.found, FINDS), egg: v.egg ? 1 : 0 });
-  for (const p of list(v.pets)) {
+  for (const x of list(v.pets)) {
+    const p = Array.isArray(x) ? { k: x[0], n: x[1], f: x[2], t: x[3], h: x[4], d: x[5] } : x;
     if (!p || !Object.hasOwn(PETS, p.k) || s.pets.some((x) => x.k === p.k)) continue;
     s.pets.push({ k: p.k, n: shortName(p.n), f: count(p.f, CAPTAIN), t: count(p.t, TRAITS.length - 1), h: Object.hasOwn(HATS, p.h) ? p.h : '', d: [0, 1, 2].map((i) => date(list(p.d)[i])) });
   }
@@ -86,13 +89,18 @@ export function clean(v) {
 export function merge(now, old) {
   const same = old.day === now.day, mine = old.pets.length ? old : now, have = { ...now.have, ...old.have }, put = mine.home.put;
   return { got: { ...now.got, ...old.got }, have, gifts: Object.keys(have).filter((id) => (now.gifts.includes(id) || old.gifts.includes(id)) && !put.some((x) => x[0] === id)),
-    fish: Math.max(now.fish, old.fish), days: Math.max(now.days, old.days), day: now.day, today: same ? Math.max(now.today, old.today) : now.today, found: same ? Math.max(now.found, old.found) : now.found,
+    fish: Math.max(now.fish, old.fish), days: same ? Math.max(now.days, old.days) : now.days + old.days, day: now.day, today: same ? Math.max(now.today, old.today) : now.today, found: same ? Math.max(now.found, old.found) : now.found,
     egg: now.egg || old.egg, pets: mine.pets, home: mine.home };
 }
+
+/** 補回來，並補發「三天都來」：每週來一次的人，資料每次都被清掉，天數要接著算。 */
+export function restore(s, old, day) { Object.assign(s, merge(s, old)); return s.days >= 3 ? earn(s, 'sun', day) : []; }
 
 export const pet = (s) => s.pets.at(-1);
 export const stage = (p) => (!p.d[0] ? 'egg' : p.f < BIG ? 'baby' : p.f < CAPTAIN ? 'big' : 'captain');
 export const nameOf = (p) => p.n || PETS[p.k];
+/** 現在誰在島上：正在養的一定在，再來是叫過來的（最近叫的在前），不夠就是最近養的。 */
+export const ashore = (s, called = []) => [...new Set([pet(s)?.k, ...called, ...s.pets.map((p) => p.k).reverse()])].filter((k) => s.pets.some((p) => p.k === k)).slice(0, ASHORE);
 /** 可以挑新的蛋：還沒養過，或前一隻已經當船長了。 */
 export const canAdopt = (s) => s.pets.length < Object.keys(PETS).length && (!s.pets.length || stage(pet(s)) === 'captain');
 /** 島面是橢圓形的，東西不會掉進海裡。x、y 是佔島的 %。 */
@@ -195,7 +203,7 @@ export function diary(s) {
 }
 
 /** 備份放在 cookie 裡，只能用這些字，而且要短。 */
-export const pack = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(s, (k, v) => (DAY.test(v) ? (Date.parse(v) - ZERO) / 864e5 : v))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const pack = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ ...s, pets: s.pets.map((p) => [p.k, p.n, p.f, p.t, p.h, p.d]) }, (k, v) => (DAY.test(v) ? (Date.parse(v) - ZERO) / 864e5 : v))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export function unpack(text) {
   try { return clean(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))))); } catch { return null; }
 }

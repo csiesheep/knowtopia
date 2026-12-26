@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { ISLES, live } from '../src/shared/data.js';
+import { BY_PET } from '../src/client/talk.js';
 import * as p from '../src/shared/play.js';
 
 const D = '2026-12-26', open = ['a', 'b', 'c', 'd'], min = 60e3;
@@ -69,8 +70,9 @@ test('存檔壞掉或被改過，只留看得懂的；備份來回一樣，放�
 test('補回備份：貼紙和東西兩邊都留，小動物和島用備份的', () => {
   const now = { ...p.blank(), day: D, days: 1, got: { boat: D } }, old = p.clean({ days: 7, day: '2026-12-20', today: 5, found: 2, fish: 3, got: { paw: D }, have: { palm: D, bus: D }, gifts: ['bus'], pets: [{ k: 'fox', f: 9, d: [D] }], home: { n: '島', g: 'sand', put: [['palm', 50, 44, 0]] } });
   const m = p.merge(now, old);
-  assert.deepEqual([m.days, m.fish, m.today, m.found, Object.keys(m.got).sort(), m.pets, m.home, m.gifts], [7, 3, 0, 0, ['boat', 'paw'], old.pets, old.home, ['bus']]);
-  assert.deepEqual(p.clean(m), m);
+  assert.equal(p.merge({ ...now, day: old.day }, old).days, 7, '同一天不重複算'); const r = structuredClone(now); assert.deepEqual(ids(p.restore(r, old, D)), ['sun'], '天數接著算，補發三天都來');
+  assert.deepEqual([m.days, m.fish, m.today, m.found, Object.keys(m.got).sort(), m.pets, m.home, m.gifts], [8, 3, 0, 0, ['boat', 'paw'], old.pets, old.home, ['bus']]);
+  assert.deepEqual(p.clean(m), m); assert.deepEqual(p.unpack(btoa(JSON.stringify({ pets: [{ k: 'fox', n: 'a', f: 3, d: [5] }] }))).pets[0].f, 3, '舊的備份寫法也讀得懂');
 });
 test('日記：新的在前面，沒打開的禮物不會先說出來', () => {
   const s = p.blank(); p.adopt(s, 'fox', D); p.back(s, away(1), '2026-12-27'); s.have.bus = '2026-12-28';
@@ -82,3 +84,8 @@ test('每張貼紙、每樣東西、帽子、地面、每隻小動物的每個�
   const isles = new Set(ISLES.map((i) => i.slug)); for (const [id, [name, isle, width, fact]] of Object.entries(p.THINGS)) assert.ok(name && fact && width > 9 && (!isle || isles.has(isle)), id);
   for (const s of live) { const isle = ISLES.find((i) => i.name === s.tags[0]).slug; assert.ok(Object.values(p.THINGS).some((t) => t[1] === isle), isle); }
 });
+test('島上最多 4 隻：正在養的一定在，再來是叫過來的', () => {
+  const s = p.blank(); assert.deepEqual(p.ashore(s), []); s.pets = ['fox', 'cat', 'dog', 'robot', 'alien'].map((k) => ({ k }));
+  assert.deepEqual(p.ashore(s), ['alien', 'robot', 'dog', 'cat']); assert.deepEqual(p.ashore(s, ['fox', 'nope', 'alien', 'fox']), ['alien', 'fox', 'robot', 'dog']);
+});
+test('每隻小動物都有自己會說的話', () => { for (const k of Object.keys(p.PETS)) assert.ok(BY_PET[k]?.length > 1, k); assert.equal(Object.keys(BY_PET).length, Object.keys(p.PETS).length); });

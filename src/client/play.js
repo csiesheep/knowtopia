@@ -46,10 +46,12 @@ export function went(id) {
 }
 /** 回到這裡了。 */
 function back() {
-  const left = json('left');
-  if (left?.at) { disk.put('left', ''); act(rules.back, { ms: Date.now() - left.at, isle: left.isle }, today(), Math.random()); }
+  const left = json('left'), ms = left?.at ? Date.now() - left.at : 0;
+  if (ms >= rules.STAY) { disk.put('left', ''); act(rules.back, { ms, isle: left.isle }, today(), Math.random()); }
+  else { if (ms > 0) disk.put('left', JSON.stringify({ had: ms, isle: left.isle })); act(() => []); } // 只是回來看一眼：時間先記著，再過去就接著算。也看看是不是新的一天了
   tell();
 }
+function away() { const left = json('left'); if (left?.had) disk.put('left', JSON.stringify({ at: Date.now() - left.had, isle: left.isle })); }
 const asked = () => { const v = json('asked'); return Array.isArray(v) ? v : []; };
 export function ask(q) {
   const words = asked();
@@ -62,7 +64,7 @@ export function ask(q) {
 let shown;
 function tell() {
   if (document.visibilityState !== 'visible') return; // 人還在作者的網站，回來再說
-  const news = json('news') || [], s = state(), here = document.body.dataset.page === 'my';
+  const news = json('news') || [], s = state(), home = document.querySelector('[data-home]'), here = !!home && !home.hidden; // 正看著島，就在島上說
   if (!news.length) return;
   disk.put('news', '');
   const stickers = news.filter((n) => n.sticker).map((n) => n.sticker), fish = news.filter((n) => n.fish).length, hatched = news.find((n) => n.hatched)?.hatched, egg = news.some((n) => n.egg), found = news.filter((n) => n.found && n.isle);
@@ -103,10 +105,10 @@ export default function play() {
   onChange(aboard); aboard();
   store.ready.then((r) => {
     const old = r?.play && rules.unpack(r.play);
-    if (old) act((s) => { Object.assign(s, rules.merge(s, old)); return []; }); else send();
+    if (old) act(rules.restore, old, today()); else send();
   });
   back();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') back(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { back(); listeners.forEach((f) => f()); } else away(); });
   addEventListener('pageshow', (e) => { if (e.persisted) { aboard(); listeners.forEach((f) => f()); back(); } });
   addEventListener('storage', (e) => { if (e.key === 'knowtopia.play') listeners.forEach((f) => f()); });
 }

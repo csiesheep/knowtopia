@@ -173,9 +173,10 @@ export function my(a) {
 <section id="home" data-tab="home" aria-label="去逛島和日記" hidden>
 <h2 class="typed" data-trip-title></h2><p data-trip-say></p><p class="today" data-today></p>
 <ul class="trips">${isles.map((i) => `<li><a class="i-${i.slug}" href="/tag/${i.slug}/"><img src="${a.isles[i.slug]}" alt="" width="200" height="150" loading="lazy"><b>${i.name}島</b><span>${Object.entries(THINGS).filter(([, t]) => t[1] === i.slug).map(([id, t]) => `<img data-souvenir="${id}" src="${a.play('t-' + id)}" alt="${t[0]}" width="40" height="38" loading="lazy">`).join('')}</span></a></li>`).join('')}</ul>
+<h2 class="typed" data-zoo-title></h2><p data-zoo-say></p><ul class="zoo" data-zoo></ul>
 <div data-diary hidden><h2 class="typed" data-diary-title></h2><ol class="diary" data-diary-list></ol></div>
 </section>
-<section id="marks" data-tab="marks" aria-label="書籤">
+<section id="marks" data-tab="marks" aria-label="書籤" hidden>
 <p class="hint" data-inapp hidden></p>
 <div class="kept">
 <ul class="saved" data-list></ul>

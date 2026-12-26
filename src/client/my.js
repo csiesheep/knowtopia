@@ -22,7 +22,7 @@ function tabs(island) {
   };
   // 換分頁不用跳動畫面，也不要在上一頁留一堆
   for (const a of links) a.addEventListener('click', (e) => { e.preventDefault(); disk.put('tab', a.hash.slice(1)); history.replaceState(history.state, '', a.hash); show(); });
-  addEventListener('hashchange', show); show();
+  addEventListener('hashchange', () => { if (links.some((a) => a.hash === location.hash)) show(); }); show(); // 「跳到內容」不算換分頁
 }
 
 function seen() {
