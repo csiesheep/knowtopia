@@ -4,6 +4,7 @@ import * as rules from '../shared/play.js';
 import * as disk from './disk.js';
 import { $$, h, post } from './dom.js';
 import { dayOf, note } from './log.js';
+import { on } from './look.js';
 import * as store from './store.js';
 
 const live = SITES.filter((s) => !s.off), isleOf = new Map(live.map((s) => [s.id, s.isle]));
@@ -67,6 +68,7 @@ function tell() {
   const news = json('news') || [], s = state(), home = document.querySelector('[data-home]'), here = !!home && !home.hidden; // 正看著島，就在島上說
   if (!news.length) return;
   disk.put('news', '');
+  if (on('nopets')) return; // 設定裡關掉了：照樣記著，只是不說
   const stickers = news.filter((n) => n.sticker).map((n) => n.sticker), fish = news.filter((n) => n.fish).length, hatched = news.find((n) => n.hatched)?.hatched, egg = news.some((n) => n.egg), found = news.filter((n) => n.found && n.isle);
   if (!s.pets.length && !egg) return; // 沒有要玩的人不打擾；貼紙還是記著，在「我的」看得到
   const said = [];
@@ -88,7 +90,7 @@ function tell() {
 
 /** 小動物坐上船。 */
 export function aboard() {
-  const p = rules.pet(state()), egg = p && !p.d[0];
+  const p = !on('nopets') && rules.pet(state()), egg = p && !p.d[0];
   for (const boat of $$('.boat')) {
     boat.querySelector('image')?.remove(); boat.classList.toggle('manned', !!p);
     if (!p) continue;

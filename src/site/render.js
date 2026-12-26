@@ -17,7 +17,6 @@ export function render(a) {
   for (const s of live) out.set(`site/${s.id}/index.html`, pages.site(a, s));
   out.set('isles/index.html', pages.isleMap(a));
   out.set('my/index.html', pages.my(a));
-  out.set('recommend/index.html', pages.recommend(a));
   out.set('404.html', pages.notFound(a));
   return out;
 }
@@ -25,7 +24,7 @@ export function render(a) {
 export const sitemap = () => {
   const newest = (list) => list.map((s) => s.added).sort().at(-1);
   const rows = [['/', newest(live)], ...TAGS.filter((t) => withTag(t.name).length).map((t) => [`/tag/${t.slug}/`, newest(withTag(t.name))]),
-    ...live.map((s) => [`/site/${s.id}/`, s.added]), ['/isles/', newest(live)], ['/recommend/', null]];
+    ...live.map((s) => [`/site/${s.id}/`, s.added]), ['/isles/', newest(live)]];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.map(([p, d]) => `<url><loc>${ORIGIN}${p}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
 };
 

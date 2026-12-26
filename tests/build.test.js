@@ -45,7 +45,7 @@ test('搜尋引擎看得到的頁都在 sitemap，書籤和找不到的頁不在
     const canonical = h.match(/rel="canonical" href="([^"]+)"/)?.[1];
     if (canonical) assert.ok(map.includes(`<loc>${canonical}</loc>`), f); else assert.match(h, /content="noindex"/, f);
   }
-  assert.ok(!map.includes('bookmarks'));
+  assert.ok(!map.includes('bookmarks')); assert.ok(!map.includes('recommend'), '推薦搬進「我的」了');
 });
 test('robots.txt 列出同一個網域的四份 sitemap', () => {
   const robots = readFileSync(path.join(dist, 'robots.txt'), 'utf8');

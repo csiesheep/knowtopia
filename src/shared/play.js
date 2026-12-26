@@ -87,22 +87,29 @@ export function clean(v) {
 }
 /** 瀏覽器清掉資料後，把備份補回來。now：這台現在的；old：備份。 */
 export function merge(now, old) {
+  const bigger = (a, b) => (!b || (a.d[0] && (!b.d[0] || a.f > b.f)) ? a : b), extra = now.pets.filter((p) => !old.pets.some((x) => x.k === p.k)), egg = extra.some((p) => !p.d[0]);
+  const pets = [...old.pets.map((p) => bigger(p, now.pets.find((x) => x.k === p.k))).filter((p) => p.d[0] || !egg), ...extra]; // 兩邊都有蛋就留剛挑的
   const same = old.day === now.day, mine = old.pets.length ? old : now, have = { ...now.have, ...old.have }, put = mine.home.put;
   return { got: { ...now.got, ...old.got }, have, gifts: Object.keys(have).filter((id) => (now.gifts.includes(id) || old.gifts.includes(id)) && !put.some((x) => x[0] === id)),
     fish: Math.max(now.fish, old.fish), days: same ? Math.max(now.days, old.days) : now.days + old.days, day: now.day, today: same ? Math.max(now.today, old.today) : now.today, found: same ? Math.max(now.found, old.found) : now.found,
-    egg: now.egg || old.egg, pets: mine.pets, home: mine.home };
+    egg: now.egg || old.egg, pets, home: mine.home };
 }
 
 /** 補回來，並補發「三天都來」：每週來一次的人，資料每次都被清掉，天數要接著算。 */
 export function restore(s, old, day) { Object.assign(s, merge(s, old)); return s.days >= 3 ? earn(s, 'sun', day) : []; }
 
+/** 陪在身邊的那隻：最近挑的，或最近餵的。 */
 export const pet = (s) => s.pets.at(-1);
+/** 還沒孵出來的蛋，最多一顆。 */
+export const eggOf = (s) => s.pets.find((p) => !p.d[0]);
+/** 還吃得下的。 */
+export const hungry = (s) => s.pets.filter((p) => p.d[0] && p.f < CAPTAIN);
 export const stage = (p) => (!p.d[0] ? 'egg' : p.f < BIG ? 'baby' : p.f < CAPTAIN ? 'big' : 'captain');
 export const nameOf = (p) => p.n || PETS[p.k];
-/** 現在誰在島上：正在養的一定在，再來是叫過來的（最近叫的在前），不夠就是最近養的。 */
-export const ashore = (s, called = []) => [...new Set([pet(s)?.k, ...called, ...s.pets.map((p) => p.k).reverse()])].filter((k) => s.pets.some((p) => p.k === k)).slice(0, ASHORE);
-/** 可以挑新的蛋：還沒養過，或前一隻已經當船長了。 */
-export const canAdopt = (s) => s.pets.length < Object.keys(PETS).length && (!s.pets.length || stage(pet(s)) === 'captain');
+/** 現在誰在島上：陪在身邊的和蛋一定在，再來是叫過來的（最近叫的在前），不夠就是最近養的。 */
+export const ashore = (s, called = []) => [...new Set([pet(s)?.k, eggOf(s)?.k, ...called, ...s.pets.map((p) => p.k).reverse()])].filter((k) => s.pets.some((p) => p.k === k)).slice(0, ASHORE);
+/** 還有沒有蛋可以挑。什麼時候都可以挑：孵出來的會留在島上，還沒孵的蛋就換掉。 */
+export const canAdopt = (s) => s.pets.length < Object.keys(PETS).length;
 /** 島面是橢圓形的，東西不會掉進海裡。x、y 是佔島的 %。 */
 export function inside(x, y) {
   const a = (x - 50) / 37, b = (y - 44) / 32, r = Math.max(1, Math.hypot(a, b));
@@ -148,23 +155,26 @@ export function went(s, { isle, days }, open, day) {
 /** 從作者的網站回來。ms：離開多久；isle：去了哪座島；r：0 到 1，決定個性。 */
 export function back(s, { ms, isle }, day, r = 0) {
   if (!(ms >= STAY)) return [];
-  const news = ms >= LONG && ms <= AWAY ? earn(s, 'lens', day) : [], p = pet(s);
-  if (!p) { if (!s.egg) { s.egg = 1; news.push({ egg: true }); } return news; }
-  if (!p.d[0]) { p.d[0] = day; p.t = Math.floor(r * TRAITS.length); news.push({ hatched: p.k }); }
+  const news = ms >= LONG && ms <= AWAY ? earn(s, 'lens', day) : [], egg = eggOf(s);
+  if (!s.pets.length) { if (!s.egg) { s.egg = 1; news.push({ egg: true }); } return news; }
+  if (egg) { egg.d[0] = day; egg.t = Math.floor(r * TRAITS.length); news.push({ hatched: egg.k }); }
   if (s.today < DAILY) { s.today++; s.fish++; news.push({ fish: 1 }); }
   if (s.found < FINDS) { const got = give(s, isle, day); s.found += got.length; news.push(...got.map((x) => ({ ...x, isle }))); }
   return news;
 }
+/** 挑一顆蛋。上一顆還沒孵出來，就換成這顆。 */
 export function adopt(s, k, day) {
-  if (!Object.hasOwn(PETS, k) || !canAdopt(s) || s.pets.some((p) => p.k === k)) return [];
+  if (!Object.hasOwn(PETS, k) || s.pets.some((p) => p.k === k)) return [];
   if (!s.pets.length) for (const [id, x, y] of [['palm', 24, 34], ['flowers', 74, 62]]) if (!s.have[id]) { s.have[id] = day; s.home.put.push([id, x, y, 0]); }
+  s.pets = s.pets.filter((p) => p.d[0]);
   s.pets.push({ k, n: '', f: 0, t: 0, h: '', d: ['', '', ''] });
   return [{ adopted: k }];
 }
-export function feed(s, day) {
-  const p = pet(s);
-  if (!p?.d[0] || !s.fish || p.f >= CAPTAIN) return [];
-  s.fish--; p.f++;
+/** 餵 k 一條；k 吃不下就餵最近養的那隻。餵了誰，誰就陪在身邊。 */
+export function feed(s, day, k) {
+  const all = hungry(s), p = all.find((x) => x.k === k) || all.at(-1);
+  if (!p || !s.fish) return [];
+  s.fish--; p.f++; s.pets = [...s.pets.filter((x) => x !== p), p];
   if (p.f === BIG) { p.d[1] = day; return [{ ate: true, grew: 'big' }, ...give(s, '', day), ...earn(s, 'paw', day)]; }
   if (p.f === CAPTAIN) { p.d[2] = day; p.h = 'captain'; return [{ ate: true, grew: 'captain' }, ...give(s, '', day)]; }
   return [{ ate: true }];

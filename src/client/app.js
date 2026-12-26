@@ -4,7 +4,6 @@ import home from './home.js';
 import { note } from './log.js';
 import { sort } from './order.js';
 import play, { went } from './play.js';
-import recommend from './recommend.js';
 import { paint } from './save.js';
 import site from './site.js';
 import tag from './tag.js';
@@ -39,4 +38,4 @@ if (lit) isles.scrollLeft = lit.offsetLeft - (isles.clientWidth - lit.offsetWidt
 if (document.body.dataset.page === 'site') note($('main').dataset.id);
 play();
 // 「我的」比較大，到那一頁才載入
-({ home, tag, site, recommend, my: () => import('./my.js').then((m) => m.default()) })[document.body.dataset.page]?.();
+({ home, tag, site, my: () => import('./my.js').then((m) => m.default()) })[document.body.dataset.page]?.();

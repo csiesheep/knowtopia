@@ -28,7 +28,7 @@ const SLOGAN = '大家做的知識，<wbr>都住在這片海';
 /** 搜尋的結果，瀏覽器程式會填。平常的內容標 data-browse，搜尋的時候收起來。 */
 const FOUND = `<section data-found hidden>
 <div class="bar"><h2 data-found-title></h2><button type="button" class="plain" data-clear>清除搜尋</button></div>
-<div data-none hidden><p class="lead">你知道哪裡有嗎？貼上網址就好，不用註冊。</p><a class="big sunny" href="/recommend/">推薦一個站</a><h2 class="sub">先看看這些</h2></div>
+<div data-none hidden><p class="lead">你知道哪裡有嗎？貼上網址就好，不用註冊。</p><a class="big sunny" href="/my/#recommend">推薦一個站</a><h2 class="sub">先看看這些</h2></div>
 <div class="cards" data-found-cards></div>
 </section>
 <p class="vh" role="status" data-found-note></p>`;
@@ -36,7 +36,7 @@ const FOUND = `<section data-found hidden>
 const ask = (a) => `<div class="sun"><div class="wrap ask">
 <img src="${a.next}" alt="" width="200" height="150" loading="lazy">
 <div><h2>你也做了一個，<wbr>或看過一個好的？</h2><p>貼上網址就好，不用註冊。</p></div>
-<a class="big ink" href="/recommend/">推薦一個站</a>
+<a class="big ink" href="/my/#recommend">推薦一個站</a>
 </div></div>`;
 
 export function home(a) {
@@ -73,7 +73,7 @@ ${isles.map((i) => `<li data-key="${i.slug}"><a class="isle" href="/tag/${i.slug
 ${waiting.length ? `<h2>還沒有站的島</h2>
 <p>點一座島，推薦它的第一個站。</p>
 <ul class="spots waiting">
-${waiting.map((i) => `<li><a class="isle" href="/recommend/?isle=${i.slug}" data-isle="${i.slug}">${a.art[i.slug]}<span class="d">${i.name}</span></a></li>`).join('\n')}
+${waiting.map((i) => `<li><a class="isle" href="/my/?isle=${i.slug}#recommend" data-isle="${i.slug}">${a.art[i.slug]}<span class="d">${i.name}</span></a></li>`).join('\n')}
 </ul>` : ''}
 </main>`,
     body: ask(a),
@@ -145,30 +145,35 @@ ${next.length ? `<h2 class="sub">下一站</h2>\n<ul class="next">${next.map((x)
 
 const sticker = (a, x) => `<li data-sticker="${x.id}"><img src="${a.play('sticker-' + x.id)}" alt="" width="112" height="116" loading="lazy"><b>${x.name}</b><small>${x.how}</small></li>`;
 const act = (a, name, label, img, small = '') => `<button type="button" data-${name}><img src="${a.play(img)}" alt="" width="60" height="57"><b>${label}</b>${small}</button>`;
-/** 我的：第一頁是我的島，後面是書籤、看過的、貼紙、首頁的順序。內容都在這台裝置，所以整頁靠瀏覽器程式。 */
+/** 我的：第一頁是我的島，後面是書籤、看過的、貼紙、推薦一個站、設定。內容都在這台裝置，所以整頁靠瀏覽器程式。 */
 export function my(a) {
   return layout(a, {
-    page: 'my', path: '/my/', title: `我的｜${NAME}`, desc: '你的島、小動物、書籤、看過的站和貼紙。都只存在這台裝置。', noindex: true,
+    page: 'my', path: '/my/', title: `我的｜${NAME}`, desc: '你的島、小動物、書籤、看過的站和貼紙，都只存在這台裝置。也在這裡推薦一個站、改設定。', noindex: true,
     head: a.my.map((x) => `<link rel="modulepreload" href="${x}">`).join(''),
     sea: `<div class="wrap den">
 <h1 class="vh">我的</h1>
 <noscript><p>這一頁需要打開瀏覽器的 JavaScript 才能用。</p></noscript>
-<div class="tabs needs-js" data-tabs>${[['home', '我的島'], ['marks', '書籤'], ['seen', '看過的'], ['stickers', '貼紙'], ['isles', '順序']].map(([k, v]) => `<a href="#${k}">${v}</a>`).join('')}</div>
+<div class="tabs needs-js" data-tabs>${[['home', '我的島'], ['marks', '書籤'], ['seen', '看過的'], ['stickers', '貼紙'], ['recommend', '推薦'], ['settings', '設定']].map(([k, v]) => `<a href="#${k}">${v}</a>`).join('')}</div>
 <section class="home needs-js" data-tab="home" data-home aria-label="我的島" hidden>
 <div class="land"><button type="button" class="plaque" data-plaque hidden><b></b>${PENCIL}</button>
 <div class="field" data-field><img class="soil" data-soil alt="" width="608" height="326"><p class="bubble" role="status" data-bubble hidden></p></div></div>
 <div class="side">
-<div data-first hidden><h2>挑一顆蛋</h2><p>裡面是誰？帶它去逛島，就會孵出來。</p></div>
+<div data-first hidden><h2>挑一顆蛋</h2><p>點一顆蛋，先看看裡面是誰。</p></div>
 <div data-panel hidden>
 <h2 class="typed"><span data-pet-name></span> <button type="button" class="plain" data-rename>改名字</button></h2><p data-pet-kind></p><p data-pet-state></p><p class="meter" data-meter aria-hidden="true"></p>
 <div class="acts" data-acts>${act(a, 'feed', '餵小魚', 'fish', '<small></small>')}${act(a, 'ball', '玩球', 'ball')}${act(a, 'dress', '帽子', 'icon-straw')}${act(a, 'fix', '佈置', 't-palm')}</div>
+<button type="button" class="line nest" data-nest></button>
 </div>
 <div class="tray" data-tray hidden><div class="tools"><p role="status" data-tray-say></p><button type="button" class="line" data-turn hidden>轉向</button><button type="button" class="line" data-stow hidden>收起來</button><button type="button" class="line finish" data-tray-done>好了</button></div><div class="shelf" data-shelf></div></div>
-<div data-more-eggs hidden><h2>再挑一顆蛋</h2><div class="clutch"></div></div>
 </div>
 </section>
 </div>
-<dialog class="sheet naming" data-ask><form method="dialog"><img data-ask-art alt="" width="120" height="100"><h2 class="typed" data-ask-title></h2><label class="vh" for="newname">名字，最多 8 個字</label><div class="row"><input id="newname" type="text" maxlength="8" autocomplete="off" placeholder="最多 8 個字"><button type="button" class="line" data-ask-idea>幫我想</button></div><button class="big sunny" value="ok">就叫這個</button><button class="plain" value="">之後再說</button></form></dialog>`,
+<dialog class="sheet naming" data-ask><form method="dialog"><img data-ask-art alt="" width="120" height="100"><h2 class="typed" data-ask-title></h2><label class="vh" for="newname">名字，最多 8 個字</label><div class="row"><input id="newname" type="text" maxlength="8" autocomplete="off" placeholder="最多 8 個字"><button type="button" class="line" data-ask-idea>幫我想</button></div><button class="big sunny" value="ok">就叫這個</button><button class="plain" value="">之後再說</button></form></dialog>
+<dialog class="sheet peek" data-peek aria-labelledby="peeked"><form method="dialog">
+<div class="turning"><button type="button" data-peek-go="-1" aria-label="上一顆">${ARROW('M9 2L3 8L9 14')}</button><img data-peek-art alt="" width="120" height="136"><button type="button" data-peek-go="1" aria-label="下一顆">${ARROW('M3 2L9 8L3 14')}</button></div>
+<div role="status"><h2 class="typed" id="peeked" data-peek-name></h2><p data-peek-say></p></div>
+<ol class="grows" data-peek-grows></ol>
+<button class="big sunny" value="ok" data-peek-ok autofocus></button><button class="plain" value="">先不要</button></form></dialog>`,
     body: `<main id="main" class="narrow inner needs-js">
 <section id="home" data-tab="home" aria-label="去逛島和日記" hidden>
 <h2 class="typed" data-trip-title></h2><p data-trip-say></p><p class="today" data-today></p>
@@ -184,9 +189,52 @@ export function my(a) {
 <p class="vh" role="status" data-undo-said></p>
 <div class="undo" data-undo-bar hidden><span data-undo-name></span><button type="button" data-undo-drop>復原</button></div>
 </div>
+<p class="aside">換手機或換瀏覽器？<a href="#settings">到設定匯出、匯入</a></p>
+</section>
+<section id="seen" data-tab="seen" aria-label="看過的" hidden>
+<div data-seen></div>
+<p class="empty" data-seen-none hidden>還沒有。打開過的站會排在這裡，忘了名字也找得到。</p>
+<div class="wipe"><p role="status" data-seen-said></p><button type="button" class="plain" data-seen-undo hidden>復原</button><button type="button" class="plain" data-seen-clear>清掉看過的</button></div>
+</section>
+<section id="stickers" data-tab="stickers" aria-label="貼紙" hidden>
+<p data-sticker-count></p>
+<h2 class="sub">島的貼紙</h2>
+<ul class="album">${isles.map((i) => sticker(a, isleSticker(i))).join('')}</ul>
+<h2 class="sub">別的貼紙</h2>
+<ul class="album">${STICKERS.map((x) => sticker(a, x)).join('')}</ul>
+</section>
+<section id="recommend" data-tab="recommend" aria-label="推薦一個站" hidden>
+<h2>推薦一個站</h2>
+<p>自己做的，或看過覺得好的，都可以。不用註冊。</p>
+<form class="form" data-rec novalidate>
+<div><label for="url" class="b">網址</label><input id="url" name="url" type="url" inputmode="url" placeholder="https://" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500" required aria-describedby="url-said"><p class="said bad" id="url-said" role="alert" data-url-said></p></div>
+<div><label for="why" class="b">可以學到什麼？<span>（可以不寫）</span></label><textarea id="why" name="note" rows="2" maxlength="140"></textarea></div>
+<fieldset class="picks"><legend class="b">像哪個標籤？<span>（可以不選）</span></legend>${TAGS.map((t) => `<label class="pick"><input type="checkbox" name="tags" value="${t.name}"><span>${t.name}</span></label>`).join('')}<label class="pick"><input type="checkbox" name="tags" value="" data-none><span>都不像</span></label></fieldset>
+<label class="check"><input type="checkbox" name="mine">這是我做的</label>
+<button type="submit" class="big sunny">送出</button>
+<p class="said" role="status" data-rec-said></p>
+</form>
+<div class="box sunny" data-thanks hidden><p class="d done" tabindex="-1">收到了，謝謝！</p><p>結果會出現在下面，再回來這頁看。</p><button type="button" class="line" data-again>再推薦一個</button></div>
+<p class="rules">不收：要登入或付費才看得到的、賣課的、內容農場、沒寫來源的醫療和投資建議。</p>
+<div data-mine hidden><h2>你推薦過的</h2><ul class="mine" data-mine-list></ul></div>
+</section>
+<section id="settings" data-tab="settings" aria-label="設定" hidden>
+<h2>首頁的島</h2>
+<fieldset class="sizes"><legend class="vh">首頁的島要多大</legend>${[['', '小島', '排成一排，先看到站'], ['big', '大島', '鋪滿畫面，小手好按']].map(([v, name, say]) => `<label><input type="radio" name="size" value="${v}"><span class="size"><span class="mini${v ? ' two' : ''}"><span>${isles.slice(0, 5).map((i) => `<img src="${a.isles[i.slug]}" alt="" width="200" height="150">`).join('')}</span><i></i><i></i></span><b>${name}</b><small>${say}</small></span></label>`).join('')}</fieldset>
+<div class="pond" id="isles"><h3>照你喜歡的排</h3><p>拖動島，或按箭頭。</p>
+<p class="vh" role="status" data-moved></p>
+<ul class="spots arranging" data-ordered>
+${isles.map((i) => `<li data-key="${i.slug}" data-name="${i.name}"><div class="isle"><img class="art" src="${a.isles[i.slug]}" alt="" width="200" height="150" draggable="false"><span class="d">${i.name}</span></div><div class="shift"><button type="button" data-move="-1" aria-label="${i.name}往前移">${ARROW('M9 2L3 8L9 14')}</button><button type="button" data-move="1" aria-label="${i.name}往後移">${ARROW('M3 2L9 8L3 14')}</button></div></li>`).join('\n')}
+</ul><script src="${a.first}"></script>
+<button type="button" class="line" data-reset hidden>排回原本的</button></div>
+<h2 class="sub">動畫和小動物</h2>
+<div class="switches">
+<label><span><b>動畫</b><small>海浪、島和小動物會動</small><small data-device-still hidden>你的裝置設定了減少動態效果，所以這裡也不會動。</small></span><input type="checkbox" role="switch" data-without="calm"></label>
+<label><span><b>小動物和貼紙</b><small>關掉就不會出現，也不會跳訊息。東西都會留著。</small></span><input type="checkbox" role="switch" data-without="nopets"></label>
+</div>
 <section class="box">
 <h2>換手機或換瀏覽器</h2>
-<p>書籤只存在這台裝置。先在這裡匯出，再到新的那台匯入。</p>
+<p>書籤只存在這台裝置。先在這裡匯出，再到新的那台匯入。島和小動物還不能搬。</p>
 <div class="two"><button type="button" class="big hollow" data-open="out" aria-expanded="false" aria-controls="out">匯出</button><button type="button" class="big hollow" data-open="in" aria-expanded="false" aria-controls="in">匯入</button></div>
 <div id="out" class="panel" hidden>
 <div class="two"><button type="button" class="big white" data-file>存成檔案</button><button type="button" class="big white" data-copy>複製代碼</button></div>
@@ -201,52 +249,10 @@ export function my(a) {
 <p class="said" role="status" data-import-said></p>
 <p>現有的書籤都會留著。</p>
 </div>
-<div data-done hidden><p class="d done" tabindex="-1" data-added></p><ul class="can" data-detail></ul><div class="two"><button type="button" class="big ink" data-ok>好</button><button type="button" class="big hollow" data-undo>復原這次匯入</button></div></div>
+<div data-done hidden><p class="d done" tabindex="-1" data-added></p><ul class="can" data-detail></ul><div class="two"><button type="button" class="big ink" data-ok>看書籤</button><button type="button" class="big hollow" data-undo>復原這次匯入</button></div></div>
 </div>
 </section>
 </section>
-<section id="seen" data-tab="seen" aria-label="看過的" hidden>
-<div data-seen></div>
-<p class="empty" data-seen-none hidden>還沒有。打開過的站會排在這裡，忘了名字也找得到。</p>
-<div class="wipe"><p role="status" data-seen-said></p><button type="button" class="plain" data-seen-undo hidden>復原</button><button type="button" class="plain" data-seen-clear>清掉看過的</button></div>
-</section>
-<section id="stickers" data-tab="stickers" aria-label="貼紙" hidden>
-<p data-sticker-count></p>
-<h2 class="sub">島的貼紙</h2>
-<ul class="album">${isles.map((i) => sticker(a, isleSticker(i))).join('')}</ul>
-<h2 class="sub">別的貼紙</h2>
-<ul class="album">${STICKERS.map((x) => sticker(a, x)).join('')}</ul>
-</section>
-<section id="isles" data-tab="isles" aria-label="首頁的順序" hidden>
-<div class="pond"><h2>首頁的島，照你喜歡的排</h2><p>拖動島，或按箭頭。</p>
-<p class="vh" role="status" data-moved></p>
-<ul class="spots arranging" data-ordered>
-${isles.map((i) => `<li data-key="${i.slug}" data-name="${i.name}"><div class="isle"><img class="art" src="${a.isles[i.slug]}" alt="" width="200" height="150" draggable="false"><span class="d">${i.name}</span></div><div class="shift"><button type="button" data-move="-1" aria-label="${i.name}往前移">${ARROW('M9 2L3 8L9 14')}</button><button type="button" data-move="1" aria-label="${i.name}往後移">${ARROW('M3 2L9 8L3 14')}</button></div></li>`).join('\n')}
-</ul><script src="${a.first}"></script>
-<button type="button" class="line" data-reset hidden>排回原本的</button></div>
-</section>
-</main>`,
-  });
-}
-
-export function recommend(a) {
-  return layout(a, {
-    page: 'recommend', path: '/recommend/', title: `推薦一個站｜${NAME}`, desc: '自己做的，或看過覺得好的知識網站，貼上網址就能推薦。不用註冊，上架或沒上都會告訴你原因。',
-    body: `<main id="main" class="narrow inner">
-<h1>推薦一個站</h1>
-<p>自己做的，或看過覺得好的，都可以。不用註冊。</p>
-<noscript><p>推薦需要打開瀏覽器的 JavaScript 才能用。</p></noscript>
-<form class="form needs-js" data-rec novalidate>
-<div><label for="url" class="b">網址</label><input id="url" name="url" type="url" inputmode="url" placeholder="https://" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500" required aria-describedby="url-said"><p class="said bad" id="url-said" role="alert" data-url-said></p></div>
-<div><label for="why" class="b">可以學到什麼？<span>（可以不寫）</span></label><textarea id="why" name="note" rows="2" maxlength="140"></textarea></div>
-<fieldset class="picks"><legend class="b">像哪個標籤？<span>（可以不選）</span></legend>${TAGS.map((t) => `<label class="pick"><input type="checkbox" name="tags" value="${t.name}"><span>${t.name}</span></label>`).join('')}<label class="pick"><input type="checkbox" name="tags" value="" data-none><span>都不像</span></label></fieldset>
-<label class="check"><input type="checkbox" name="mine">這是我做的</label>
-<button type="submit" class="big sunny">送出</button>
-<p class="said" role="status" data-rec-said></p>
-</form>
-<div class="box sunny" data-thanks hidden><p class="d done" tabindex="-1">收到了，謝謝！</p><p>結果會出現在下面，再回來這頁看。</p><button type="button" class="line" data-again>再推薦一個</button></div>
-<p class="rules">不收：要登入或付費才看得到的、賣課的、內容農場、沒寫來源的醫療和投資建議。</p>
-<div data-mine hidden><h2>你推薦過的</h2><ul class="mine" data-mine-list></ul></div>
 </main>`,
   });
 }

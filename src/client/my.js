@@ -1,4 +1,4 @@
-// 「我的」：我的島、書籤、看過的、貼紙、首頁的順序。只有這一頁會載入這個檔案。
+// 「我的」：我的島、書籤、看過的、貼紙、推薦、設定。只有這一頁會載入這個檔案。
 import { SITES } from 'virtual:data';
 import { BOOKMARK, row } from '../shared/card.js';
 import { HATS } from '../shared/play.js';
@@ -7,22 +7,31 @@ import * as disk from './disk.js';
 import { $, $$ } from './dom.js';
 import isles from './isles.js';
 import * as log from './log.js';
+import { on } from './look.js';
 import myisle from './myisle.js';
 import * as play from './play.js';
+import recommend from './recommend.js';
 import { paint } from './save.js';
+import settings from './settings.js';
 
 const sites = new Map(SITES.map((s) => [s.id, s]));
 
-/** 打開上次看的那一頁：只用書籤的人，一點「我的」就是書籤。 */
-function tabs(island) {
-  const links = $$('[data-tabs] a'), show = () => {
-    const now = links.find((a) => a.hash === location.hash) || links.find((a) => a.hash === '#' + disk.get('tab')) || links[0];
-    for (const a of links) { const on = a === now; if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); for (const x of $$(`[data-tab="${a.hash.slice(1)}"]`)) x.hidden = !on; }
+const PLAYFUL = ['#home', '#stickers'], PASSING = ['#recommend', '#settings']; // 關掉小動物就不見的；辦完事就走的，不用記得
+/** 打開上次看的那一頁：只用書籤的人，一點「我的」就是書籤。first：第一次打開某一頁的時候要做的事。 */
+function tabs(island, first) {
+  const links = $$('[data-tabs] a'), hash = () => (location.hash === '#isles' ? '#settings' : location.hash); // 島的順序在設定裡
+  function show() {
+    const open = links.filter((a) => !on('nopets') || !PLAYFUL.includes(a.hash));
+    const now = open.find((a) => a.hash === hash()) || open.find((a) => a.hash === '#' + disk.get('tab')) || open[0];
+    for (const a of links) { const yes = a === now; if (yes) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); for (const x of $$(`[data-tab="${a.hash.slice(1)}"]`)) x.hidden = !yes; }
     if (now === links[0]) island.show(); else island.leave();
-  };
+    first[now.hash]?.(); delete first[now.hash];
+  }
   // 換分頁不用跳動畫面，也不要在上一頁留一堆
-  for (const a of links) a.addEventListener('click', (e) => { e.preventDefault(); disk.put('tab', a.hash.slice(1)); history.replaceState(history.state, '', a.hash); show(); });
-  addEventListener('hashchange', () => { if (links.some((a) => a.hash === location.hash)) show(); }); show(); // 「跳到內容」不算換分頁
+  for (const a of links) a.addEventListener('click', (e) => { e.preventDefault(); if (!PASSING.includes(a.hash)) disk.put('tab', a.hash.slice(1)); history.replaceState(history.state, '', a.hash); show(); });
+  const jump = () => { if (location.hash === '#isles') $('#isles').scrollIntoView({ behavior: 'instant' }); };
+  addEventListener('hashchange', () => { if (!links.some((a) => a.hash === hash())) return; show(); scrollTo({ top: 0, behavior: 'instant' }); jump(); }); // 「跳到內容」不算換分頁
+  show(); jump();
 }
 
 function seen() {
@@ -58,6 +67,6 @@ function stickers() {
 
 export default function my() {
   const island = myisle();
-  tabs(island); bookmarks(); seen(); stickers();
-  isles(() => play.earn('map'));
+  bookmarks(); seen(); stickers(); settings(); isles(() => play.earn('map'));
+  tabs(island, { '#recommend': recommend });
 }

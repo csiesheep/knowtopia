@@ -51,7 +51,7 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 | `data/` | 站、標籤、島的插圖、封面、繁簡對照（取自遊戲間） |
 | `src/shared/` | 瀏覽器、Worker、建置共用：網址比對、搜尋、書籤格式、資料檢查、站的卡片 |
 | `src/site/` | 頁面與樣式。`build.mjs` 產生全部的 HTML |
-| `src/client/` | 瀏覽器程式：搜尋、推薦、統計事件，還有「我的」（書籤、看過的、貼紙、小動物、島的順序） |
+| `src/client/` | 瀏覽器程式：搜尋、推薦、統計事件，還有「我的」（書籤、看過的、貼紙、小動物、推薦、設定） |
 | `src/shared/play.js` | 貼紙、小動物、我的島的規則；圖在 `data/play/`，畫面在 `src/client/myisle.js`，說的話在 `src/client/talk.js` |
 | `src/server/` | API、統計、登入驗證、每日檢查 |
 | `src/admin-page/`、`admin/` | 管理頁 |
@@ -72,3 +72,4 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 - 零件要寫清楚轉動的中心（`transform-origin`），不然會繞著左上角飛走。
 - svg 裡的 id 在每座島之間不能重複，因為它們會出現在同一頁。
 - 島的順序是每個人自己排的（`src/client/order.js`），只存在那台裝置。`first.js` 趁畫面出來之前先排好，才不會閃一下。
+- 大島、關動畫、關小動物也是每個人自己設的（`src/client/look.js`），寫成 `<html>` 的 `look-big`、`look-calm`、`look-nopets`。JS 要動東西之前看 `still.matches`，它兩種「不要動」都算。

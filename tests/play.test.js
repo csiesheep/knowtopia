@@ -36,11 +36,11 @@ test('去哪座島就撿到哪座島的東西；都有了是海上漂來的；�
   assert.deepEqual(all.slice(0, 4), ['sign', 'tent', 'balloon', 'parasol']); assert.equal(new Set(all).size, all.length);
   assert.deepEqual(all.filter((id) => !['travel', ''].includes(p.THINGS[id][1])), [], '沒去過的島，東西不會自己跑來'); assert.equal(p.next(s, 'nope'), undefined);
 });
-test('吃 5 條長大，15 條當船長，都有禮物；船長才能再挑蛋；六隻都養完就沒有了', () => {
+test('吃 5 條長大，15 條當船長，都有禮物；每一隻都養完就沒有蛋了', () => {
   const s = p.blank(); s.fish = 999;
   assert.deepEqual(p.feed(s, D), [], '還沒有小動物');
   for (const k of Object.keys(p.PETS)) {
-    assert.ok(p.canAdopt(s)); p.adopt(s, k, D); assert.deepEqual(p.adopt(s, 'owl', D), [], '一次養一隻'); assert.deepEqual(p.feed(s, D), [], '蛋不吃東西');
+    assert.ok(p.canAdopt(s)); p.adopt(s, k, D); assert.deepEqual(p.adopt(s, k, D), [], '同一顆不重複'); assert.deepEqual(p.feed(s, D), [], '蛋不吃東西');
     p.back(s, away(1), D); const grew = []; for (let i = 0; i < 20; i++) { const n = p.feed(s, D)[0]; if (n?.grew) grew.push([i + 1, n.grew]); }
     assert.deepEqual(grew, [[5, 'big'], [15, 'captain']]); assert.deepEqual([p.pet(s).d, p.pet(s).h], [[D, D, D], 'captain']);
   }
@@ -84,8 +84,24 @@ test('每張貼紙、每樣東西、帽子、地面、每隻小動物的每個�
   const isles = new Set(ISLES.map((i) => i.slug)); for (const [id, [name, isle, width, fact]] of Object.entries(p.THINGS)) assert.ok(name && fact && width > 9 && (!isle || isles.has(isle)), id);
   for (const s of live) { const isle = ISLES.find((i) => i.name === s.tags[0]).slug; assert.ok(Object.values(p.THINGS).some((t) => t[1] === isle), isle); }
 });
-test('島上最多 4 隻：正在養的一定在，再來是叫過來的', () => {
-  const s = p.blank(); assert.deepEqual(p.ashore(s), []); s.pets = ['fox', 'cat', 'dog', 'robot', 'alien'].map((k) => ({ k }));
+test('隨時可以重新挑蛋：還沒孵的換掉，孵出來的留著；想餵誰就餵誰', () => {
+  const s = p.blank(), all = () => s.pets.map((x) => x.k); s.fish = 9;
+  p.adopt(s, 'fox', D); p.adopt(s, 'cat', D); assert.deepEqual(all(), ['cat'], '蛋換掉了'); assert.deepEqual(s.home.put.map((x) => x[0]), ['palm', 'flowers'], '一開始的東西只給一次');
+  p.back(s, away(1), D); assert.equal(s.pets[0].d[0], D); p.feed(s, D);
+  p.adopt(s, 'dog', D); p.adopt(s, 'owl', D); assert.deepEqual(all(), ['cat', 'owl'], '孵出來的還在，蛋最多一顆'); assert.equal(p.eggOf(s).k, 'owl');
+  assert.ok(p.feed(s, D, 'owl')[0].ate, '蛋不吃，就給別隻吃'); assert.deepEqual([p.pet(s).k, p.pet(s).f], ['cat', 2], '餵了誰，誰就陪在身邊'); assert.deepEqual(p.ashore(s), ['cat', 'owl']);
+  assert.equal(p.back(s, away(1), D)[0].hatched, 'owl', '蛋不是最後一隻也孵得出來'); assert.equal(p.eggOf(s), undefined);
+  p.feed(s, D, 'cat'); assert.deepEqual(s.pets.map((x) => [x.k, x.f]), [['owl', 0], ['cat', 3]]); p.pet(s).f = 15; p.feed(s, D, 'cat'); assert.deepEqual([p.pet(s).k, p.pet(s).f], ['owl', 1], '船長吃飽了，換別隻吃');
+});
+test('備份慢慢來：兩邊的小動物都留著，同一隻留長得比較大的，蛋還是最多一顆', () => {
+  const one = (k, f, hatched = true, n = '') => ({ k, n, f, t: 0, h: '', d: [hatched ? D : '', '', ''] }), both = (now, old) => p.merge({ ...p.blank(), pets: now }, { ...p.blank(), pets: old }).pets.map((x) => [x.k, x.f, x.d[0] ? 1 : 0]);
+  assert.deepEqual(both([one('dog', 0, false)], [one('cat', 7)]), [['cat', 7, 1], ['dog', 0, 0]], '等備份的時候挑的蛋還在');
+  assert.deepEqual(both([one('dog', 0, false)], [one('cat', 7), one('owl', 0, false)]), [['cat', 7, 1], ['dog', 0, 0]], '兩顆蛋，留剛挑的');
+  assert.deepEqual(both([one('cat', 0, false)], [one('cat', 7)]), [['cat', 7, 1]]); assert.deepEqual(both([one('cat', 2)], [one('cat', 0, false)]), [['cat', 2, 1]]);
+  assert.deepEqual(both([], [one('fox', 0, false)]), [['fox', 0, 0]]); assert.deepEqual(both([one('fox', 1)], []), [['fox', 1, 1]]);
+});
+test('島上最多 4 隻：陪在身邊的和蛋一定在，再來是叫過來的', () => {
+  const s = p.blank(); assert.deepEqual(p.ashore(s), []); s.pets = ['fox', 'cat', 'dog', 'robot', 'alien'].map((k) => ({ k, d: [D] }));
   assert.deepEqual(p.ashore(s), ['alien', 'robot', 'dog', 'cat']); assert.deepEqual(p.ashore(s, ['fox', 'nope', 'alien', 'fox']), ['alien', 'fox', 'robot', 'dog']);
 });
 test('每隻小動物都有自己會說的話', () => { for (const k of Object.keys(p.PETS)) assert.ok(BY_PET[k]?.length > 1, k); assert.equal(Object.keys(BY_PET).length, Object.keys(p.PETS).length); });

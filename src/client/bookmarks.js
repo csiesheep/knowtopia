@@ -47,7 +47,7 @@ export default function bookmarks() {
     });
   }
   store.onChange(show); show();
-  if (inApp) { const hint = $('[data-inapp]'); hint.hidden = false; hint.textContent = `你正在 ${inApp} 裡面看。這裡的書籤不會出現在 Safari 或 Chrome，換過去之前，先按下面的「匯出」複製代碼。`; }
+  if (inApp) { const hint = $('[data-inapp]'); hint.hidden = false; hint.textContent = `你正在 ${inApp} 裡面看。這裡的書籤不會出現在 Safari 或 Chrome，換過去之前，先到「設定」按「匯出」複製代碼。`; }
 
   $('[data-file]').addEventListener('click', () => {
     const url = URL.createObjectURL(new Blob([toFile(out())], { type: 'text/html;charset=utf-8' }));
@@ -59,7 +59,7 @@ export default function bookmarks() {
   $('[data-copy]').addEventListener('click', async () => {
     code.value = toCode(out().map((s) => s.id));
     codeBox.hidden = false;
-    try { await navigator.clipboard.writeText(code.value); exported.textContent = '已複製。到另一台裝置的「我的」貼上。'; } catch { code.focus(); code.select(); exported.textContent = '這裡不能自動複製。代碼已經選好，按住它選「拷貝」。'; }
+    try { await navigator.clipboard.writeText(code.value); exported.textContent = '已複製。到另一台裝置，在「我的」的「設定」貼上。'; } catch { code.focus(); code.select(); exported.textContent = '這裡不能自動複製。代碼已經選好，按住它選「拷貝」。'; }
   });
 
   async function take(text) {
@@ -84,7 +84,7 @@ export default function bookmarks() {
     pick.value = ''; // 同一個檔案可以再選一次
   });
   $('[data-paste]').addEventListener('submit', (e) => { e.preventDefault(); take($('#code').value); });
-  const close = () => { fresh = []; asking.hidden = false; done.hidden = true; $('#code').value = ''; show(); pick.focus(); };
-  $('[data-ok]').addEventListener('click', close);
-  $('[data-undo]').addEventListener('click', () => { store.remove(fresh); close(); });
+  const close = () => { asking.hidden = false; done.hidden = true; $('#code').value = ''; };
+  $('[data-ok]').addEventListener('click', () => { close(); location.hash = '#marks'; });
+  $('[data-undo]').addEventListener('click', () => { const gone = fresh; fresh = []; store.remove(gone); close(); pick.focus(); });
 }

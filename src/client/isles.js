@@ -1,10 +1,10 @@
 // 「我的」裡面排列島。用手指或滑鼠拖，或按每座島下面的箭頭；每動一次就存起來。
 import { ISLES } from 'virtual:data';
 import { $, $$ } from './dom.js';
+import { still } from './look.js';
 import { arrange, keyOf, save, sort } from './order.js';
 
 const EDGE = 70; // 拖到畫面上下這麼近的地方就跟著捲
-const still = matchMedia('(prefers-reduced-motion:reduce)');
 
 /** sorted：排過一次之後要做的事。 */
 export default function isles(sorted) {

@@ -5,10 +5,11 @@ import { BIG, CAPTAIN, DAILY, FINDS, GROUNDS, HATS, PETS, THINGS, TRAITS, nameOf
 import * as disk from './disk.js';
 import { $, $$, h } from './dom.js';
 import * as log from './log.js';
+import { still } from './look.js';
 import { act, art, onChange, state, today } from './play.js';
 import { ANY, BY_PET, BY_TRAIT, CATCH, ISLE_NAMES, PET_NAMES, YUM, pick } from './talk.js';
 
-const still = matchMedia('(prefers-reduced-motion:reduce)'), siteName = new Map(SITES.map((s) => [s.id, s.name]));
+const siteName = new Map(SITES.map((s) => [s.id, s.name]));
 const nightly = () => { const n = new Date().getHours(); return n >= 21 || n < 6; };
 const sky = () => { const n = new Date().getHours(); return nightly() ? 'night' : n >= 17 ? 'dusk' : 'day'; };
 const nests = [4, 5, 4].flatMap((n, row) => Array.from({ length: n }, (_, i) => [50 + (i - (n - 1) / 2) * 16.5, [33, 58, 82][row]])); // 13 顆蛋排三排
@@ -17,7 +18,7 @@ const near = (y) => 0.82 + (y / 100) * 0.36; // 靠近我們的大一點
 
 export default function myisle() {
   const sea = $('.sea'), box = $('[data-home]'), field = $('[data-field]'), soil = $('[data-soil]'), bubble = $('[data-bubble]'), panel = $('[data-panel]'), tray = $('[data-tray]'), shelf = $('[data-shelf]');
-  const plaque = $('[data-plaque]'), eat = $('[data-feed]'), toss = $('[data-ball]'), dress = $('[data-dress]'), fix = $('[data-fix]'), sheet = $('[data-ask]');
+  const plaque = $('[data-plaque]'), eat = $('[data-feed]'), toss = $('[data-ball]'), dress = $('[data-dress]'), fix = $('[data-fix]'), sheet = $('[data-ask]'), nest = $('[data-nest]'), peek = $('[data-peek]');
   const pals = new Map(), things = new Map(); // 島上的小動物和東西：id → { el, x, y }
   let who, mode = '', picked = '', ball, quiet, hush, drag, called = []; // called：從圖鑑叫過來的，最近的在前面
   try { called = [].concat(JSON.parse(disk.get('called')) || []); } catch { /* 沒存或壞掉就算了 */ }
@@ -59,7 +60,7 @@ export default function myisle() {
     const fresh = ISLES.filter((i) => !s.got['i-' + i.slug] && SITES.some((x) => !x.off && x.isle === i.slug)), more = [...BY_TRAIT[p.t], ...BY_PET[p.k], ...BY_PET[p.k], ...ANY].map((x) => [x]);
     if (fresh.length) { const i = pick(fresh); more.push([`我還沒去過${i.name}島。`, h('a', { href: `/tag/${i.slug}/` }, '帶我去')]); }
     if (last) more.push([`「${siteName.get(last.id)}」好玩嗎？`]);
-    if (s.fish && pet(s).f < CAPTAIN) more.push(['有小魚！可以吃嗎？']);
+    if (s.fish && p.f < CAPTAIN) more.push(['有小魚！可以吃嗎？']);
     if (s.home.put.length) more.push([`我喜歡這個${THINGS[pick(s.home.put)[0]][0]}。`]);
     let line; do line = pick(more); while (line[0] === bubble.firstChild?.textContent);
     say(one, ...line);
@@ -76,7 +77,7 @@ export default function myisle() {
   const awake = () => [...pals.values()].filter((o) => !o.egg);
   function stroll() {
     setTimeout(stroll, 2600 + Math.random() * 2600);
-    if (still.matches || mode || box.hidden || ball || nightly() || Date.now() < quiet || sea.classList.contains('away') || document.visibilityState !== 'visible' || sheet.open) return;
+    if (still.matches || mode || box.hidden || ball || nightly() || Date.now() < quiet || sea.classList.contains('away') || document.visibilityState !== 'visible' || sheet.open || peek.open) return;
     const one = pick(awake()); if (one) walk(one, one.x + (Math.random() - 0.5) * 46, one.y + (Math.random() - 0.5) * 40);
   }
 
@@ -130,32 +131,36 @@ export default function myisle() {
     // 還沒打開的禮物
     let gift = $('[data-gift]', field);
     if (s.gifts.length && !gift) { gift = button('thing gift', { 'data-gift': true }, '打開禮物', art('gift')); field.append(gift); const [x, y] = rules.spot(s, [...pals.values()].map((o) => [o.x, o.y])); at({ el: gift }, x, y); gift.style.width = 15 * near(y) + '%'; } else if (!s.gifts.length) gift?.remove();
-    // 第一顆蛋直接在島上挑；之後的在下面挑
-    const free = Object.keys(PETS).filter((k) => !s.pets.some((p) => p.k === k)), more = $('[data-more-eggs]'), egg = (k, i) => h('button', { type: 'button', class: 'nestegg', 'data-egg': k, 'aria-label': `第 ${i + 1} 顆蛋` }, h('img', { src: art('egg-' + k), alt: '', width: 120, height: 136 }));
-    $$('.field>.nestegg').forEach((x) => x.remove()); more.hidden = first || !rules.canAdopt(s); $('.clutch', more).replaceChildren(...(more.hidden ? [] : free.map(egg)));
-    if (first) free.forEach((k, i) => { const el = egg(k, i); field.append(el); at({ el }, ...nests[i]); });
+    // 第一顆蛋直接在島上挑；之後按「再挑一顆蛋」，在下面挑
+    const kinds = Object.keys(PETS);
+    if (!first) $$('.nestegg', field).forEach((x) => x.remove());
+    else if (!$('.nestegg', field)) kinds.forEach((k, i) => { const el = h('button', { type: 'button', class: 'nestegg', 'data-egg': k, 'aria-label': `第 ${i + 1} 顆蛋，看看裡面是誰` }, h('img', { src: art('egg-' + k), alt: '', width: 120, height: 136 })); field.append(el); at({ el }, ...nests[i]); });
     $('[data-first]').hidden = !first; panel.hidden = first || !!mode; tray.hidden = !mode; box.classList.toggle('fixing', mode === 'fix');
     if (!first) { status(s); if (mode) stock(s); }
     around(s); zoo(s, here); cheer(s);
   }
   function status(s) {
-    const p = current(s), st = stage(p), grow = pet(s), g = stage(grow), goal = g === 'baby' ? BIG : CAPTAIN, from = g === 'baby' ? 0 : BIG, meter = $('[data-meter]');
-    $('[data-pet-name]').textContent = st === 'egg' ? '一顆蛋' : nameOf(p); $('[data-rename]').hidden = st === 'egg';
+    const p = current(s), st = stage(p), goal = st === 'baby' ? BIG : CAPTAIN, from = st === 'baby' ? 0 : BIG, meter = $('[data-meter]');
+    $('[data-pet-name]').textContent = st === 'egg' ? PETS[p.k] + '蛋' : nameOf(p); $('[data-rename]').hidden = st === 'egg';
     $('[data-pet-kind]').textContent = st === 'egg' ? '' : TRAITS[p.t] + PETS[p.k];
-    $('[data-pet-state]').textContent = p !== grow || g === 'captain' ? '當船長了！' : g === 'egg' ? '去一個站看一分鐘再回來，蛋就會孵出來。' : g === 'baby' ? `再吃 ${goal - p.f} 條小魚就長大。` : `再吃 ${goal - p.f} 條小魚就當船長。`;
-    meter.hidden = p !== grow || g === 'egg' || g === 'captain';
-    if (!meter.hidden) meter.replaceChildren(...Array.from({ length: goal - from }, (_, i) => h('img', { src: art('fish'), alt: '', width: 26, height: 15, class: i < grow.f - from ? 'yes' : '' })));
-    const egg = g === 'egg' && s.pets.length === 1; $('[data-acts]').classList.toggle('soon', egg);
-    $('small', eat).textContent = s.fish ? `${s.fish} 條` : '沒有魚'; eat.disabled = !s.fish || g === 'captain' || g === 'egg'; toss.disabled = egg; dress.disabled = egg;
+    $('[data-pet-state]').textContent = { egg: `去一個站看一分鐘再回來，${PETS[p.k]}就會孵出來。`, baby: `再吃 ${goal - p.f} 條小魚就長大。`, big: `再吃 ${goal - p.f} 條小魚就當船長。`, captain: '當船長了！' }[st];
+    meter.hidden = st === 'egg' || st === 'captain';
+    if (!meter.hidden) meter.replaceChildren(...Array.from({ length: goal - from }, (_, i) => h('img', { src: art('fish'), alt: '', width: 26, height: 15, class: i < p.f - from ? 'yes' : '' })));
+    const none = !s.pets.some((x) => x.d[0]); toss.disabled = none; dress.disabled = none;
+    $('small', eat).textContent = s.fish ? `${s.fish} 條` : '沒有魚'; eat.disabled = !s.fish || !rules.hungry(s).length;
+    nest.hidden = !rules.canAdopt(s); nest.textContent = rules.eggOf(s) ? '換一顆蛋' : '再挑一顆蛋';
   }
 
   // ---- 孵出來、長大 ----
   function cheer(s) {
-    const p = pet(s); if (!p) return;
+    if (box.hidden || document.visibilityState !== 'visible') return; // 看得到的時候才孵
     let seen; try { seen = JSON.parse(disk.get('cheered')) || {}; } catch { seen = {}; }
-    const st = stage(p), old = seen[p.k]; if (old === st || box.hidden || document.visibilityState !== 'visible') return; // 看得到的時候才孵
-    disk.put('cheered', JSON.stringify({ ...seen, [p.k]: st })); if (!old) return;
-    const one = pals.get(p.k); who = p.k; one.busy = true;
+    const fresh = s.pets.filter((p) => pals.has(p.k) && seen[p.k] !== stage(p)); if (!fresh.length) return;
+    disk.put('cheered', JSON.stringify({ ...seen, ...Object.fromEntries(fresh.map((p) => [p.k, stage(p)])) }));
+    for (const p of fresh) if (seen[p.k]) party(p);
+  }
+  function party(p) {
+    const st = stage(p), one = pals.get(p.k); who = p.k; one.busy = true;
     const ta = () => { one.busy = false; face(one, '-glad', 2500); show(); once(one.el, 'grown'); confetti(one.x, one.y); };
     if (st === 'baby') {
       $('.me', one.el).src = art('egg-' + p.k); one.el.classList.add('hatching'); one.el.classList.remove('baby');
@@ -168,7 +173,11 @@ export default function myisle() {
     const name = picked && THINGS[picked][0], card = (props, src, text, sub) => h('button', { type: 'button', ...props }, h('img', { src, alt: '', width: 72, height: 68 }), h('b', {}, text), sub && h('small', {}, sub));
     for (const b of $$('[data-turn],[data-stow]', tray)) b.hidden = !picked;
     const left = shelf.scrollLeft, held = shelf.contains(document.activeElement) && document.activeElement.dataset.id;
-    if (mode === 'fix') {
+    if (mode === 'eggs') {
+      const now = rules.eggOf(s);
+      $('[data-tray-say]').textContent = '點一顆蛋，先看看裡面是誰。';
+      shelf.replaceChildren(...wait(s).map((k) => card({ 'data-id': k, 'data-egg': k, 'aria-pressed': String(now?.k === k) }, art('egg-' + k), PETS[k], now?.k === k && '現在這顆')));
+    } else if (mode === 'fix') {
       const have = Object.keys(THINGS).filter((id) => s.have[id] && !s.gifts.includes(id)), out = (id) => s.home.put.some((x) => x[0] === id), lack = Object.keys(THINGS).filter((id) => !s.have[id]);
       $('[data-tray-say]').textContent = picked ? name : have.every(out) ? '點島上的東西，再點要放的地方。用拖的也可以。' : '點一樣東西，把它擺到島上。';
       shelf.replaceChildren(...have.filter((id) => !out(id)).map((id) => card({ 'data-id': id, 'data-take': id }, art('t-' + id), THINGS[id][0])),
@@ -184,13 +193,16 @@ export default function myisle() {
     }
     shelf.scrollLeft = left; if (held) (shelf.querySelector(`[data-id="${held}"]`) || $('button', shelf))?.focus({ preventScroll: true });
   }
-  function enter(what) { mode = what; picked = ''; bubble.hidden = true; for (const o of pals.values()) { clearTimeout(o.trip); o.el.classList.remove('walking'); } show(); shelf.scrollLeft = 0; (what ? $('[data-tray-done]') : fix).focus({ preventScroll: true }); }
+  const stir = () => { if (now()?.egg) who = awake()[0]?.k || who; }; // 蛋不會玩球、戴帽子，換一隻醒著的
+  function enter(what) { if (what === 'dress') stir(); const from = mode; mode = what; picked = ''; bubble.hidden = true; for (const o of pals.values()) { clearTimeout(o.trip); o.el.classList.remove('walking'); } show(); shelf.scrollLeft = 0; (what ? $('[data-tray-done]') : from === 'eggs' ? nest : from === 'dress' ? dress : fix).focus({ preventScroll: true }); }
   const choose = (id) => { picked = id; show(); };
   fix.addEventListener('click', () => enter('fix')); dress.addEventListener('click', () => enter('dress')); $('[data-tray-done]').addEventListener('click', () => enter(''));
   $('[data-turn]').addEventListener('click', () => { const { x, y } = things.get(picked); act(rules.place, picked, x, y, true); });
   $('[data-stow]').addEventListener('click', () => { const id = picked; act(rules.stow, id); (shelf.querySelector(`[data-take="${id}"]`) || $('[data-tray-done]')).focus({ preventScroll: true }); });
+  nest.addEventListener('click', () => enter('eggs'));
   shelf.addEventListener('click', (e) => {
-    const b = e.target.closest('button'), { take, ground, hat } = b?.dataset || {};
+    const b = e.target.closest('button'), { take, ground, hat, egg } = b?.dataset || {};
+    if (egg) look(egg);
     if (take) { const [x, y] = rules.spot(state()); picked = take; act(rules.place, take, x, y); things.get(take).el.focus({ preventScroll: true }); once(things.get(take).el, 'landed', 500); }
     if (ground) act(rules.ground, ground);
     if (hat != null) { act(rules.wear, who, hat); const one = now(); happy(one); if (hat) say(one, pick(['好看嗎？', '我喜歡！', '剛剛好！'])); }
@@ -216,7 +228,7 @@ export default function myisle() {
     const on = (name) => e.target.closest(`[data-${name}]`);
     if (on('rename-home')) return askHome();
     if (e.target.closest('.bubble')) return;
-    if (on('egg')) return hatchery(on('egg').dataset.egg);
+    if (on('egg')) return look(on('egg').dataset.egg);
     if (mode === 'fix') { // 點東西是選它，再點空的地方就搬過去，不一定要用拖的
       const [x, y] = point(e); if (on('thing') || !picked || !onLand(x, y)) return choose(on('thing')?.dataset.thing || '');
       act(rules.place, picked, x, y); return once(things.get(picked).el, 'landed', 500);
@@ -235,14 +247,32 @@ export default function myisle() {
     if (ball) kick(x, y); else if (!nightly()) { bubble.hidden = true; walk(one, x, y); }
   });
   bubble.addEventListener('click', (e) => { if (e.target.closest('[data-go-fix]')) { e.stopPropagation(); enter('fix'); } });
-  function hatchery(k) { bubble.hidden = true; who = k; act(rules.adopt, k, today()); const one = pals.get(k); if (one) { once(one.el, 'landed', 600); one.el.focus({ preventScroll: true }); say(one, '好暖。帶我去逛島吧。'); } }
-  $('[data-more-eggs]').addEventListener('click', (e) => { const k = e.target.closest('[data-egg]')?.dataset.egg; if (k) hatchery(k); });
-  toss.addEventListener('click', () => { const one = now(); if (one?.egg) who = [...pals.values()].find((o) => !o.egg)?.k || who; const o = now(); kick(o.x < 50 ? 58 + Math.random() * 26 : 16 + Math.random() * 26, 26 + Math.random() * 40); });
+
+  // ---- 看看蛋裡面是誰 ----
+  const wait = (s) => Object.keys(PETS).filter((k) => !s.pets.some((p) => p.k === k && p.d[0])); // 還沒孵出來的
+  let looked;
+  function look(k) {
+    const s = state(), egg = rules.eggOf(s), img = $('[data-peek-art]'), ok = $('[data-peek-ok]'), pic = (src, hat) => h('span', { class: 'p-' + k }, h('img', { src: art(src), alt: '', width: 120, height: 136 }), hat && h('img', { class: 'hat', src: art('hat-captain'), alt: '', width: 120, height: 136 }));
+    looked = k; img.src = art(`${k}-big-glad`); once(img, 'grown');
+    $('[data-peek-name]').textContent = PETS[k]; $('[data-peek-say]').textContent = `「${BY_PET[k][0]}」`;
+    $('[data-peek-grows]').replaceChildren(...[['egg-' + k, '蛋'], [k + '-baby', '孵出來'], [k + '-big', '長大'], [k + '-big', '當船長', true]].map(([src, text, hat]) => h('li', {}, pic(src, hat), h('small', {}, text))));
+    ok.disabled = egg?.k === k; ok.textContent = ok.disabled ? '現在就是這顆蛋' : egg ? '換成這顆蛋' : '挑這顆蛋';
+    if (!peek.open) peek.showModal();
+  }
+  const flip = (by) => { const all = wait(state()); look(all[(all.indexOf(looked) + by + all.length) % all.length]); };
+  for (const b of $$('[data-peek-go]', peek)) b.addEventListener('click', () => flip(Number(b.dataset.peekGo)));
+  peek.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); flip(by); } });
+  $('form', peek).addEventListener('submit', (e) => {
+    if (e.submitter?.value !== 'ok') return;
+    mode = ''; picked = ''; bubble.hidden = true; who = looked; act(rules.adopt, looked, today()); show();
+    peek.addEventListener('close', () => { const one = now(); once(one.el, 'landed', 600); one.el.focus({ preventScroll: true }); if (one.egg) say(one, '好暖。帶我去逛島吧。'); field.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); }, { once: true });
+  });
+  toss.addEventListener('click', () => { stir(); const o = now(); kick(o.x < 50 ? 58 + Math.random() * 26 : 16 + Math.random() * 26, 26 + Math.random() * 40); });
   eat.addEventListener('click', () => {
-    if (pals.get(pet(state()).k)?.busy) return; // 正在孵出來
-    who = pet(state()).k; const one = now(), news = act(rules.feed, today()); if (!news.length) return;
+    const all = rules.hungry(state()), k = (all.find((p) => p.k === who) || all.at(-1))?.k; if (!k || pals.get(k)?.busy) return; // 選著的那隻先吃；正在孵出來就等一下
+    who = k; const news = act(rules.feed, today(), k), one = now(); if (!news.some((n) => n.ate)) return;
     const bite = h('img', { class: 'bite', src: art('fish'), alt: '', width: 44, height: 25 }); one.el.append(bite); setTimeout(() => bite.remove(), 600);
-    if (!news[0].grew) { happy(one); say(one, pick(YUM, bubble.textContent)); }
+    if (!news.some((n) => n.grew)) { happy(one); say(one, pick(YUM, bubble.textContent)); }
     if (eat.disabled) one.el.focus({ preventScroll: true });
   });
   plaque.addEventListener('click', askHome); $('[data-rename]').addEventListener('click', () => askPet(current(state()).k));
@@ -265,18 +295,18 @@ export default function myisle() {
 
   // ---- 圖鑑 ----
   function zoo(s, here) {
-    const all = Object.keys(PETS), met = all.filter((k) => s.pets.some((p) => p.k === k && p.d[0])), held = document.activeElement?.dataset.call;
-    $('[data-zoo-title]').textContent = met.length ? `小動物圖鑑 ${met.length}/${all.length}` : '蛋裡面會是誰？';
-    $('[data-zoo-say]').textContent = s.pets.length > rules.ASHORE ? `島上一次住 ${rules.ASHORE} 隻。點一下，牠就來島上。` : met.length ? '當上船長，就可以再挑一顆蛋。' : '一次養一隻，養大了再挑下一顆。';
+    const all = Object.keys(PETS), met = all.filter((k) => s.pets.some((p) => p.k === k && p.d[0])), held = document.activeElement?.dataset.call || document.activeElement?.dataset.peekAt;
+    $('[data-zoo-title]').textContent = `小動物圖鑑 ${met.length}/${all.length}`;
+    $('[data-zoo-say]').textContent = (s.pets.length > rules.ASHORE ? `島上一次住 ${rules.ASHORE} 隻，點一下，牠就來島上。` : '') + (met.length < all.length ? '灰色的還沒遇到，點一下先看看。' : '');
     $('[data-zoo]').replaceChildren(...all.map((k) => {
       const p = s.pets.find((x) => x.k === k), img = (src) => h('img', { src: art(src), alt: '', width: 120, height: 136, loading: 'lazy' });
-      if (!met.includes(k)) return h('li', { class: 'who' }, img(`${k}-big`), h('b', {}, '？'), h('span', { class: 'vh' }, '還沒遇到'));
+      if (!met.includes(k)) return h('li', {}, h('button', { type: 'button', class: 'who', 'data-peek-at': k }, h('span', {}, img(`${k}-big`)), h('b', {}, PETS[k]), h('small', {}, p ? '還在蛋裡' : '還沒遇到')));
       return h('li', {}, h('button', { type: 'button', 'data-call': k, 'aria-pressed': String(here.includes(k)) }, h('span', { class: 'p-' + k }, img(stage(p) === 'baby' ? `${k}-baby` : `${k}-big`), p.h && h('img', { class: 'hat', src: art('hat-' + p.h), alt: '', width: 120, height: 136 })), h('b', {}, nameOf(p)), h('small', {}, p.n ? PETS[k] : '\u00a0')));
     }));
-    if (held) $(`[data-call="${held}"]`)?.focus({ preventScroll: true });
+    if (held) $(`[data-call="${held}"],[data-peek-at="${held}"]`)?.focus({ preventScroll: true });
   }
   $('[data-zoo]').addEventListener('click', (e) => {
-    const k = e.target.closest('[data-call]')?.dataset.call; if (!k) return;
+    const see = e.target.closest('[data-peek-at]'), k = e.target.closest('[data-call]')?.dataset.call; if (see) return look(see.dataset.peekAt); if (!k) return;
     called = [k, ...called.filter((x) => x !== k)].slice(0, rules.ASHORE); disk.put('called', JSON.stringify(called)); if (mode) enter(''); who = k; show();
     field.scrollIntoView({ block: 'center', behavior: still.matches ? 'auto' : 'smooth' }); const one = now(); if (!one) return; one.el.focus({ preventScroll: true }); happy(one); talk(one);
   });

@@ -35,13 +35,14 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <link rel="apple-touch-icon" href="${a.touch}">
 <link rel="preload" href="${a.font}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${a.css}">
+<script src="${a.first}"></script>
 <noscript><link rel="stylesheet" href="${a.noscript}"></noscript>
 <script type="module" src="${a.js}"></script>${a.shared.map((x) => `<link rel="modulepreload" href="${x}">`).join('')}${head}
 </head>
 <body data-page="${page}">
 <a class="skip" href="#main">跳到內容</a>
 <div class="sea">${SWELLS}
-<header class="wrap top"><${top} class="brand"><a href="/"><span class="vh">${NAME}</span>${a.logo}</a></${top}><nav aria-label="主選單"><a class="marks" href="/my/"${here('/my/')}>${BOOKMARK}我的<span class="count" data-saved-count></span></a><a class="pill" href="/recommend/"${here('/recommend/')}>推薦<span class="more">一個站</span></a></nav></header>
+<header class="wrap top"><${top} class="brand"><a href="/"><span class="vh">${NAME}</span>${a.logo}</a></${top}><nav aria-label="主選單"><a class="marks" href="/my/"${here('/my/')}>${BOOKMARK}我的<span class="count" data-saved-count></span></a></nav></header>
 ${sea}${WAVE}
 </div>
 ${body}
