@@ -143,7 +143,7 @@ export default function myisle() {
     const p = current(s), st = stage(p), goal = st === 'baby' ? BIG : CAPTAIN, from = st === 'baby' ? 0 : BIG, meter = $('[data-meter]');
     $('[data-pet-name]').textContent = st === 'egg' ? PETS[p.k] + '蛋' : nameOf(p); $('[data-rename]').hidden = st === 'egg';
     $('[data-pet-kind]').textContent = st === 'egg' ? '' : TRAITS[p.t] + PETS[p.k];
-    $('[data-pet-state]').textContent = { egg: `去一個站看一分鐘再回來，${PETS[p.k]}就會孵出來。`, baby: `再吃 ${goal - p.f} 條小魚就長大。`, big: `再吃 ${goal - p.f} 條小魚就當船長。`, captain: '當船長了！' }[st];
+    $('[data-pet-state]').textContent = { egg: `去一個站看一分鐘再回來，${PETS[p.k]}就會孵出來。`, baby: `再吃 ${goal - p.f} 條小魚就長大。`, big: `再吃 ${goal - p.f} 條小魚，會有驚喜。`, captain: '當船長了！' }[st];
     meter.hidden = st === 'egg' || st === 'captain';
     if (!meter.hidden) meter.replaceChildren(...Array.from({ length: goal - from }, (_, i) => h('img', { src: art('fish'), alt: '', width: 26, height: 15, class: i < p.f - from ? 'yes' : '' })));
     const none = !s.pets.some((x) => x.d[0]); toss.disabled = none; dress.disabled = none;
@@ -186,9 +186,9 @@ export default function myisle() {
     } else {
       const p = current(s), n = Object.keys(s.got).length, grown = p.f >= BIG;
       $('[data-tray-say]').textContent = grown ? `幫${nameOf(p)}挑一頂帽子。` : `${nameOf(p)}還是寶寶，長大才戴得住帽子。`;
-      shelf.replaceChildren(card({ 'data-id': 'none', 'data-hat': '', 'aria-pressed': String(!p.h), disabled: !grown }, art(`${p.k}-big`), '不戴'), ...Object.entries(HATS).map(([id, [text, need]]) => {
+      shelf.replaceChildren(card({ 'data-id': 'none', 'data-hat': '', 'aria-pressed': String(!p.h), disabled: !grown }, art(`${p.k}-big`), '不戴'), ...Object.entries(HATS).filter(([id]) => id !== 'captain' || rules.canWear(s, p, id)).map(([id, [text, need]]) => { // 船長帽是驚喜，拿到才出現
         const ok = rules.canWear(s, p, id);
-        return card({ 'data-id': id, 'data-hat': id, 'aria-pressed': String(p.h === id), disabled: !ok }, art('icon-' + id), text, ok ? '' : id === 'captain' ? '當船長就有' : n < need ? `${need} 張貼紙` : '長大就有');
+        return card({ 'data-id': id, 'data-hat': id, 'aria-pressed': String(p.h === id), disabled: !ok }, art('icon-' + id), text, ok ? '' : n < need ? `${need} 張貼紙` : '長大就有');
       }));
     }
     shelf.scrollLeft = left; if (held) (shelf.querySelector(`[data-id="${held}"]`) || $('button', shelf))?.focus({ preventScroll: true });
@@ -252,10 +252,10 @@ export default function myisle() {
   const wait = (s) => Object.keys(PETS).filter((k) => !s.pets.some((p) => p.k === k && p.d[0])); // 還沒孵出來的
   let looked;
   function look(k) {
-    const s = state(), egg = rules.eggOf(s), img = $('[data-peek-art]'), ok = $('[data-peek-ok]'), pic = (src, hat) => h('span', { class: 'p-' + k }, h('img', { src: art(src), alt: '', width: 120, height: 136 }), hat && h('img', { class: 'hat', src: art('hat-captain'), alt: '', width: 120, height: 136 }));
+    const s = state(), egg = rules.eggOf(s), img = $('[data-peek-art]'), ok = $('[data-peek-ok]'), pic = (src) => h('span', {}, h('img', { src: art(src), alt: '', width: 120, height: 136 }));
     looked = k; img.src = art(`${k}-big-glad`); once(img, 'grown');
     $('[data-peek-name]').textContent = PETS[k]; $('[data-peek-say]').textContent = `「${BY_PET[k][0]}」`;
-    $('[data-peek-grows]').replaceChildren(...[['egg-' + k, '蛋'], [k + '-baby', '孵出來'], [k + '-big', '長大'], [k + '-big', '當船長', true]].map(([src, text, hat]) => h('li', {}, pic(src, hat), h('small', {}, text))));
+    $('[data-peek-grows]').replaceChildren(...[['egg-' + k, '蛋'], [k + '-baby', '孵出來'], [k + '-big', '長大']].map(([src, text]) => h('li', {}, pic(src), h('small', {}, text))), h('li', {}, h('span', { class: 'secret', 'aria-hidden': 'true' }, h('b', {}, '?')), h('small', {}, '驚喜'))); // 當船長的樣子先不說
     ok.disabled = egg?.k === k; ok.textContent = ok.disabled ? '現在就是這顆蛋' : egg ? '換成這顆蛋' : '挑這顆蛋';
     if (!peek.open) peek.showModal();
   }

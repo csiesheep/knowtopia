@@ -414,7 +414,7 @@ check('海一直動，選中的島才有自己的動畫；捲走就停；要求�
 });
 check('挑蛋：先看孵出來是誰、左右換著看；還沒孵的可以換一顆；孵出來的再挑一顆也不會不見', { ...PHONE, ...CALM }, async ({ page, context, go, text }) => {
   await noon(page); await offline(context); await go('/my/'); assert.ok(!(await page.locator('[data-panel]').isVisible()));
-  await tap(page, '[data-egg=unicorn]'); assert.equal(await text('[data-peek-name]'), '獨角獸'); assert.match(await page.getAttribute('[data-peek-art]', 'src'), /unicorn-big-glad/); assert.deepEqual(await page.locator('[data-peek-grows] small').allInnerTexts(), ['蛋', '孵出來', '長大', '當船長']);
+  await tap(page, '[data-egg=unicorn]'); assert.equal(await text('[data-peek-name]'), '獨角獸'); assert.match(await page.getAttribute('[data-peek-art]', 'src'), /unicorn-big-glad/); assert.deepEqual(await page.locator('[data-peek-grows] small').allInnerTexts(), ['蛋', '孵出來', '長大', '驚喜']); assert.doesNotMatch(await text('[data-peek]'), /船長/, '最後的樣子先不說');
   await page.click('[data-peek] >> text=先不要'); assert.equal(await page.locator('.field [data-egg]').count(), 13, '看看而已');
   await tap(page, '[data-egg=alien]'); await page.click('[data-peek-go="1"]'); assert.equal(await text('[data-peek-name]'), '海龜', '看完最後一顆，回到第一顆'); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); assert.equal(await text('[data-peek-name]'), '機器人');
   await page.click('[data-peek-ok]'); assert.match(await text('[data-pet-state]'), /機器人就會孵出來/); assert.deepEqual((await saved(page, 'play')).pets.map((x) => x.k), ['robot']);
@@ -518,7 +518,7 @@ check('小動物：餵小魚長大、戴帽子、當船長、再挑一顆蛋', {
   await page.click('[data-dress]'); assert.match(await text('[data-tray-say]'), /還是寶寶/); assert.equal(await page.locator('[data-hat]:enabled').count(), 0); await page.click('[data-tray-done]');
   await page.click('[data-feed]'); assert.match(await text('[data-pet-state]'), /再吃 4 條/); assert.equal(await page.locator('.meter .yes').count(), 1);
   for (let i = 0; i < 4; i++) await page.click('[data-feed]');
-  assert.match(await text('[data-pet-state]'), /再吃 10 條小魚就當船長/); assert.match(await text('[data-bubble]'), /我長大了/); assert.equal((await saved(page, 'play')).gifts.length, 1, '長大有禮物');
+  assert.match(await text('[data-pet-state]'), /再吃 10 條小魚，會有驚喜/); assert.match(await text('[data-bubble]'), /我長大了/); assert.equal((await saved(page, 'play')).gifts.length, 1, '長大有禮物');
   await page.click('[data-dress]'); assert.equal(await page.locator('[data-hat]:enabled').count(), 2, '3 張貼紙換一頂帽子'); await page.click('[data-hat=flower]');
   assert.ok(await page.locator('.pal.p-fox .hat').isVisible()); assert.equal(await page.getAttribute('[data-hat=flower]', 'aria-pressed'), 'true'); await page.click('[data-tray-done]');
   for (let i = 0; i < 10; i++) await page.click('[data-feed]');
