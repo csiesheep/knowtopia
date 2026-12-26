@@ -70,7 +70,8 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 
 全部在 `src/site/motion.css`，要求少動畫的人整份都不套用；海面捲出畫面就暫停。
 
-- 島直接畫在頁面裡。要動的零件在 svg 裡包一層 `<g class="…">`，選中（或滑鼠移上去）時才動。共用的有 `hop`（跳，加 `hop1` 到 `hop3` 輪流）、`sway`（搖）、`swing`（吊著晃）、`puff`（往上飄）、`type`（寫出一條線）、`blink`、`star`、`rip`（水波）。
+- 島直接畫在頁面裡。要動的零件在 svg 裡包一層 `<g class="…">`，選中（或滑鼠移上去）時才動。共用的有 `hop`（跳，加 `hop1` 到 `hop3` 輪流）、`sway`（搖）、`swing`（吊著晃）、`puff`（往上飄）、`type`（寫出一條線）、`blink`、`star`。
+- 打在島上的浪是四張圖（`tools/jelly/surf.mjs`，`surf-*` 給知識島、`mine-*` 給我的島）：`ring` 和 `breaker` 在島下面，`wash` 和 `splash` 在島上面，跟島的起伏同一個 5.2 秒（`src/site/motion.css` 的「浪打到島」）。改島的沙灘大小，要一起改 `surf.mjs` 最後的 `ISLE`、`MINE`。
 - 零件要寫清楚轉動的中心（`transform-origin`），不然會繞著左上角飛走。
 - svg 裡的 id 在每座島之間不能重複，因為它們會出現在同一頁。
 - 島的順序是每個人自己排的（`src/client/order.js`），只存在那台裝置。`first.js` 趁畫面出來之前先排好，才不會閃一下。

@@ -5,7 +5,7 @@ import { K, O, V, VD, VL, W, ball, both, at, c, cut, e, flower, g, jel, l, leaf,
 const cast = (x, y, rx, ry = 5) => e(x, y, rx, ry, '#0a2f4a', 0, 'opacity=".2"');
 const SLAB = 'M16 108C16 92 52 86 100 86C148 86 184 92 184 108C185 117 179 121 172 123C168 130 158 126 153 129C146 135 136 128 128 131C118 137 106 130 98 133C87 137 77 130 68 131C58 134 50 126 43 127C34 128 29 121 24 119C18 117 15 113 16 108Z';
 /** 島：水、沙、一塊往下滴的果凍。f 顏色、sd 暗邊、tp 中間亮的地方。 */
-const base = (f, sd, tp, bits = '') => '<ellipse class="rip" cx="100" cy="126" rx="95" ry="19" fill="none" stroke="#bff0f7" stroke-width="2.5" opacity="0"/>' + e(100, 128, 98, 20, '#2f93bd') + e(100, 126, 93, 17.6, '#8fdbe8') + l('M20 133Q50 142 84 143M150 139Q170 136 182 130', W, 1.8, 'opacity=".5"') + p('M11 116C11 100 50 94 100 94C150 94 189 100 189 116C189 134 152 141 100 141C48 141 11 134 11 116Z', '#f8e2ab') + jel(SLAB, f, sd, { off: [0, -8], inside: e(92, 100, 60, 9.4, tp) }) + shine('M27 101C32 96 40 93.4 50 92', 3.4, 0.6) + c(22.6, 106, 1.8, W, 'opacity=".6"') + bits;
+const base = (f, sd, tp, bits = '') => e(100, 124.6, 104, 31, '#2f93bd') + e(100, 122.4, 99.6, 29.4, '#8fdbe8') + e(100, 119.6, 94.8, 27.8, W, 0, 'opacity=".7"') + e(100, 118.4, 92.5, 26.4, '#dfbd7d') + e(100, 116.6, 91, 24.4, '#f8e2ab') + jel(SLAB, f, sd, { off: [0, -8], inside: e(92, 100, 60, 9.4, tp) }) + shine('M27 101C32 96 40 93.4 50 92', 3.4, 0.6) + c(22.6, 106, 1.8, W, 'opacity=".6"') + bits;
 /** 動畫中心在 (x, y)，但裡面照島上的座標畫。 */
 const piv = (cls, x, y, inner) => mv(cls, x, y, put(-x, -y, inner));
 const tuft = (x, y, f, s = 1) => l(`M${x - 4 * s} ${y}Q${x - 5 * s} ${y - 4 * s} ${x - 7 * s} ${y - 5 * s}M${x} ${y}V${y - 7 * s}M${x + 4 * s} ${y}Q${x + 5 * s} ${y - 4 * s} ${x + 7 * s} ${y - 5 * s}`, f, 2.4 * s);

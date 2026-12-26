@@ -17,10 +17,15 @@
 .wave i:nth-child(4){--w:-540px;--up:8px;animation:roll 38s linear infinite,swell 3.2s ease-in-out -.2s infinite alternate}
 
 /* 島和小船。島是果凍：按下去會扁，選到的那座晃一下 */
-.art{transform-origin:50% 88%;animation:bob 4.6s ease-in-out infinite alternate}
-[data-page=home]:not(.searched) .art{animation:bob 4.6s ease-in-out infinite alternate,rise .6s cubic-bezier(.2,1.4,.4,1) backwards}
-:nth-child(5n+2 of .isle,li) .art{animation-delay:-1.7s,.07s!important}:nth-child(5n+3 of .isle,li) .art{animation-delay:-3.1s,.14s!important}:nth-child(5n+4 of .isle,li) .art{animation-delay:-.8s,.21s!important}:nth-child(5n+5 of .isle,li) .art{animation-delay:-2.4s,.28s!important}
-.picked [aria-current] .art{animation:bob 4.6s ease-in-out infinite alternate,poke 1.2s .1s ease-out backwards}
+.art{transform-origin:50% 88%;animation:heave 5.2s ease-in-out infinite}
+[data-page=home]:not(.searched) .art{animation:heave 5.2s ease-in-out infinite,rise .6s cubic-bezier(.2,1.4,.4,1) backwards}
+:nth-child(5n+2 of .isle,li){--n:1}:nth-child(5n+3 of .isle,li){--n:2}:nth-child(5n+4 of .isle,li){--n:3}:nth-child(5n+5 of .isle,li){--n:4}
+.isle{--at:calc(var(--n,0)*.5s - 5.2s)}.art{animation-delay:var(--at),calc(var(--n,0)*.07s)!important}
+
+/* 浪打到島：浪從左邊過來，島被抬起來，水花濺起，水沖上沙灘再退回去，水波散開。全部同一個 5.2 秒；左邊的島先被打到，再來是右邊的 */
+.ring{animation:ring 5.2s linear infinite}.breaker{animation:breaker 5.2s linear infinite}.wash{animation:wash 5.2s ease-in-out infinite}.splash{animation:splash 5.2s linear infinite}.shoal{animation-delay:var(--at,0s);transform-origin:50% 46%}.field .shoal{--low:1%;--high:-2.6%}[aria-current] .ring{animation-duration:2.6s}
+.sea[data-weather=rain] .shoal{animation-duration:3.6s}
+.picked [aria-current] .art{animation:heave 5.2s ease-in-out infinite,poke 1.2s .1s ease-out backwards}
 .arranging .art{animation:wiggle .34s ease-in-out infinite alternate}
 .cruise{animation:cruise 34s linear -7s infinite}
 /* 招牌字：打開首頁時五個字輪流跳一下；「烏」底下的浪一直動 */
@@ -79,7 +84,6 @@
 
 /* 選中的島。滑鼠移上去、鍵盤停在上面也算 */
 .isle:is([aria-current],:hover,:focus-visible){
-  .rip{transform-origin:100px 126px;animation:rip 2.8s ease-out infinite}
   .star{transform-box:fill-box;transform-origin:center;animation:twinkle 1.3s ease-in-out infinite alternate}
   .star2{animation-delay:-.7s}.star4{animation-delay:-1s}
 
@@ -136,7 +140,12 @@
 @keyframes glint{from{opacity:.04}to{opacity:.42}}
 @keyframes roll{from{transform:translateX(var(--w))}}
 @keyframes swell{from{translate:0 calc(var(--up)*-1)}to{translate:0 var(--up)}}
-@keyframes bob{from{transform:translateY(-2px) rotate(-.8deg)}to{transform:translateY(3px) rotate(.8deg)}}
+/* 島：浪從左邊抬起來，過去之後慢慢沉回去 */
+@keyframes heave{0%,24%{transform:none}38%{transform:translateY(-2.4%) rotate(1.7deg)}54%{transform:translateY(-1%) rotate(-1.3deg)}72%{transform:translateY(1%) rotate(.5deg)}88%,to{transform:none}}
+@keyframes breaker{0%{transform:translate(-8%,4%) scale(1.05);opacity:0}16%{opacity:.85}32%{transform:none;opacity:1}42%{transform:translate(1.5%,-1.5%) scale(.97);opacity:0}to{transform:translate(-8%,4%) scale(1.05);opacity:0}}
+@keyframes wash{0%,28%{transform:translateY(var(--low,2%)) scaleX(1.02)}44%{transform:translateY(var(--high,-4.6%)) scaleX(.962)}56%{transform:translateY(var(--high,-4.6%)) scaleX(.968)}90%,to{transform:translateY(var(--low,2%)) scaleX(1.02)}}
+@keyframes splash{0%,30%{transform:translateY(7%) scale(.96);opacity:0}37%{opacity:1}42%{transform:translateY(-4%) scale(1.02);opacity:1}54%{transform:translateY(5%) scale(1.03);opacity:0}to{opacity:0}}
+@keyframes ring{0%,36%{transform:scale(.95);opacity:0}46%{opacity:.8}92%{transform:scale(1.11);opacity:0}to{transform:scale(1.11);opacity:0}}
 @keyframes rise{from{translate:0 18px;scale:.84;opacity:0}}
 @keyframes cruise{0%{transform:translateX(-4%);opacity:0}3%,97%{opacity:1}to{transform:translateX(100%);opacity:0}}
 @keyframes rock{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
@@ -144,7 +153,6 @@
 @keyframes tide{0%{transform:translateY(30px)}16%{transform:translateY(11px)}34%{transform:translateY(40px)}49%{transform:translateY(12px)}65%{transform:translateY(41px)}80%{transform:translateY(12px)}to{transform:translateY(35px)}}
 @keyframes pop{40%{transform:scale(1.35) rotate(-8deg)}70%{transform:scale(.92)}}
 
-@keyframes rip{0%{transform:scale(.92);opacity:0}25%{opacity:.75}to{transform:scale(1.12);opacity:0}}
 @keyframes twinkle{from{transform:scale(1.15)}to{transform:scale(.45);opacity:.5}}
 /* 筆尖原本在 (170,111)，每一格都是筆尖要到的地方減掉它 */
 @keyframes write{0%,1%{transform:none}5%{transform:translate(-63.2px,-66.9px) rotate(34deg)}9%{transform:translate(-50.8px,-62.4px) rotate(38deg)}12%{transform:translate(-69.3px,-56.8px) rotate(34deg)}14.4%{transform:translate(-55.6px,-57.6px) rotate(36deg)}20%{transform:translate(-55.6px,-25.2px) rotate(32deg)}22%{transform:translate(-66.0px,-30.1px) rotate(32deg)}25%{transform:translate(-75.5px,-47.9px) rotate(34deg)}27.6%{transform:translate(-62.6px,-48.5px) rotate(36deg)}30.3%{transform:translate(-68.8px,-35.8px) rotate(34deg)}33%{transform:translate(-79.4px,-27.4px) rotate(30deg)}36%{transform:translate(-39.6px,-53.7px) rotate(38deg)}40%{transform:translate(-50.3px,-44.2px) rotate(36deg)}43%{transform:translate(-53.6px,-48.1px) rotate(36deg)}46.5%{transform:translate(-45.8px,-36.9px) rotate(34deg)}50%{transform:translate(-34.8px,-29.3px) rotate(30deg)}58%,to{transform:none}}

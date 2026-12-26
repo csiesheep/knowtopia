@@ -393,7 +393,7 @@ check('自己測試時不記統計', DESK, async ({ page, go, events }) => {
 });
 check('海一直動，選中的島才有自己的動畫；捲走就停；要求少動畫的人看不到', DESK, async ({ page, go }) => {
   const names = () => page.evaluate(() => [...new Set(document.getAnimations().filter((a) => a.playState !== 'finished').map((a) => a.animationName).filter(Boolean))].sort());
-  const once = ['rise', 'leap', 'pop'], always = ['bob', 'cruise', 'glint', 'rock', 'roll', 'surf', 'swell', 'tide'];
+  const once = ['rise', 'leap', 'pop'], always = ['breaker', 'cruise', 'glint', 'heave', 'ring', 'rock', 'roll', 'splash', 'surf', 'swell', 'tide', 'wash'];
   await go('/');
   const loops = await page.evaluate(() => document.getAnimations().map((a) => [a.animationName, a.effect.getComputedTiming().iterations]));
   for (const [name, times] of loops) assert.equal(times, once.includes(name) ? 1 : Infinity, name);
@@ -405,7 +405,7 @@ check('海一直動，選中的島才有自己的動畫；捲走就停；要求�
   await page.hover('.isle:has-text("科普")'); assert.ok((await names()).includes('orbit'), '滑鼠移上去也會動');
   await page.evaluate(() => scrollTo(0, 2000)); await page.waitForFunction(() => document.querySelector('.away') && document.getAnimations().every((a) => a.playState !== 'running'));
   await go('/tag/english/'); await page.mouse.move(5, 700);
-  const parts = await page.evaluate(() => document.getAnimations().filter((a) => ['hop', 'fly', 'rip'].includes(a.animationName)).map((a) => !!a.effect.target.closest('[aria-current]')));
+  const parts = await page.evaluate(() => document.getAnimations().filter((a) => ['hop', 'fly', 'ring', 'splash'].includes(a.animationName)).map((a) => !!a.effect.target.closest('[aria-current]')));
   assert.ok(parts.length >= 5 && parts.every(Boolean), '只有選中的島在動');
   const wide = await page.locator('.isle .art').evaluateAll((all) => all.map((x) => x.clientWidth));
   assert.ok(new Set(wide).size === 1, `選中的島一樣大 ${wide}`);
@@ -416,6 +416,15 @@ check('海一直動，選中的島才有自己的動畫；捲走就停；要求�
     assert.deepEqual(await names(), [], p);
   }
   await go('/'); await page.click('.card [data-save=fortune]'); assert.deepEqual(await names(), [], '要求少動畫的人，收藏時也不跳');
+});
+check('浪打到島：每座島的浪、水花、水波和島的起伏是同一個時間；圖都載得到；不會把畫面撐寬', { ...PHONE, viewport: { width: 320, height: 640 } }, async ({ page, go }) => {
+  for (const [p, sel, ground] of [['/', '.isle', '.art'], ['/isles/', '.isle:has(.shoal)', '.art'], ['/my/', '[data-field]', '']]) {
+    await go(p); await page.waitForTimeout(300);
+    const all = await page.locator(sel).evaluateAll((isles, ground) => isles.map((x) => ({ n: x.querySelectorAll(':scope>.shoal').length, ok: [...x.querySelectorAll('.shoal')].every((i) => i.alt === '' && i.naturalWidth), at: [...new Set([...x.querySelectorAll(`:scope>.shoal${ground && ',:scope>' + ground}`)].map((i) => { const c = getComputedStyle(i); return c.animationDelay.split(',')[0] + ' ' + c.animationDuration.split(',')[0]; }))] })), ground);
+    assert.ok(all.length, p); for (const x of all) { assert.equal(x.n, 4, p); assert.ok(x.ok, p + ' 浪的圖'); assert.equal(x.at.length, 1, `${p} ${x.at}`); }
+    if (p === '/') assert.ok(new Set(all.map((x) => x.at[0])).size === 5, '左邊的島先被打到');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p + ' 太寬');
+  }
 });
 check('挑蛋：先看孵出來是誰、左右換著看；還沒孵的可以換一顆；孵出來的再挑一顆也不會不見', { ...PHONE, ...CALM }, async ({ page, context, go, text }) => {
   await sunny(page); await offline(context); await go('/my/'); assert.ok(!(await page.locator('[data-panel]').isVisible()));

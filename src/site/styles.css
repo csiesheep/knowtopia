@@ -53,6 +53,10 @@ img,svg{display:block}[hidden]{display:none!important}
 .isles{position:relative;display:flex;gap:20px;max-width:1000px;margin:0 auto}
 .isle{position:relative;flex:1 1 0;min-width:0;align-self:flex-start;color:#fff;text-decoration:none;text-align:center;border-radius:18px;font-size:20px;line-height:1.3}.isle:hover{color:#fff}
 .isle:nth-child(even){margin-top:1.6%}
+/* 打在島上的浪（tools/jelly/surf.mjs）：比島大一圈，兩張在島下面，兩張在島上面 */
+.shoal{position:absolute;left:-9.43%;top:0;width:118.87%;height:auto;margin-top:33.96%;pointer-events:none}.ring,.breaker{z-index:-1}.ring{opacity:.3}.breaker{opacity:.6}.splash{opacity:0}
+.field .shoal{left:-9.21%;width:118.42%;margin-top:-3.29%}.field .ring,.field .breaker{z-index:auto}
+.picked .isle:not([aria-current],:hover,:focus-visible) .shoal{display:none}
 .art{display:block;width:100%;height:auto;overflow:visible;transition:translate .25s,scale .25s}@media(hover:hover){.isle:hover .art{translate:0 -4px}}
 .isle span{display:inline-block;padding:3px 12px;border-radius:16px;text-shadow:0 0 3px #0b5d8f,0 0 7px #0b5d8f}.isle[aria-current] span{text-shadow:none}
 .picked .isle:not([aria-current],:hover,:focus-visible) .art{opacity:.55}.picked [aria-current] span{background:var(--sun);color:var(--ink)}
@@ -184,7 +188,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--sea);flex:none;ma
 /* 字後面有雨和雪，也要看得清楚 */
 .sea:is([data-weather=rain],[data-weather=snow]) :is(.side,.tabs){text-shadow:0 0 5px #2b5379,0 0 5px #2b5379}.side :is(button,a),.tabs [aria-current]{text-shadow:none}
 /* 晚上暗一點，會亮的東西把旁邊照亮 */
-.sea[data-sky=dusk] .soil{filter:brightness(.9) sepia(.16)}.sea[data-sky=night] :is(.soil,.frost){filter:brightness(.56) saturate(.9)}.sea[data-sky=night] .thing .me{filter:brightness(.7)}.sea[data-sky=night] .pal .me{filter:brightness(.88)}
+.sea[data-sky=dusk] :is(.soil,.shoal){filter:brightness(.9) sepia(.16)}.sea[data-sky=night] :is(.soil,.frost,.shoal){filter:brightness(.56) saturate(.9)}.sea[data-sky=night] .thing .me{filter:brightness(.7)}.sea[data-sky=night] .pal .me{filter:brightness(.88)}
 .sea:not([data-sky=day]) .lit{.me{filter:none}&::before{content:"";position:absolute;z-index:-1;inset:-6% -62% -34%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,214,120,.72),rgba(255,190,90,.26) 58%,transparent)}}
 .sea[data-sky=dusk] .lit::before{opacity:.5}
 /* 看看蛋裡面是誰 */

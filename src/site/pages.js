@@ -11,6 +11,9 @@ const ONE_ROW = 5;      // 島超過這個數，手機改成左右滑，電腦�
 const WIDE_ROW = 8;     // 島超過這個數，電腦排成兩列
 
 const subsIn = (isle) => SUBS.filter((t) => live.some((s) => s.tags[0] === isle.name && s.tags.includes(t.name)));
+/** 一座島：下面是散開的水波和過來的浪，上面是沖上沙灘的水和水花。 */
+const shoal = (a, name, cls) => cls.map((x) => `<img class="shoal ${x}" src="${a.play(`${name}-${x}`)}" alt="" draggable="false">`).join('');
+const afloat = (a, slug) => shoal(a, 'surf', ['ring', 'breaker']) + a.art[slug] + shoal(a, 'surf', ['wash', 'splash']);
 const isles = ISLES.filter((i) => withTag(i.name).length), waiting = ISLES.filter((i) => !isles.includes(i));
 const cards = (a, list, { level = 3, first = 0, attrs = '', cls = '' } = {}) => `<div class="cards${cls}"${attrs}>\n${list.map((s, i) => card(a.view(s), a.slugs, { level, eager: i < first })).join('\n')}\n</div>`;
 
@@ -21,7 +24,7 @@ const BOAT = '<svg class="boat" aria-hidden="true" focusable="false" viewBox="0 
     a.first 是很小的一支程式，趁畫面還沒出來先照這個人排過的順序排好。 */
 const shore = (a, lit = [], now = 'page') => `<div class="wrap hero"><div class="motto"><p class="slogan d">${SLOGAN}</p><a href="/isles/">全部的島</a></div>${searchForm}</div>
 <nav class="wrap shore" aria-label="分類" data-browse>${lit.length ? '' : `${ROUTE}<div class="cruise"><div class="tide">${BOAT}</div></div>`}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ` many c${isles.length > WIDE_ROW ? Math.ceil(isles.length / 2) : isles.length}` : ''}" data-ordered>
-${isles.map((i) => `<a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}"${lit.includes(i) ? ` aria-current="${now}"` : ''}>${a.art[i.slug]}<span class="d">${i.name}</span>${i === lit[0] ? BOAT : ''}</a>`).join('\n')}
+${isles.map((i) => `<a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}"${lit.includes(i) ? ` aria-current="${now}"` : ''}>${afloat(a, i.slug)}<span class="d">${i.name}</span>${i === lit[0] ? BOAT : ''}</a>`).join('\n')}
 </div><script src="${a.first}"></script></nav>
 `;
 const SLOGAN = '大家做的知識，<wbr>都住在這片海';
@@ -68,7 +71,7 @@ export function isleMap(a) {
     sea: `<main id="main" class="wrap chart">
 <div class="bar"><h1>全部的島</h1><a class="needs-js" href="/my/#isles">換順序</a></div>
 <ul class="spots" data-ordered>
-${isles.map((i) => `<li data-key="${i.slug}"><a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}">${a.art[i.slug]}<span class="d">${i.name}</span><small>${withTag(i.name).length} 個站</small></a></li>`).join('\n')}
+${isles.map((i) => `<li data-key="${i.slug}"><a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}">${afloat(a, i.slug)}<span class="d">${i.name}</span><small>${withTag(i.name).length} 個站</small></a></li>`).join('\n')}
 </ul><script src="${a.first}"></script>
 ${waiting.length ? `<h2>還沒有站的島</h2>
 <p>點一座島，推薦它的第一個站。</p>
@@ -157,7 +160,7 @@ export function my(a) {
 <section class="home needs-js" data-tab="home" data-home aria-label="我的島" hidden>
 <div class="land"><button type="button" class="plaque" data-plaque hidden><b></b>${PENCIL}</button>
 <div class="heaven" data-heaven aria-hidden="true"></div>
-<div class="field" data-field><img class="soil" data-soil alt="" width="608" height="326"><img class="frost" data-frost alt="" width="608" height="326" hidden><div class="puddles" data-puddles aria-hidden="true"></div><p class="bubble" role="status" data-bubble hidden></p></div><p class="vh" data-air></p></div>
+<div class="field" data-field>${shoal(a, 'mine', ['ring', 'breaker'])}<img class="soil" data-soil alt="" width="608" height="326">${shoal(a, 'mine', ['wash', 'splash'])}<img class="frost" data-frost alt="" width="608" height="326" hidden><div class="puddles" data-puddles aria-hidden="true"></div><p class="bubble" role="status" data-bubble hidden></p></div><p class="vh" data-air></p></div>
 <div class="falling" data-falling aria-hidden="true"></div>
 <div class="side">
 <div data-first hidden><h2>挑一顆蛋</h2><p>點一顆蛋，先看看裡面是誰。</p></div>

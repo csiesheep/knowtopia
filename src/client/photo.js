@@ -44,11 +44,12 @@ export async function postcard({ p, pal, things, ground, light, weather, turn, w
   const all = [...things.map(([id, x, y, f, wide]) => ({ y, make: () => { const w = (wide / 100) * F.w, h = w * 114 / 120; return put('t-' + id, X(x) - w / 2, Y(y) - h * 0.94, w, h, { flip: f, filter: night && !LIT.includes(id) && 'dim' }); } })),
     { y: pal.y, make: () => { const w = (st === 'big' ? 0.25 : 0.2) * F.w; return pet(X(pal.x) - w / 2, Y(pal.y) - w * 136 / 120 * 0.92, w, 'soft'); } }].sort((a, b) => a.y - b.y);
   const lights = light === 'day' ? '' : things.filter(([id]) => LIT.includes(id)).map(([, x, y, , wide]) => { const w = (wide / 100) * F.w; return `<ellipse cx="${n1(X(x))}" cy="${n1(Y(y) - w * 0.36)}" rx="${n1(w * 1.12)}" ry="${n1(w * 0.68)}" fill="url(#warm)"${light === 'dusk' ? ' opacity=".5"' : ''}/>`; }).join('');
+  const lap = async (name, o) => `<g opacity="${o}">${await put('mine-' + name, F.x - (56 / 608) * F.w, F.y - (20 / 326) * F.h, (720 / 608) * F.w, (380 / 326) * F.h, { filter: night && 'dark' })}</g>`; // 打在島邊的浪
   const parts = await Promise.all([
     night && !wet ? put(new DOMParser().parseFromString(moonArt(turn), 'image/svg+xml').documentElement, 1240, 84, 130, 130) : '',
     weather === 'rainbow' ? put('sky-rainbow', 255, 54, 990, 510) : '',
     ...(wet || weather === 'cloud' ? [[96, 236, 260], [1140, 150, 250], [930, 74, 150]].map(([x, y, w]) => put(cloud, x, y, w, w * 0.511)) : []),
-    put(`g-${ground}`, F.x, F.y, F.w, F.h, { filter: night && 'dark' }), weather === 'snow' ? put('g-snow', F.x, F.y, F.w, F.h, { filter: night && 'dark' }).then((x) => `<g opacity=".88">${x}</g>`) : '', lights,
+    lap('breaker', 0.6), put(`g-${ground}`, F.x, F.y, F.w, F.h, { filter: night && 'dark' }), weather === 'snow' ? put('g-snow', F.x, F.y, F.w, F.h, { filter: night && 'dark' }).then((x) => `<g opacity=".88">${x}</g>`) : '', lap('wash', 1), lights,
     ...all.map((x) => x.make()), pet(1322, 824, 104, ''),
   ]), stamp = parts.pop();
   const drops = weather === 'rain' ? '<path d="M22 12l-5 26M76 92l-5 26M136 30l-5 26M190 110l-5 26M48 168l-5 26M112 190l-5 26M168 200l-5 26" stroke="#d9f1ff" stroke-width="3.6" stroke-linecap="round" opacity=".62"/>' : '<path d="M24 30h0M84 96h0M146 40h0M196 132h0M52 180h0M128 204h0" stroke="#fff" stroke-width="12" stroke-linecap="round"/>';

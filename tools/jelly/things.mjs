@@ -1,6 +1,6 @@
 // 帽子、島上的裝飾（沒有臉，不跟小動物搶）、地面、貼紙、小魚、球、禮物。
 // 裝飾跟小動物用一樣的格子：164 寬，中心 x=80，腳底 y=147。會動的部位包一層 class，名字是 motion.css 的動作。
-import { K, W, both, at, ball, c, cut, e, flower, g, glow, jel, l, leaf, mv, oval, p, put, r, rr, shine, star, star5, wet } from './lib.mjs';
+import { K, W, both, at, ball, c, cut, e, flower, g, glow, jel, l, leaf, mix, mv, oval, p, put, r, rr, shine, star, star5, wet } from './lib.mjs';
 
 const GUM = 'M80 32C118 32 140 68 142 106C143 136 122 147 80 147C38 147 17 136 18 106C20 68 42 32 80 32Z';
 const sh = (rx = 60, x = 80) => e(x, 147, rx, 7, '#0a2f4a', 0, 'opacity=".2"');
@@ -54,7 +54,7 @@ export const THINGS = {
 // ================= 地面 =================
 const scatter = (n, seed, f) => { let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, out = []; let tries = 0; while (out.length < n && tries++ < 999) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * 0.94, x = 292 + Math.cos(a) * 215 * q, y = 262 + Math.sin(a) * 104 * q; if (out.every(([u, v]) => Math.hypot(u - x, (v - y) * 1.8) > 46)) out.push([+x.toFixed(), +y.toFixed(), rnd()]); } return out.map(([x, y, k], i) => f(x, y, k, i)).join(''); };
 /** 一大塊果凍：水、沙、厚厚的一圈往下滴、上面撒東西。 */
-const slab = (sand, a, b, light, bits) => e(300, 290, 295, 150, '#2f93bd') + e(300, 287, 282, 141, '#8fdbe8') + l('M44 350Q120 420 250 428M352 427Q470 418 548 352', W, 4, 'opacity=".45"') + e(300, 282, 265, 130, sand)
+const slab = (sand, a, b, light, bits) => e(300, 291, 301, 154, '#2f93bd') + e(300, 288, 290, 147, '#8fdbe8') + e(300, 285.6, 277, 139, W, 0, 'opacity=".7"') + e(300, 284, 270, 134, mix(sand, '#a9792f', 0.26)) + e(300, 280, 266, 128, sand)
   + jel('M300 138C430 138 540 190 546 262C549 300 530 322 508 336C500 356 470 350 462 366C446 392 408 372 392 386C366 404 336 388 312 398C286 408 262 390 238 396C206 402 190 378 166 380C138 384 130 356 108 352C78 346 52 312 54 262C60 190 170 138 300 138Z', a, b, { off: [0, -20] }) + e(292, 256, 218, 100, light) + shine('M92 214C112 192 142 176 178 165', 9, 0.6) + c(78, 238, 5.4, W, 'opacity=".6"') + bits;
 const tuft = (x, y, k) => l(`M${x - 6} ${y}Q${x - 8} ${y - 6} ${x - 11} ${y - 8}M${x} ${y}V${y - 11}M${x + 6} ${y}Q${x + 8} ${y - 6} ${x + 11} ${y - 8}`, k > 0.5 ? '#8fd070' : '#7cc75f', 3.4);
 export const GROUNDS = {
