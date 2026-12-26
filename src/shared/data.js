@@ -1,0 +1,54 @@
+// 網站資料的查詢與檢查。建置、Worker、工具共用，不碰檔案系統。
+import { ISLES, SUBS } from '../../data/tags.js';
+import { SITES } from '../../data/sites.js';
+import { normUrl, publicHost } from './url.js';
+
+export { ISLES, SUBS, SITES };
+export const TAGS = [...ISLES, ...SUBS];
+export const tagOf = (name) => TAGS.find((t) => t.name === name);
+export const isleOf = (site) => ISLES.find((i) => i.name === site.tags[0]);
+/** 上架中的，新到舊；同一天照檔案裡的順序。 */
+export const live = SITES.filter((s) => !s.off).sort((a, b) => (a.added < b.added ? 1 : a.added > b.added ? -1 : 0));
+export const withTag = (name) => live.filter((s) => s.tags.includes(name));
+export const byId = new Map(SITES.map((s) => [s.id, s]));
+export const urlMap = (sites) => new Map(sites.flatMap((s) => [s.url, ...(s.oldUrls || [])].map((u) => [normUrl(u), s])));
+export const byUrl = urlMap(SITES);
+
+const FORMS = ['互動', '圖解', '文章', '工具'];
+const len = (s) => [...s].length;
+/** 資料哪裡不對，一條一句。has(path) 看檔案在不在。 */
+export function checkData({ isles = ISLES, subs = SUBS, sites = SITES, has = () => true } = {}) {
+  const bad = [];
+  const names = new Set(), slugs = new Set(), ids = new Set(), urls = new Map();
+  for (const t of [...isles, ...subs]) {
+    if (names.has(t.name)) bad.push(`標籤「${t.name}」重複`);
+    if (slugs.has(t.slug) || !/^[a-z0-9-]+$/.test(t.slug)) bad.push(`標籤「${t.name}」的代號 ${t.slug} 重複或格式不對`);
+    names.add(t.name); slugs.add(t.slug);
+  }
+  for (const i of isles) {
+    if (!has(`isles/${i.slug}.svg`)) bad.push(`「${i.name}」島沒有插圖`);
+    if (!/^#[0-9a-f]{6}$/.test(i.color) || !i.about) bad.push(`「${i.name}」島缺顏色或說明`);
+  }
+  for (const s of sites) {
+    const say = (m) => bad.push(`${s.id}：${m}`);
+    if (!/^[a-z0-9][a-z0-9-]{1,30}$/.test(s.id)) say('代號格式不對');
+    if (ids.has(s.id)) say('代號重複');
+    ids.add(s.id);
+    for (const u of [s.url, ...(s.oldUrls || [])]) {
+      const n = normUrl(u);
+      if (!n || !publicHost(u)) say(`網址不能用 ${u}`);
+      else if (urls.has(n)) say(`網址跟 ${urls.get(n)} 重複 ${u}`);
+      else urls.set(n, s.id);
+    }
+    if (!s.name || !s.line) say('缺站名或介紹');
+    else if (len(s.line) > 30) say(`介紹 ${len(s.line)} 字，超過 30`);
+    if ((s.can || []).length > 3) say('「在這裡可以」超過 3 點');
+    if (!isles.some((i) => i.name === s.tags?.[0])) say(`第一個標籤「${s.tags?.[0]}」不是島`);
+    for (const t of s.tags || []) if (!names.has(t)) say(`沒有「${t}」這個標籤`);
+    if (!s.forms?.length || s.forms.some((f) => !FORMS.includes(f))) say('形式不對');
+    if (!s.langs?.length || typeof s.mobile !== 'boolean' || !s.cost) say('缺介面語言、裝置或費用');
+    if (!/^\d{4}-\d\d-\d\d$/.test(s.added)) say('上架日期格式不對');
+    if (!s.off) for (const x of ['jpg', 'webp']) if (!has(`shots/${s.id}.${x}`)) say(`缺截圖 ${x}`);
+  }
+  return bad;
+}
