@@ -220,7 +220,7 @@ export function my(a) {
 </section>
 <section id="settings" data-tab="settings" aria-label="設定" hidden>
 <h2>首頁的島</h2>
-<fieldset class="sizes"><legend class="vh">首頁的島要多大</legend>${[['', '小島', '排成一排，先看到站'], ['big', '大島', '鋪滿畫面，小手好按']].map(([v, name, say]) => `<label><input type="radio" name="size" value="${v}"><span class="size"><span class="mini${v ? ' two' : ''}"><span>${isles.slice(0, 5).map((i) => `<img src="${a.isles[i.slug]}" alt="" width="200" height="150">`).join('')}</span><i></i><i></i></span><b>${name}</b><small>${say}</small></span></label>`).join('')}</fieldset>
+<fieldset class="sizes"><legend class="vh">首頁的島要多大</legend>${[['big', '大島', '鋪滿畫面，小手好按'], ['', '小島', '排成一排，先看到站']].map(([v, name, say]) => `<label><input type="radio" name="size" value="${v}"><span class="size"><span class="mini${v ? ' two' : ''}"><span>${isles.slice(0, 5).map((i) => `<img src="${a.isles[i.slug]}" alt="" width="200" height="150">`).join('')}</span><i></i><i></i></span><b>${name}</b><small>${say}</small></span></label>`).join('')}</fieldset>
 <div class="pond" id="isles"><h3>照你喜歡的排</h3><p>拖動島，或按箭頭。</p>
 <p class="vh" role="status" data-moved></p>
 <ul class="spots arranging" data-ordered>

@@ -27,6 +27,7 @@ async function visit(page, context, sel, minutes) {
   await page.evaluate((ms) => { const v = JSON.parse(localStorage.getItem('knowtopia.left')); v.at -= ms; localStorage.setItem('knowtopia.left', JSON.stringify(v)); document.dispatchEvent(new Event('visibilitychange')); }, minutes * 60000);
   await page.waitForTimeout(450);
 }
+const small = (page) => page.addInitScript(() => { if (localStorage.getItem('knowtopia.big') === null) localStorage.setItem('knowtopia.big', ''); }); // 自己選了小島的人
 const offline = (context) => context.route(/^https:/, (r) => r.fulfill({ contentType: 'text/html', body: 'ok' }));
 const noon = (page) => page.clock.setFixedTime(new Date('2026-12-26T12:00:00+08:00')), CALM = { reducedMotion: 'reduce' };
 const tap = (page, sel) => page.locator(sel).dispatchEvent('click'); // 一直在動的東西，等不到它停下來
@@ -64,8 +65,12 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) {
     }
   });
 }
-check('手機打開首頁，第一個畫面就有 3 個完整的站，最新的在前', PHONE, async ({ page, go }) => {
-  await go('/');
+check('首頁預設大島：手機第一個畫面看得到每座島，下面露出「新上架」；JS 沒開也一樣', { ...PHONE, javaScriptEnabled: false }, async ({ page, go }) => {
+  await go('/'); const all = await page.locator('.isle').all(), boxes = await Promise.all(all.map((x) => x.boundingBox())); assert.equal(boxes.length, 5);
+  assert.ok(boxes.every((b) => b.width > 150 && b.x >= 0 && b.x + b.width <= 390 && b.y + b.height < 844), JSON.stringify(boxes)); const h = await page.locator('h2:has-text("新上架")').first().boundingBox(); assert.ok(h.y + h.height < 844, `新上架在 ${h.y}`);
+});
+check('手機選小島，首頁第一個畫面就有 3 個完整的站，最新的在前', PHONE, async ({ page, go }) => {
+  await small(page); await go('/');
   const fits = await page.evaluate(() => [...document.querySelectorAll('.card')].filter((c) => c.getBoundingClientRect().bottom <= innerHeight).map((c) => c.dataset.site));
   assert.deepEqual(fits.slice(0, 3), live.slice(0, 3).map((s) => s.id));
   assert.deepEqual(await page.locator('.isle').allInnerTexts(), ['中文', '英文', '科普', '旅遊', '算命']);
@@ -146,7 +151,7 @@ check('點島進島的頁面：那座島亮著，可以換島、看細分、搜�
   await page.click('.chip:has-text("全部")'); await page.waitForURL('**/tag/chinese/');
 });
 for (const width of [360, 760]) check(`島很多的時候，${width} 寬可以左右滑，看得到後面還有`, { ...PHONE, viewport: { width, height: 740 } }, async ({ page, go }) => {
-  await go('/');
+  await small(page); await go('/');
   const right = await page.evaluate(() => {
     const row = document.querySelector('.isles'); row.classList.add('many');
     for (let i = 0; i < 4; i++) row.append(row.children[i].cloneNode(true));
@@ -159,7 +164,7 @@ for (const width of [360, 760]) check(`島很多的時候，${width} 寬可以�
   await page.click('#q'); assert.equal(await page.evaluate(() => document.activeElement.id), 'q', '島的上面留給動畫的空間不會擋住搜尋框');
 });
 check('20 座島都有站的時候，電腦排成兩列，不用左右滑', DESK, async ({ page, go }) => {
-  await go('/');
+  await small(page); await go('/');
   const [rows, wide, tall] = await page.evaluate(() => {
     const row = document.querySelector('.isles'); row.classList.add('many', 'c10');
     while (row.children.length < 20) row.append(row.children[row.children.length % 5].cloneNode(true));
@@ -428,7 +433,7 @@ check('挑蛋：先看孵出來是誰、左右換著看；還沒孵的可以換�
   await go('/my/'); await page.waitForSelector('[data-ask][open]'); assert.match(await page.getAttribute('[data-ask-art]', 'src'), /cat-baby/); await page.keyboard.press('Escape'); assert.equal(await page.locator('.zoo [data-call]').count(), 2);
 });
 check('設定：大島小島馬上換、畫面出來前就換好；島的頁面還是一排；排順序的連結直接到那裡', PHONE, async ({ page, go }) => {
-  await go('/my/#settings'); assert.ok(await page.locator('[name=size][value=""]').isChecked()); await page.check('[name=size][value=big]');
+  await go('/my/#settings'); assert.ok(await page.locator('[name=size][value=big]').isChecked(), '沒設過就是大島');
   await page.route(/\/assets\/site-.*\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' })); // 主要的程式還沒載入
   await go('/'); const big = await page.$$eval('.isle', (all) => all.map((x) => x.getBoundingClientRect())); assert.ok(big.every((r) => r.width > 150 && r.height > 130), '每座島都很大'); assert.equal(new Set(big.map((r) => Math.round(r.left))).size, 3, '兩排，最後一座在中間'); assert.ok(big.at(-1).bottom < 844, '第一個畫面看得完');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390); if (shots) await page.screenshot({ path: `${shots}/大島.png` });

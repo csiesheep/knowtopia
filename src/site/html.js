@@ -15,7 +15,7 @@ export const searchForm = `<form class="find" action="/" role="search"><label fo
 export function layout(a, { page, title, desc, path, image, sea = '', body, noindex, head = '' }) {
   const url = ORIGIN + path, here = (p) => (p === path ? ' aria-current="page"' : ''), top = page === 'home' ? 'h1' : 'div';
   return `<!doctype html>
-<html lang="zh-Hant-TW">
+<html lang="zh-Hant-TW" class="look-big">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
