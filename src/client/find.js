@@ -20,6 +20,7 @@ export default function find() {
   function show() {
     const q = input.value.trim(), hits = q ? search(index, q) : [];
     document.body.classList.toggle('finding', !!q);
+    if (q) document.body.classList.add('searched'); // 清掉搜尋時，島不用再浮出來一次
     found.hidden = !q; none.hidden = hits.length > 0;
     // 找不到的時候，拿最新的 3 個給人看
     const ids = hits.length ? hits : live.slice(0, 3).map((s) => s.id);

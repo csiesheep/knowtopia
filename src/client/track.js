@@ -26,12 +26,14 @@ function ref() {
   return 'other';
 }
 
+// 第一次來的裝置要等第一個回應給了識別碼，再送下一批，不然會算成兩個人
+let met = !!disk.get('day');
 let queue = [], timer, busy = false;
 async function flush(leaving) {
   if (!queue.length || (busy && !leaving)) return;
   const events = queue.splice(0, 20);
   busy = true;
-  try { await post('/api/events', { dev, ref: ref(), events }); } catch { /* 不打擾訪客 */ }
+  try { await post('/api/events', { dev, ref: ref(), events }); met = true; } catch { /* 不打擾訪客 */ }
   busy = false;
   if (queue.length) flush();
 }
@@ -40,10 +42,10 @@ export function track(t, k) {
   queue.push(k ? { t, k } : { t });
   clearTimeout(timer);
   // 打開網站、點島之後常常馬上離開這一頁，等一下再送偶爾會掉
-  if (t === 'out' || t === 'isle') flush(true); else timer = setTimeout(flush, 300);
+  if (t === 'out' || t === 'isle') flush(met); else timer = setTimeout(flush, 300);
 }
 addEventListener('pagehide', () => flush(true));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(met); });
 
 const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 if (disk.get('day') !== today) { disk.put('day', today); track('visit'); }

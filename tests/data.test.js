@@ -18,6 +18,7 @@ test('錯的資料會被擋下', () => {
   assert.match(bad({ sites: [{ ...one, line: '字'.repeat(31) }] }), /超過 30/);
   assert.match(bad({ sites: [{ ...one, crop: { ...one.crop, tall: [1000, 0, 300] } }] }), /取景 tall/);
   assert.match(bad({ sites: [{ ...one, crop: undefined }] }), /取景 wide/);
+  assert.match(bad({ isles: [...ISLES, { slug: 'math', name: '數學和邏輯', about: '算數學的站', color: '#aabbcc' }] }), /島名最多 4 個字/);
   assert.match(bad({ isles: [...ISLES, { slug: 'math', name: '數學', about: '算數學的站', color: '#aabbcc' }] }), /「數學」島沒有插圖/);
 });
 test('搬過家的舊網址找得到同一個站', () => {

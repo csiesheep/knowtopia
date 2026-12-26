@@ -131,16 +131,17 @@ check('點島進島的頁面：那座島亮著，可以換島、看細分、搜�
   assert.deepEqual([await text('h1'), await text('.isle[aria-current]'), await text('.chip[aria-current]')], ['唐詩', '中文', '唐詩']);
   await page.click('.chip:has-text("全部")'); await page.waitForURL('**/tag/chinese/');
 });
-check('島很多的時候，手機可以左右滑，看得到後面還有', { ...PHONE, viewport: { width: 360, height: 740 } }, async ({ page, go }) => {
+for (const width of [360, 760]) check(`島很多的時候，${width} 寬可以左右滑，看得到後面還有`, { ...PHONE, viewport: { width, height: 740 } }, async ({ page, go }) => {
   await go('/');
   const right = await page.evaluate(() => {
     const row = document.querySelector('.isles'); row.classList.add('many');
     for (let i = 0; i < 4; i++) row.append(row.children[i].cloneNode(true));
     const six = row.children[5].getBoundingClientRect();
-    return [six.left, six.right, innerWidth, document.documentElement.scrollWidth, row.scrollWidth > row.clientWidth];
+    const tall = [...row.querySelectorAll('span')].map((s) => s.offsetHeight);
+    return [six.left, six.right, innerWidth, document.documentElement.scrollWidth, row.scrollWidth > row.clientWidth, Math.max(...tall) < 45];
   });
   assert.ok(right[0] < right[2] - 15 && right[1] > right[2] + 15, `第六座露出一部分 ${right}`);
-  assert.deepEqual(right.slice(3), [360, true]);
+  assert.deepEqual(right.slice(3), [width, true, true], '島名都是一行');
 });
 check('「打開」直接到作者的網站，每個站一頁只記一次', DESK, async ({ page, context, go, events }) => {
   await context.route(/^https:\/\/(knowtopia|vowel)/, (r) => r.fulfill({ body: 'ok' }));
@@ -256,6 +257,28 @@ check('書籤頁：移除後可以復原到原來的位置，不蓋掉別頁加�
   await page.click('[data-undo-drop]');
   assert.deepEqual(await page.locator('.saved h2').allInnerTexts(), ['小詩人唐詩樂園']);
 });
+check('書籤頁：看完別的站回來，位置還在；移除的訊息報讀得到', DESK, async ({ page, go, text }) => {
+  await go('/bookmarks/');
+  await page.evaluate(() => localStorage.setItem('knowtopia.saved', '["usanp","fortune","3dwiki"]')); await page.reload();
+  const back = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.focus('[data-out=fortune]'); await back();
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.out), 'fortune', '鍵盤停在原來的站');
+  await page.evaluate(() => localStorage.setItem('knowtopia.saved', '["usanp","fortune"]')); await back();
+  assert.equal(await page.locator('.saved h2').count(), 2, '別的分頁改過的話，回來要看到新的');
+  const said = page.locator('[data-undo-said][role=status]');
+  assert.equal(await said.evaluate((el) => !!el.closest('[hidden]')), false, '先在畫面上，之後放字才會唸');
+  await page.click('[data-drop=usanp]');
+  assert.match(await said.innerText(), /已移除「走進美國國家公園」.*復原/);
+});
+check('第一次來、網路又慢，馬上點也只算一個人', DESK, async ({ page, context, go, site }) => {
+  await context.route(/^https:/, (r) => r.fulfill({ body: 'ok' }));
+  await go('/site/usanp/'); await page.waitForTimeout(450); // 第一批已經送出，還沒有回應
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.click('.intro [data-out=usanp]')]); await tab.close();
+  await page.waitForTimeout(1900);
+  const rows = site.db.rows('SELECT u, t FROM events');
+  assert.deepEqual(rows.map((r) => r.t).sort(), ['out', 'view', 'visit']);
+  assert.equal(new Set(rows.map((r) => r.u)).size, 1);
+}, () => serve({ worker: { fetch: async (...a) => { const r = await worker.fetch(...a); await new Promise((ok) => setTimeout(ok, 700)); return r; } } }));
 check('在 Threads 裡：有提醒，剪貼簿被擋時代碼已選好', { ...PHONE, userAgent: PHONE.userAgent + ' Barcelona 350.0' }, async ({ page, go, text, events }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } }); });
   await go('/bookmarks/');
@@ -340,10 +363,16 @@ check('自己測試時不記統計', DESK, async ({ page, go, events }) => {
 check('會動的都只動一次、5 秒內停；要求少動畫的人看不到', DESK, async ({ page, go }) => {
   const moving = () => page.evaluate(() => document.getAnimations().map((a) => { const t = a.effect.getComputedTiming(); return [t.iterations, t.endTime <= 5000]; }));
   await go('/');
-  const now = await moving();
+  const now = await moving(), names = () => page.evaluate(() => document.getAnimations().map((a) => a.animationName).filter(Boolean));
   assert.ok(now.length > 0 && now.every(([times, short]) => times === 1 && short), JSON.stringify(now));
+  await page.click('.card [data-save=usanp]'); assert.ok((await names()).includes('pop'), '收藏時跳一下');
+  await page.waitForTimeout(600);
+  await page.fill('#q', '地圖'); await page.click('.card:visible [data-save=usanp]'); await page.click('.card:visible [data-save=usanp]'); await page.waitForTimeout(600);
+  await page.fill('#q', '地'); assert.deepEqual(await names(), [], '繼續打字，不會再跳');
+  await page.click('[data-clear]'); assert.deepEqual(await names(), [], '清掉搜尋，不會重來');
   await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload();
   assert.deepEqual(await moving(), []);
+  await page.click('.card [data-save=fortune]'); assert.deepEqual(await names(), [], '要求少動畫的人，收藏時也不跳');
 });
 check('只用鍵盤也能操作', DESK, async ({ page, go }) => {
   await go('/');

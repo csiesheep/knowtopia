@@ -126,7 +126,8 @@ export function bookmarks(a) {
 <div class="kept">
 <ul class="saved" data-list></ul>
 <div class="none" data-empty hidden><img src="${a.next}" alt="" width="200" height="150"><p class="lead">還沒有書籤。看到喜歡的站，按一下書籤圖示就會收在這裡。</p><a class="big sunny" href="/">去逛逛</a></div>
-<div class="undo" data-undo-bar hidden><span role="status" data-undo-said></span><button type="button" data-undo-drop>復原</button></div>
+<p class="vh" role="status" data-undo-said></p>
+<div class="undo" data-undo-bar hidden><span data-undo-name></span><button type="button" data-undo-drop>復原</button></div>
 </div>
 <section class="box">
 <h2>換手機或換瀏覽器</h2>

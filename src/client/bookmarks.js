@@ -31,7 +31,8 @@ export default function bookmarks() {
     if (!id) return;
     const i = drops().findIndex((b) => b.dataset.drop === id), undo = store.drop(id), left = drops();
     back = () => { undo(); drops().find((b) => b.dataset.drop === id)?.focus(); };
-    bar.hidden = false; gone.textContent = `已移除「${all.get(id).name}」`;
+    const words = `已移除「${all.get(id).name}」`;
+    bar.hidden = false; $('[data-undo-name]').textContent = words; gone.textContent = `${words}，可以按「復原」`;
     (left[Math.min(i, left.length - 1)] || $('[data-undo-drop]')).focus();
   });
   $('[data-undo-drop]').addEventListener('click', () => { bar.hidden = true; gone.textContent = ''; back(); });

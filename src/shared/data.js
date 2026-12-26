@@ -45,6 +45,7 @@ export function checkData({ isles = ISLES, subs = SUBS, sites = SITES, has = () 
     names.add(t.name); slugs.add(t.slug);
   }
   for (const i of isles) {
+    if ([...i.name].length > 4) bad.push(`「${i.name}」：島名最多 4 個字，手機上才放得進一行`);
     if (!has(`isles/${i.slug}.svg`)) bad.push(`「${i.name}」島沒有插圖`);
     if (!/^#[0-9a-f]{6}$/.test(i.color) || !i.about) bad.push(`「${i.name}」島缺顏色或說明`);
   }

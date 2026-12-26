@@ -21,4 +21,5 @@ document.addEventListener('click', (e) => {
   b.classList.toggle('pop', on); // 收進來時跳一下
   if (on) track('save', b.dataset.save);
 });
+document.addEventListener('animationend', (e) => { if (e.animationName === 'pop') e.target.closest('.pop')?.classList.remove('pop'); });
 store.onChange(() => paint());

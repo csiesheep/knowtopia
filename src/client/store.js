@@ -12,6 +12,8 @@ function read() {
 }
 let list = read();
 const refresh = () => { list = read(); listeners.forEach((f) => f()); };
+// 回到這一頁時，清單有變才重畫。沒變也重畫的話，鍵盤和報讀的位置會不見
+const recheck = () => { if (JSON.stringify(read()) !== JSON.stringify(list)) refresh(); };
 
 let timer, sending = '';
 function backup() {
@@ -52,7 +54,7 @@ export const ready = disk.get('restored') ? Promise.resolve() : fetch('/api/save
 }).catch(() => {});
 
 backup(); // 上一頁沒送成的
-addEventListener('storage', (e) => { if (e.key === 'knowtopia.saved' || e.key === null) refresh(); }); // 另一個分頁改了
-addEventListener('pageshow', (e) => { if (e.persisted) refresh(); }); // 按上一頁回來
+addEventListener('storage', (e) => { if (e.key === 'knowtopia.saved' || e.key === null) recheck(); }); // 另一個分頁改了
+addEventListener('pageshow', (e) => { if (e.persisted) recheck(); }); // 按上一頁回來
 addEventListener('pagehide', backup);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') backup(); else refresh(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') backup(); else recheck(); });
