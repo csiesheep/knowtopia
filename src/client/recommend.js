@@ -1,3 +1,4 @@
+import { ISLES } from 'virtual:data';
 import { REASONS } from '../shared/words.js';
 import { normUrl } from '../shared/url.js';
 import { $, $$, h, post } from './dom.js';
@@ -24,6 +25,9 @@ export default function recommend() {
 
   const tags = $$('[name=tags]', form), none = $('[data-none]', form);
   for (const t of tags) t.addEventListener('change', () => { if (t.checked) for (const o of tags) if ((o === none) !== (t === none)) o.checked = false; });
+  // 從「還沒有站的島」點過來的，先選好那座島
+  const isle = ISLES.find((i) => i.slug === new URLSearchParams(location.search).get('isle'));
+  if (isle) tags.find((t) => t.value === isle.name).checked = true;
   const wrong = (...text) => { bad.replaceChildren(...text); url.setAttribute('aria-invalid', 'true'); url.focus(); };
   url.addEventListener('input', () => { bad.replaceChildren(); url.removeAttribute('aria-invalid'); });
 

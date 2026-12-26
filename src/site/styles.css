@@ -19,19 +19,25 @@ img,svg{display:block}[hidden]{display:none!important}
 .inner{padding:20px 16px 36px}
 .dim{color:var(--dim)}.b{display:block;font-weight:700;margin-bottom:4px}.b span{font-weight:400}
 
-.sea{position:relative;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='330' fill='none' stroke='%23fff' stroke-opacity='.14' stroke-width='2.500' stroke-linecap='round'%3E%3Cpath d='M46 118q7-8 14 0t14 0M330 66q7-8 14 0t14 0t14 0M196 214q6-7 12 0t12 0M508 172q7-8 14 0t14 0M96 296q7-8 14 0t14 0t14 0M420 268q6-7 12 0t12 0M566 316q6-7 12 0t12 0'/%3E%3C/svg%3E") 40px 0,linear-gradient(#095a8d,#0f74aa);color:#fff}.sun{background:var(--sun)}
+.sea{position:relative;isolation:isolate;overflow:hidden;overflow:clip;background:linear-gradient(#095a8d,#0f74aa);color:#fff;--ripples:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='330' fill='none' stroke='%23fff' stroke-opacity='.14' stroke-width='2.500' stroke-linecap='round'%3E%3Cpath d='M46 118q7-8 14 0t14 0M330 66q7-8 14 0t14 0t14 0M196 214q6-7 12 0t12 0M508 172q7-8 14 0t14 0M96 296q7-8 14 0t14 0t14 0M420 268q6-7 12 0t12 0M566 316q6-7 12 0t12 0'/%3E%3C/svg%3E")}
+.sea::before,.sea::after{content:"";position:absolute;z-index:-1;inset:0 -620px 0 0;background:var(--ripples) 40px 0}.sea::after{background-position:350px 150px;background-size:620px}
+.sun{background:var(--sun)}
 .top{display:flex;align-items:center;gap:6px;padding-top:8px;padding-bottom:8px}
 .top nav{display:flex;align-items:center;gap:6px}
 .top a{color:#fff;text-decoration:none;line-height:44px}
-.top .brand{font-size:23px;line-height:44px;margin-right:auto}
+.brand{margin:-4px auto -4px 0;line-height:0}.brand a{display:block;position:relative}.surf{position:absolute;inset:0}.logo{width:min(200px,51vw);height:auto;overflow:visible}
 .marks{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px}
 .mark path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
 .marks[aria-current]{background:rgba(255,255,255,.18);border-radius:22px}
 .top .pill{background:var(--sun);color:var(--ink);border-radius:22px;padding:0 18px;font-weight:700}
-.wave{display:block;width:100%;height:18px;margin-bottom:-1px}
+.wave{position:relative;height:24px;margin-bottom:-1px;overflow:hidden}
+.wave i{position:absolute;inset:0 -360px -5px 0}
+.wave i:nth-child(1){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='24' preserveAspectRatio='none'%3E%3Cpath fill='%235fb9d6' d='M0 6C30 1 60 1 90 5S150 12 180 7S240 0 270 5S330 11 360 6V24H0Z'/%3E%3C/svg%3E") repeat-x;opacity:.5}
+.wave i:nth-child(2){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='24' preserveAspectRatio='none'%3E%3Cpath fill='%238fdbe8' d='M0 10C25 15 55 15 90 9S150 5 180 10S245 16 275 10S335 5 360 10V24H0Z'/%3E%3C/svg%3E") repeat-x;opacity:.6}
+.wave i:nth-child(3){z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='29' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' d='M0 15C30 10 60 10 90 14S150 20 180 16S240 9 270 13S330 20 360 15V29H0Z'/%3E%3C/svg%3E") repeat-x}
 
-.hero{display:grid;gap:10px;padding-top:4px;padding-bottom:12px}
-.slogan{font-size:min(5.6vw,40px);line-height:1.3;word-break:keep-all}
+.hero{display:grid;gap:0;padding-bottom:12px}
+.motto{display:flex;align-items:center;gap:12px}.slogan{font-size:15px;line-height:1.35;word-break:keep-all;margin-right:auto}.motto a{flex:none;color:#fff;font-size:15px;line-height:44px;text-underline-offset:4px}
 .find{position:relative;color:var(--link)}
 .find svg{position:absolute;left:19px;top:16px;pointer-events:none}
 .find input{display:block;width:100%;height:52px;border:0;border-radius:26px;padding:0 20px 0 50px;font-size:17px;background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
@@ -39,14 +45,23 @@ img,svg{display:block}[hidden]{display:none!important}
 .find input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .shore{position:relative;padding-bottom:14px}
 .isles{position:relative;display:flex;gap:20px;max-width:1000px;margin:0 auto}
-.isle{flex:1 1 0;min-width:0;align-self:flex-start;color:#fff;text-decoration:none;text-align:center;border-radius:18px;font-size:20px;line-height:1.3}.isle:hover{color:#fff}
+.isle{position:relative;flex:1 1 0;min-width:0;align-self:flex-start;color:#fff;text-decoration:none;text-align:center;border-radius:18px;font-size:20px;line-height:1.3}.isle:hover{color:#fff}
 .isle:nth-child(even){margin-top:1.6%}
-.isle img{width:100%;height:auto;transition:transform .25s}.isle:hover img{transform:translateY(-5px) scale(1.03)}
+.art{display:block;width:100%;height:auto;overflow:visible;transition:translate .25s,scale .25s}@media(hover:hover){.isle:hover .art{translate:0 -4px}}
 .isle span{display:inline-block;padding:3px 12px;border-radius:16px}
-.picked .isle:not([aria-current]) img{opacity:.5}.picked [aria-current] span{background:var(--sun);color:var(--ink)}
+.picked .isle:not([aria-current],:hover,:focus-visible) .art{opacity:.55}.picked [aria-current] span{background:var(--sun);color:var(--ink)}
 .route{position:absolute;left:20px;right:20px;top:46%;width:calc(100% - 40px);height:56px}
-.boat{display:none;position:absolute;right:20px;top:calc(46% - 14px)}
+.cruise{position:absolute;left:20px;right:20px;top:calc(46% - 36px);transform:translateX(94%);pointer-events:none}
+.boat{display:block;width:40px;height:40px;transform-origin:50% 90%}.isle .boat{position:absolute;right:-6%;bottom:34px;z-index:1}
 .finding [data-browse]{display:none}
+
+.chart{padding-bottom:22px}.chart h1{font-size:28px}.chart h2{margin-top:26px}.chart .line{border-color:#fff}.chart .how{margin-bottom:6px}
+.spots{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 24px;max-width:1000px;margin:10px auto 0}
+.spots .isle{display:block;margin:0}.spots small{display:block;font-size:14px}
+.waiting .isle:not(:hover,:focus-visible) .art{opacity:.6}
+.shift{display:none;justify-content:center;gap:8px;margin-top:4px}.shift button{width:44px;height:44px;padding:0;border:0;border-radius:22px;background:#fff;color:var(--link);display:grid;place-items:center}.shift button:disabled{opacity:.35;cursor:default}
+.arranging .shift{display:flex}.arranging .isle{cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.arranging small{display:none}
+.dragging,.dragging .isle{cursor:grabbing}.dragging li:not(.held){transition:translate .2s}.held{position:relative;z-index:3}.held .art{scale:1.12}.held .shift{visibility:hidden}
 
 .list{padding-top:10px;padding-bottom:32px}
 .bar{display:flex;align-items:center;gap:12px;min-height:48px}.bar h1,.bar h2{font-size:25px;line-height:1.3;margin-right:auto;min-width:0}
@@ -137,33 +152,21 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 
 /* 手指點過之後 hover 會留著，所以只給滑鼠 */
 @media(hover:hover){.card:hover{box-shadow:0 0 0 2px var(--edge),0 10px 24px rgba(16,35,58,.14);transform:translateY(-3px)}.card:hover img{transform:scale(1.04)}.card:hover .card-link{color:var(--link)}.card:hover .open,.card .open:hover{background:var(--link);color:#fff}}
-/* 會動的都很短，動完就停；要求少動畫的人看不到 */
-@media(prefers-reduced-motion:no-preference){
-@view-transition{navigation:auto}
-.going{view-transition-name:cover}
-::view-transition-old(cover),::view-transition-new(cover){height:100%;object-fit:cover}
-.pop .mark{animation:pop .4s}
-[data-page=home]:not(.searched) .isle img{animation:rise .6s cubic-bezier(.2,1.4,.4,1) backwards}
-.isle:nth-child(2) img{animation-delay:.07s!important}.isle:nth-child(3) img{animation-delay:.14s!important}.isle:nth-child(4) img{animation-delay:.21s!important}.isle:nth-child(n+5) img{animation-delay:.28s!important}
-[data-page=home]:not(.searched) .boat{animation:sail 4s cubic-bezier(.2,.6,.2,1)}
-.big:active,.open:active,.isle:active img,.chip:active{transform:scale(.96)}
-}
-@keyframes rise{from{transform:translateY(16px) scale(.86)}}
-@keyframes sail{from{transform:translateX(-1040px) rotate(-5deg)}45%{transform:translateX(-420px) rotate(4deg)}75%{transform:translateX(-120px) rotate(-3deg)}}
-@keyframes pop{40%{transform:scale(1.35) rotate(-8deg)}70%{transform:scale(.92)}}
-
-@media(min-width:1000px){.hero{grid-template-columns:minmax(0,1fr) 420px;align-items:end;gap:12px 40px;padding-top:14px}.slogan{font-size:clamp(30px,3.1vw,40px)}}
-@media(min-width:1240px){.boat{display:block}}
+@media(min-width:701px){.logo{width:270px}.top{padding-top:14px}.slogan{font-size:18px}.motto a{font-size:16px}}
+@media(min-width:1001px){.hero{grid-template-columns:minmax(0,1fr) 420px;align-items:center;gap:12px 40px;padding-top:4px}.motto{gap:22px}.slogan{margin:0}
+.many{flex-wrap:wrap;justify-content:center;gap:6px 14px;max-width:1160px}.many .isle{flex:0 0 calc((100% - (var(--c) - 1)*14px)/var(--c))}.c6{--c:6}.c7{--c:7}.c8{--c:8}.c5{--c:5}.c9{--c:9}.c10{--c:10}}
 @media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{gap:20px 28px}.intro h1{font-size:32px}.next{grid-template-columns:minmax(0,1fr)}
-.many{overflow:auto hidden;scrollbar-width:none;margin:-8px -20px 0;padding:8px 20px 0}.many .isle{flex:0 0 calc((100% - 80px)/5.5)}}
+.many{overflow:auto hidden;scrollbar-width:none;margin:-26px -20px 0;padding:26px 20px 0;pointer-events:none}.many .isle{flex:0 0 calc((100% - 80px)/5.5);pointer-events:auto}}
 @media(max-width:700px){
 .wrap{padding-left:16px;padding-right:16px}
 .long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.more,.route{display:none}
 .isles{gap:2px;margin:0 -6px}.isle{font-size:16px}.isle span{padding:2px 10px}.ask{column-gap:16px}.ask h2{font-size:min(23px,6.6vw)}.ask>img{width:112px}.ask>div{flex:1 1 0}.ask .big{width:100%}
-.many{margin:-8px -16px 0;padding:8px 16px 0}.many .isle{flex:0 0 calc((100% + 6px)/5.5)}
-.finding .slogan{display:none}
+.many{margin:-26px -16px 0;padding:26px 16px 0}.many .isle{flex:0 0 calc((100% + 6px)/5.5)}
+.spots{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}.waiting{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px}
+.cruise{left:0;right:0;top:auto;bottom:-19px;z-index:1}.boat{width:26px;height:26px}.isle .boat{right:-5px;bottom:24px}
+.finding .motto{display:none}
 .cards{grid-template-columns:minmax(0,1fr);gap:12px}
 .card{display:grid;grid-template-columns:116px minmax(0,1fr)}.card picture,.card img{height:100%}.card img{aspect-ratio:auto}
 .intro{grid-template-columns:minmax(0,1fr)}.intro h1{font-size:28px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.isle img,.card,.card img{transition:none}.isle:hover img,.card:hover,.card:hover img{transform:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.art,.card,.card img{transition:none}.isle:hover .art{translate:none}.card:hover,.card:hover img{transform:none}}

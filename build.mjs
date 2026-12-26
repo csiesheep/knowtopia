@@ -40,22 +40,27 @@ const virtual = {
     b.onLoad({ filter: /.*/, namespace: 'v' }, () => ({ contents: `export const SITES=${JSON.stringify(slim)};export const T2S=${JSON.stringify(pairs.flat().join(''))};export const ISLES=${JSON.stringify(ISLES)};export const SLUGS=${JSON.stringify(slugs)};` }));
   },
 };
-const bundle = async (entry) => (await build({ entryPoints: [at(entry)], bundle: true, minify: true, write: false, format: 'esm', target: ['es2020', 'safari15'], charset: 'utf8', legalComments: 'none', plugins: [virtual] })).outputFiles[0].text;
+const bundle = async (entry, format = 'esm') => (await build({ entryPoints: [at(entry)], bundle: true, minify: true, write: false, format, target: ['es2020', 'safari15'], charset: 'utf8', legalComments: 'none', plugins: [virtual] })).outputFiles[0].text;
 const css = async (text) => (await build({ stdin: { contents: text, loader: 'css' }, minify: true, write: false, target: ['safari15'] })).outputFiles[0].text;
 // 島的顏色：標籤用原色；卡片和介紹用混了白色的淡色
 const pale = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(hex.slice(i, i + 2), 16)) * k).toString(16).padStart(2, '0')).join('');
-const tagColors = ISLES.map((i) => `.t-${i.slug} span{background:${i.color}}.i-${i.slug}{--tint:${pale(i.color, 0.2)};--edge:${pale(i.color, 0.7)}}`).join('');
+const tagColors = ISLES.map((i) => `.t-${i.slug} span{background:${i.color}}.i-${i.slug}{--tint:${pale(i.color, 0.2)};--edge:${pale(i.color, 0.7)}}[data-isle=${i.slug}],.b-${i.slug} img{view-transition-name:isle-${i.slug}}`).join('');
 
 const font = readFileSync(at('assets/huninn.woff2'));
 const drawing = (n) => read(`data/isles/${n}.svg`).trim();
+// 「烏」底下的浪另外畫成一層：它一直在動，跟字畫在一起的話，手機要一直重畫整個招牌
+const logo = read('assets/logo.svg').trim().replace(' xmlns="http://www.w3.org/2000/svg"', ' class="logo"'), surf = logo.match(/<g id="surf".*?<\/g>/s)[0];
 const fontUrl = asset('dist/assets', 'huninn.woff2', font);
 const a = {
   view, slugs, share, font: fontUrl,
   isles: Object.fromEntries(ISLES.map(({ slug }) => [slug, asset('dist/assets', `isle-${slug}.svg`, drawing(slug))])),
+  art: Object.fromEntries(ISLES.map(({ slug }) => [slug, drawing(slug).replace(' xmlns="http://www.w3.org/2000/svg"', ' class="art" width="200" height="150"')])),
+  logo: logo.replace(surf, '') + logo.replace(/^(<svg[^>]*>).*(<\/svg>)$/s, (_, open, close) => open.replace('class="logo', 'class="logo surf') + surf + close),
   next: asset('dist/assets', 'isle-next.svg', drawing('next')),
-  css: asset('dist/assets', 'site.css', await css(read('src/site/styles.css').replace('FONT', fontUrl) + tagColors)),
+  css: asset('dist/assets', 'site.css', await css(read('src/site/styles.css').replace('FONT', fontUrl) + read('src/site/motion.css') + tagColors)),
   noscript: asset('dist/assets', 'noscript.css', await css(read('src/site/noscript.css'))),
   js: asset('dist/assets', 'site.js', await bundle('src/client/app.js')),
+  first: asset('dist/assets', 'first.js', await bundle('src/client/first.js', 'iife')),
   icon: asset('dist/assets', 'icon.svg', read('assets/icon.svg')),
   touch: asset('dist/assets', 'touch.png', await sharp(Buffer.from(read('assets/icon.svg').replace(' rx="14"', '')), { density: 300 }).resize(180, 180).png().toBuffer()),
   og: asset('dist/assets', 'og.jpg', readFileSync(at('assets/og.jpg'))),

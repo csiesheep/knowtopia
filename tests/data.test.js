@@ -18,8 +18,8 @@ test('錯的資料會被擋下', () => {
   assert.match(bad({ sites: [{ ...one, line: '字'.repeat(31) }] }), /超過 30/);
   assert.match(bad({ sites: [{ ...one, crop: { ...one.crop, tall: [1000, 0, 300] } }] }), /取景 tall/);
   assert.match(bad({ sites: [{ ...one, crop: undefined }] }), /取景 wide/);
-  assert.match(bad({ isles: [...ISLES, { slug: 'math', name: '數學和邏輯', about: '算數學的站', color: '#aabbcc' }] }), /島名最多 4 個字/);
-  assert.match(bad({ isles: [...ISLES, { slug: 'math', name: '數學', about: '算數學的站', color: '#aabbcc' }] }), /「數學」島沒有插圖/);
+  assert.match(bad({ isles: [...ISLES, { slug: 'stars', name: '星星和月亮', about: '算數學的站', color: '#aabbcc' }] }), /島名最多 4 個字/);
+  assert.match(bad({ isles: [...ISLES, { slug: 'stars', name: '天文', about: '看星星的站', color: '#aabbcc' }] }), /「天文」島沒有插圖/);
 });
 test('搬過家的舊網址找得到同一個站', () => {
   assert.equal(find('https://3dwiki.csiesheep.com'), '3dwiki');
@@ -35,7 +35,7 @@ test('第一個標籤是島，其他是細分', () => {
   assert.ok(live.every(isleOf));
 });
 test('島的順序是中文、英文、科普、旅遊、算命；同一天上架的站照島排', () => {
-  assert.deepEqual(ISLES.map((i) => i.name), ['中文', '英文', '科普', '旅遊', '算命']);
+  assert.deepEqual(ISLES.slice(0, 5).map((i) => i.name), ['中文', '英文', '科普', '旅遊', '算命']);
   const s = (id, isle, added = '2026-12-26') => ({ id, tags: [isle], added });
   assert.deepEqual(inOrder([s('a', '算命'), s('b', '中文'), s('c', '中文'), s('d', '算命', '2026-12-27'), { ...s('e', '英文'), off: true }]).map((x) => x.id), ['d', 'b', 'c', 'a']);
 });

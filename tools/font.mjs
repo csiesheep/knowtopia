@@ -5,7 +5,7 @@ import path from 'node:path';
 import { displayChars, render, slugs, viewer } from '../src/site/render.js';
 
 const at = (p) => path.join(import.meta.dirname, '..', p);
-const chars = displayChars([...render({ view: viewer({}), slugs, share: {}, isles: {}, next: '', font: '', css: '', js: '', icon: '', touch: '', og: '' }).values(), readFileSync(at('src/admin-page/index.html'), 'utf8')]);
+const chars = displayChars([...render({ view: viewer({}), slugs, share: {}, isles: {}, art: {}, logo: '', first: '', next: '', font: '', css: '', js: '', icon: '', touch: '', og: '' }).values(), readFileSync(at('src/admin-page/index.html'), 'utf8')]);
 const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Huninn&text=${encodeURIComponent(chars)}`,
   { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' } })).text();
 const urls = [...css.matchAll(/url\((.+?)\)/g)].map((m) => m[1]);

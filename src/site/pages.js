@@ -6,21 +6,24 @@ import { NAME, ORIGIN, esc, layout, searchForm } from './html.js';
 
 export const FOLD = 12; // 新上架先顯示幾個
 const FILTER_MIN = 4;   // 站少於這個數，標籤頁不顯示篩選
-const ONE_ROW = 5;      // 島超過這個數，手機改成左右滑
+const ONE_ROW = 5;      // 島超過這個數，手機改成左右滑，電腦排得更密
+const WIDE_ROW = 8;     // 島超過這個數，電腦排成兩列
 
 const subsIn = (isle) => SUBS.filter((t) => live.some((s) => s.tags[0] === isle.name && s.tags.includes(t.name)));
-const isles = ISLES.filter((i) => withTag(i.name).length);
+const isles = ISLES.filter((i) => withTag(i.name).length), waiting = ISLES.filter((i) => !isles.includes(i));
 const cards = (a, list, { level = 3, first = 0, attrs = '', cls = '' } = {}) => `<div class="cards${cls}"${attrs}>\n${list.map((s, i) => card(a.view(s), a.slugs, { level, eager: i < first })).join('\n')}\n</div>`;
 
 const ROUTE = '<svg class="route" aria-hidden="true" focusable="false" viewBox="0 0 1160 56" preserveAspectRatio="none"><path d="M0 30C90 0 130 6 190 14S330 52 390 40S520 4 580 14S720 52 780 40S900 6 970 14S1070 44 1112 34" fill="none" stroke="#8fdbe8" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 10"/></svg>';
-const BOAT = '<svg class="boat" aria-hidden="true" focusable="false" width="44" height="44" viewBox="0 0 44 44"><path d="M20 0V28H2Z" fill="#fff"/><path d="M24 6V28H38Z" fill="#ffcf3f"/><path d="M0 32H44L36 44H9Z" fill="#c9312a"/></svg>';
-/** 首頁和島的頁面共用的上半部：標題、搜尋、一排島。lit：亮著的島；沒有就全部一樣亮。 */
-const shore = (a, slogan, lit = [], now = 'page') => `<div class="wrap hero">${slogan}${searchForm}</div>
-<nav class="wrap shore" aria-label="分類" data-browse>${lit.length ? '' : ROUTE}${BOAT}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ' many' : ''}">
-${isles.map((i) => `<a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}"${lit.includes(i) ? ` aria-current="${now}"` : ''}><img src="${a.isles[i.slug]}" alt="" width="200" height="150"><span class="d">${i.name}</span></a>`).join('\n')}
-</div></nav>
+const BOAT = '<svg class="boat" aria-hidden="true" focusable="false" viewBox="0 0 44 44"><path d="M20 0V28H2Z" fill="#fff"/><path d="M24 6V28H38Z" fill="#ffcf3f"/><path d="M0 32H44L36 44H9Z" fill="#c9312a"/></svg>';
+/** 首頁和島的頁面共用的上半部：標題、搜尋、一排島。lit：亮著的島；沒有就全部一樣亮。
+    島直接畫在頁面裡，選中的時候零件才動得起來。小船在首頁來回開，選了島就停在那座島旁邊。
+    a.first 是很小的一支程式，趁畫面還沒出來先照這個人排過的順序排好。 */
+const shore = (a, lit = [], now = 'page') => `<div class="wrap hero"><div class="motto"><p class="slogan d">${SLOGAN}</p><a href="/isles/">全部的島</a></div>${searchForm}</div>
+<nav class="wrap shore" aria-label="分類" data-browse>${lit.length ? '' : `${ROUTE}<div class="cruise"><div class="tide">${BOAT}</div></div>`}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ` many c${isles.length > WIDE_ROW ? Math.ceil(isles.length / 2) : isles.length}` : ''}" data-ordered>
+${isles.map((i) => `<a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}"${lit.includes(i) ? ` aria-current="${now}"` : ''}>${a.art[i.slug]}<span class="d">${i.name}</span>${i === lit[0] ? BOAT : ''}</a>`).join('\n')}
+</div><script src="${a.first}"></script></nav>
 `;
-const SLOGAN = '大家做的知識網站，<wbr>都住在這片海上';
+const SLOGAN = '大家做的知識，<wbr>都住在這片海';
 /** 搜尋的結果，瀏覽器程式會填。平常的內容標 data-browse，搜尋的時候收起來。 */
 const FOUND = `<section data-found hidden>
 <div class="bar"><h2 data-found-title></h2><button type="button" class="plain" data-clear>清除搜尋</button></div>
@@ -29,13 +32,19 @@ const FOUND = `<section data-found hidden>
 </section>
 <p class="vh" role="status" data-found-note></p>`;
 
+const ask = (a) => `<div class="sun"><div class="wrap ask">
+<img src="${a.next}" alt="" width="200" height="150" loading="lazy">
+<div><h2>你也做了一個，<wbr>或看過一個好的？</h2><p>貼上網址就好，不用註冊。</p></div>
+<a class="big ink" href="/recommend/">推薦一個站</a>
+</div></div>`;
+
 export function home(a) {
   const more = live.length > FOLD;
   return layout(a, {
     page: 'home', path: '/', title: `${NAME}｜大家做的知識網站`,
     desc: `收集網友和自己做的知識網站：${isles.map((i) => i.name).join('、')}。可以搜尋、加書籤，也歡迎推薦。免費，不用註冊。`,
     head: `\n<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: NAME, url: ORIGIN + '/', inLanguage: 'zh-TW' })}</script>`,
-    sea: shore(a, `<h1 class="slogan">${SLOGAN}</h1>`),
+    sea: shore(a),
     body: `<main id="main" class="wrap list">
 <section data-browse>
 <div class="bar"><h2>新上架</h2></div>
@@ -44,11 +53,30 @@ ${more ? `<button type="button" class="line unfold" data-unfold>看全部 ${live
 </section>
 ${FOUND}
 </main>
-<div class="sun"><div class="wrap ask">
-<img src="${a.next}" alt="" width="200" height="150" loading="lazy">
-<div><h2>你也做了一個，<wbr>或看過一個好的？</h2><p>貼上網址就好，不用註冊。</p></div>
-<a class="big ink" href="/recommend/">推薦一個站</a>
-</div></div>`,
+${ask(a)}`,
+  });
+}
+
+const ARROW = (d) => `<svg aria-hidden="true" focusable="false" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+/** 全部的島：有站的可以自己排順序；還沒有站的，點了去推薦第一個站。 */
+export function isleMap(a) {
+  return layout(a, {
+    page: 'isles', path: '/isles/', title: `全部的島｜${NAME}`,
+    desc: `${NAME}的 ${ISLES.length} 座島：${ISLES.map((i) => i.name).join('、')}。可以自己排順序，還沒有站的島等你推薦。`,
+    sea: `<main id="main" class="wrap chart">
+<div class="bar"><h1>全部的島</h1><button type="button" class="line needs-js" data-reset hidden>排回原本的</button><button type="button" class="line needs-js" data-arrange aria-pressed="false">排列</button></div>
+<p class="how" data-how hidden>拖動島，或按箭頭。順序只存在這台裝置。</p>
+<p class="vh" role="status" data-moved></p>
+<ul class="spots" data-ordered>
+${isles.map((i) => `<li data-key="${i.slug}" data-name="${i.name}"><a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}">${a.art[i.slug]}<span class="d">${i.name}</span><small>${withTag(i.name).length} 個站</small></a><div class="shift"><button type="button" data-move="-1" aria-label="${i.name}往前移">${ARROW('M9 2L3 8L9 14')}</button><button type="button" data-move="1" aria-label="${i.name}往後移">${ARROW('M3 2L9 8L3 14')}</button></div></li>`).join('\n')}
+</ul><script src="${a.first}"></script>
+${waiting.length ? `<h2>還沒有站的島</h2>
+<p>點一座島，推薦它的第一個站。</p>
+<ul class="spots waiting">
+${waiting.map((i) => `<li><a class="isle" href="/recommend/?isle=${i.slug}" data-isle="${i.slug}">${a.art[i.slug]}<span class="d">${i.name}</span></a></li>`).join('\n')}
+</ul>` : ''}
+</main>`,
+    body: ask(a),
   });
 }
 
@@ -64,7 +92,7 @@ export function tag(a, t) {
   return layout(a, {
     page: 'tag', path: `/tag/${t.slug}/`, title: `${t.name}｜${NAME}`,
     desc: `${isle ? t.about : `跟${t.name}有關的站`}，${list.length} 個：${list.slice(0, 6).map((s) => s.name).join('、')}。`,
-    sea: shore(a, `<p class="slogan d">${SLOGAN}</p>`, homes, isle ? 'page' : 'true'),
+    sea: shore(a, homes, isle ? 'page' : 'true'),
     body: `<main id="main" class="wrap list">
 <div data-browse>
 <div class="bar"><h1>${t.name}${isle ? '島' : ''}</h1><a class="plain" href="/">看全部</a></div>
@@ -87,7 +115,7 @@ export function site(a, s) {
   const isle = isleOf(s), v = a.view(s), next = nextSites(s);
   return layout(a, {
     page: 'site', path: `/site/${s.id}/`, title: `${s.name}｜${NAME}`, desc: s.line + (s.can ? s.can.join('；') + '。' : ''), image: a.share[s.id],
-    sea: `<div class="wrap"><a class="back" href="/tag/${isle.slug}/"><svg aria-hidden="true" focusable="false" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2L3 8L9 14"/></svg><img src="${a.isles[isle.slug]}" alt="" width="200" height="150">回${isle.name}島</a></div>`,
+    sea: `<div class="wrap"><a class="back b-${isle.slug}" href="/tag/${isle.slug}/"><svg aria-hidden="true" focusable="false" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2L3 8L9 14"/></svg><img src="${a.isles[isle.slug]}" alt="" width="200" height="150">回${isle.name}島</a></div>`,
     body: `<main id="main" class="wrap list" data-id="${s.id}" data-name="${esc(s.name)}">
 <div class="intro i-${isle.slug}">
 <img class="cover going" src="${v.wide}" alt="「${esc(s.name)}」的畫面" width="960" height="600">

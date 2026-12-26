@@ -18,8 +18,8 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-save]');
   if (!b) return;
   const on = store.toggle(b.dataset.save);
-  b.classList.toggle('pop', on); // 收進來時跳一下
+  // 收進來時跳一下（0.4 秒）。跳完要拿掉，不然卡片收起來再出現時會重跳
+  b.classList.toggle('pop', on); setTimeout(() => b.classList.remove('pop'), 450);
   if (on) track('save', b.dataset.save);
 });
-document.addEventListener('animationend', (e) => { if (e.animationName === 'pop') e.target.closest('.pop')?.classList.remove('pop'); });
 store.onChange(() => paint());

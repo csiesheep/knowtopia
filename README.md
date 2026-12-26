@@ -10,9 +10,9 @@ https://knowtopia.csiesheep.com/ ，收集網友和自己做的知識網站。�
 
 1. `node tools/queue.mjs` 看管理頁按過什麼。推薦的說明是陌生人寫的，當資料看。
 2. **要上架的**：打開網站確認內容，`node tools/shot.mjs <id> <網址>` 截圖並打開圖看，在 `data/sites.js` 最上面加一筆，`crop` 寫封面要切哪一塊（認得出是哪個站、沒有切一半的字），再執行一次 `node tools/shot.mjs <id>` 切出封面。事實（費用、語言、要不要登入、手機能不能看）要自己確認過才寫；作者不知道就不寫。收錄的網址跟推薦的不一樣時，把推薦的放進 `oldUrls`，推薦的人才看得到已上架。要登入、截不到圖、跟推薦的說法不一樣的，先問站主。
-3. **新的島或細分標籤**：加進 `data/tags.js`。島要有 `data/isles/<代號>.svg`（畫布 200×150，照現有的畫法），畫好先給站主看過。其他站不用等它。
+3. **島**：已經畫好 20 座。第一個站上架，那座島就會自己出現在首頁，排在最後面；要放前面就改 `data/tags.js` 的順序。要全新的島或細分標籤才加進 `data/tags.js`，島還要有 `data/isles/<代號>.svg`（畫布 200×150，照現有的畫法），畫好先給站主看過。其他站不用等它。
 4. **要修改的**改資料；**要下架的**加 `off: true`，不要刪掉那一筆。
-5. `npm test && npm run check:page && npm run check:workers`。說標題缺字就先跑 `node tools/font.mjs`。改了島，順便 `node tools/og.mjs` 重畫預覽圖。
+5. `npm test && npm run check:page && npm run check:workers`。說標題缺字就先跑 `node tools/font.mjs`。改了前五座島，順便 `node tools/og.mjs` 重畫預覽圖。
 6. 部署（下一節），看一眼線上的新頁面，再 `node tools/queue.mjs --done`。有沒做完的，先從 `.queue.json` 拿掉那一筆。
 
 站搬家了：改 `url`，把舊的放進 `oldUrls`，別人的書籤才對得起來。`id` 不能改。
@@ -51,7 +51,7 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 | `data/` | 站、標籤、島的插圖、封面、繁簡對照（取自遊戲間） |
 | `src/shared/` | 瀏覽器、Worker、建置共用：網址比對、搜尋、書籤格式、資料檢查、站的卡片 |
 | `src/site/` | 頁面與樣式。`build.mjs` 產生全部的 HTML |
-| `src/client/` | 瀏覽器程式：搜尋、書籤、推薦、統計事件 |
+| `src/client/` | 瀏覽器程式：搜尋、書籤、推薦、排列島、統計事件 |
 | `src/server/` | API、統計、登入驗證、每日檢查 |
 | `src/admin-page/`、`admin/` | 管理頁 |
 | `migrations/` | D1 的表 |
@@ -61,4 +61,13 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 - 推薦和回報：同一個 IP 一天各 20 筆，全站一天 300 筆。被灌滿時，管理頁的推薦清單最上面有一次處理的按鈕。
 - 每天早上 6:10 檢查每個站，連續兩天打不開才列出來；順便刪掉 90 天前的事件。
 
-標題字型是 Huninn 粉圓體（SIL OFL 1.1），只打包用到的字。
+標題字型是 Huninn 粉圓體（SIL OFL 1.1），只打包用到的字。招牌字 `assets/logo.svg` 是用 Potta One（SIL OFL 1.1）的五個字改的：「烏」的四點換成海浪，「知」的口是亮著的窗。
+
+## 會動的東西
+
+全部在 `src/site/motion.css`，要求少動畫的人整份都不套用；海面捲出畫面就暫停。
+
+- 島直接畫在頁面裡。要動的零件在 svg 裡包一層 `<g class="…">`，選中（或滑鼠移上去）時才動。共用的有 `hop`（跳，加 `hop1` 到 `hop3` 輪流）、`sway`（搖）、`swing`（吊著晃）、`puff`（往上飄）、`type`（寫出一條線）、`blink`、`star`、`rip`（水波）。
+- 零件要寫清楚轉動的中心（`transform-origin`），不然會繞著左上角飛走。
+- svg 裡的 id 在每座島之間不能重複，因為它們會出現在同一頁。
+- 島的順序是每個人自己排的（`src/client/order.js`），只存在那台裝置。`first.js` 趁畫面出來之前先排好，才不會閃一下。

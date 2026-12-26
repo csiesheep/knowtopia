@@ -6,13 +6,13 @@ export const ORIGIN = 'https://knowtopia.csiesheep.com';
 export const NAME = '知識烏托邦';
 
 const LENS = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l5 5"/></svg>';
-const WAVE = '<svg class="wave" aria-hidden="true" focusable="false" viewBox="0 0 1200 20" preserveAspectRatio="none"><path d="M0 4C120 14 260 14 400 6S700 -2 840 6S1080 14 1200 4V20H0Z" fill="#8fdbe8" opacity=".55"/><path d="M0 12C100 0 200 0 300 10S500 20 600 10S800 0 900 10S1100 20 1200 8V20H0Z" fill="#fff"/></svg>';
+const WAVE = '<div class="wave" aria-hidden="true"><i></i><i></i><i></i></div>'; // 三層浪，樣式在 styles.css，會動的在 motion.css
 
 export const searchForm = `<form class="find" action="/" role="search"><label for="q" class="vh">找一個站</label>${LENS}<input id="q" name="q" type="search" placeholder="找站名、分類、作者" autocomplete="off" enterkeyhint="search" maxlength="60"></form>`;
 
-/** a：建置時算好的檔名 { css, js, font, icon, touch, og … }。sea：藍色海面上、選單下面的內容。 */
+/** a：建置時算好的檔名 { css, js, font, icon, touch, og … } 和招牌字 logo。sea：藍色海面上、選單下面的內容。首頁的招牌字就是大標題。 */
 export function layout(a, { page, title, desc, path, image, sea = '', body, noindex, head = '' }) {
-  const url = ORIGIN + path, here = (p) => (p === path ? ' aria-current="page"' : '');
+  const url = ORIGIN + path, here = (p) => (p === path ? ' aria-current="page"' : ''), top = page === 'home' ? 'h1' : 'div';
   return `<!doctype html>
 <html lang="zh-Hant-TW">
 <head>
@@ -40,7 +40,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <body data-page="${page}">
 <a class="skip" href="#main">跳到內容</a>
 <div class="sea">
-<header class="wrap top"><a class="brand d" href="/">${NAME}</a><nav aria-label="主選單"><a class="marks" href="/bookmarks/"${here('/bookmarks/')}>${BOOKMARK}<span class="long">書籤</span><span data-saved-count></span></a><a class="pill" href="/recommend/"${here('/recommend/')}>推薦<span class="more">一個站</span></a></nav></header>
+<header class="wrap top"><${top} class="brand"><a href="/"><span class="vh">${NAME}</span>${a.logo}</a></${top}><nav aria-label="主選單"><a class="marks" href="/bookmarks/"${here('/bookmarks/')}>${BOOKMARK}<span class="long">書籤</span><span data-saved-count></span></a><a class="pill" href="/recommend/"${here('/recommend/')}>推薦<span class="more">一個站</span></a></nav></header>
 ${sea}${WAVE}
 </div>
 ${body}

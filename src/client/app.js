@@ -2,6 +2,8 @@ import bookmarks from './bookmarks.js';
 import { $, $$ } from './dom.js';
 import './ga.js';
 import home from './home.js';
+import isleMap from './isles.js';
+import { sort } from './order.js';
 import recommend from './recommend.js';
 import { paint } from './save.js';
 import site from './site.js';
@@ -26,7 +28,11 @@ document.addEventListener('click', (e) => {
   to.classList.add('going');
 });
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-isle]:not([aria-current])'); if (a) track('isle', a.dataset.isle); });
+// 海面捲出畫面就不用再動
+if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => e.target.classList.toggle('away', !e.isIntersecting)).observe($('.sea'));
+// 排完島按上一頁回來，瀏覽器會拿出原來那份頁面
+addEventListener('pageshow', (e) => { if (e.persisted) sort(); });
 // 島多到要左右滑的時候，讓亮著的那座出現在畫面上
 const isles = $('.isles.many'), lit = isles && $('[aria-current]', isles);
 if (lit) isles.scrollLeft = lit.offsetLeft - (isles.clientWidth - lit.offsetWidth) / 2;
-({ home, tag, site, bookmarks, recommend })[document.body.dataset.page]?.();
+({ home, tag, site, bookmarks, recommend, isles: isleMap })[document.body.dataset.page]?.();

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { COVERS, TAGS, live, withTag } from '../src/shared/data.js';
+import { COVERS, ISLES, TAGS, live, withTag } from '../src/shared/data.js';
 import { facts } from '../src/site/pages.js';
 import { cover } from '../tools/shot.mjs';
 
@@ -28,6 +28,17 @@ test('每一頁有標題、說明、預覽圖，站內連結都打得開', () =>
     assert.doesNotMatch(h, / style="|undefined|\[object/, f); // 安全規則會擋掉行內樣式
   }
 });
+test('島直接畫在頁面裡：零件的編號不重複，小船最多一艘，每座島只出現一次', () => {
+  for (const [f, h] of Object.entries(html)) {
+    const ids = [...h.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length, `${f} 有重複的 id`);
+    for (const [, id] of h.matchAll(/(?:href="#|url\(#)([\w-]+)/g)) assert.ok(ids.includes(id), `${f} 找不到 #${id}`);
+    assert.ok((h.match(/class="boat"/g) || []).length <= 1, f);
+    const isles = [...h.matchAll(/data-isle="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(isles).size, isles.length, f);
+  }
+  assert.equal((html['isles/index.html'].match(/data-isle="/g) || []).length, ISLES.length);
+});
 test('搜尋引擎看得到的頁都在 sitemap，書籤和找不到的頁不在', () => {
   const map = readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
   for (const [f, h] of Object.entries(html)) {
@@ -47,7 +58,7 @@ test('沒有 JavaScript 也讀得到每個站的介紹和連結', () => {
   }
 });
 test('打包進網站的繁簡對照：資料沒寫到的異體字也認得', () => {
-  const js = readFileSync(path.join(dist, 'assets', readdirSync(path.join(dist, 'assets')).find((f) => f.endsWith('.js'))), 'utf8');
+  const js = readFileSync(path.join(dist, 'assets', readdirSync(path.join(dist, 'assets')).find((f) => /^site-.*\.js$/.test(f))), 'utf8');
   assert.ok(js.includes('註注'), '搜「註音」要找得到「注音」');
 });
 test('每張卡片都有直接打開的連結，封面有寬窄兩張', () => {
