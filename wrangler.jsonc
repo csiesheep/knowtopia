@@ -1,0 +1,12 @@
+{
+  // 公開網站 https://knowtopia.csiesheep.com/ 。/fortune、/usanp、/3dwiki 是另外三個 Worker，路由比較精確，會先被它們接走。
+  "name": "knowtopia",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // 只有 /api/* 會執行程式（計入每天的請求數），其他直接回檔案
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"], "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "knowtopia.csiesheep.com/*", "zone_name": "csiesheep.com" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "knowtopia", "database_id": "TO-BE-CREATED", "migrations_dir": "migrations" }]
+}

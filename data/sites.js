@@ -41,7 +41,7 @@ export const SITES = [
   {
     id: 'little-poet', name: '小詩人唐詩樂園', url: 'https://little-poet-family-garden.hanjun88.chatgpt.site/',
     line: '帶孩子讀唐詩，每個孩子記自己的進度。',
-    can: ['從〈春曉〉、〈相思〉、〈靜夜思〉開始，一首一首讀', '打開注音', '記下每個孩子背熟了哪些'],
+    can: ['從〈春曉〉、〈相思〉、〈靜夜思〉開始，一首一首讀', '顯示注音', '記下每個孩子背熟了哪些'],
     tags: ['中文', '唐詩'], aliases: ['背詩', '詩詞', '親子'], note: '第一次打開要輸入孩子的名字。名字和進度存在那台裝置的瀏覽器裡。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-26',
   },
