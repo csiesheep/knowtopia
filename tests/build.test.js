@@ -58,7 +58,7 @@ test('沒有 JavaScript 也讀得到每個站的介紹和連結', () => {
   }
 });
 test('打包進網站的繁簡對照：資料沒寫到的異體字也認得', () => {
-  const js = readFileSync(path.join(dist, 'assets', readdirSync(path.join(dist, 'assets')).find((f) => /^site-.*\.js$/.test(f))), 'utf8');
+  const js = readdirSync(path.join(dist, 'assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(path.join(dist, 'assets', f), 'utf8')).join('');
   assert.ok(js.includes('註注'), '搜「註音」要找得到「注音」');
 });
 test('每張卡片都有直接打開的連結，封面有寬窄兩張', () => {

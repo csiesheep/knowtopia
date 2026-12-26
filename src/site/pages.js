@@ -1,7 +1,7 @@
 // 每一頁的內容。a 是建置時算好的檔名與插圖；a.view(s) 是整理過、卡片用的站。
 import { ISLES, SUBS, TAGS, elsewhere, isleOf, live, nextSites, withTag } from '../shared/data.js';
 import { BOOKMARK, OUT, card, row } from '../shared/card.js';
-import { PETS, STICKERS, isleSticker } from '../shared/play.js';
+import { STICKERS, THINGS, isleSticker } from '../shared/play.js';
 import { WHYS } from '../shared/words.js';
 import { NAME, ORIGIN, esc, layout, searchForm } from './html.js';
 
@@ -58,6 +58,7 @@ ${ask(a)}`,
   });
 }
 
+const PENCIL = '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2.500 13.500l.8-3.300L11 2.500l2.500 2.500-7.700 7.700z"/></svg>';
 const ARROW = (d) => `<svg aria-hidden="true" focusable="false" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 /** 全部的島。還沒有站的，點了去推薦第一個站。 */
 export function isleMap(a) {
@@ -142,26 +143,38 @@ ${next.length ? `<h2 class="sub">下一站</h2>\n<ul class="next">${next.map((x)
   });
 }
 
-const sticker = (a, x) => `<li data-sticker="${x.id}"><img src="${a.play['sticker-' + x.id]}" alt="" width="112" height="116" loading="lazy"><b>${x.name}</b><small>${x.how}</small></li>`;
-/** 我的：上面是小動物，下面四個分頁。內容都在這台裝置，所以整頁靠瀏覽器程式。 */
+const sticker = (a, x) => `<li data-sticker="${x.id}"><img src="${a.play('sticker-' + x.id)}" alt="" width="112" height="116" loading="lazy"><b>${x.name}</b><small>${x.how}</small></li>`;
+const act = (a, name, label, img, small = '') => `<button type="button" data-${name}><img src="${a.play(img)}" alt="" width="60" height="57"><b>${label}</b>${small}</button>`;
+/** 我的：第一頁是我的島，後面是書籤、看過的、貼紙、首頁的順序。內容都在這台裝置，所以整頁靠瀏覽器程式。 */
 export function my(a) {
   return layout(a, {
-    page: 'my', path: '/my/', title: `我的｜${NAME}`, desc: '你的書籤、看過的站、貼紙、島的順序，還有你養的小動物。都只存在這台裝置。', noindex: true,
+    page: 'my', path: '/my/', title: `我的｜${NAME}`, desc: '你的島、小動物、書籤、看過的站和貼紙。都只存在這台裝置。', noindex: true,
+    head: a.my.map((x) => `<link rel="modulepreload" href="${x}">`).join(''),
     sea: `<div class="wrap den">
-<h1>我的</h1>
+<h1 class="vh">我的</h1>
 <noscript><p>這一頁需要打開瀏覽器的 JavaScript 才能用。</p></noscript>
-<section class="nest needs-js" data-nest aria-label="小動物" hidden>
-<div class="perch"><p class="bubble" role="status" data-bubble hidden></p><img class="ground" src="${a.play.home}" alt="" width="212" height="136"><button type="button" class="pal" data-pal><img alt="" width="120" height="120"></button></div>
-<div class="care"><h2 class="typed" data-pet-name></h2><p data-pet-state></p><p class="meter" data-meter aria-hidden="true"></p>
-<div class="do"><button type="button" class="big sunny" data-feed>餵小魚<span class="b" data-fish></span></button><a class="big white" href="/" data-get></a></div>
-<form data-name hidden><label for="petname">幫牠取個名字</label><div class="row"><input id="petname" type="text" maxlength="8" autocomplete="off"><button type="submit" class="line">好</button></div></form>
-<button type="button" class="plain" data-rename>改名字</button></div>
+<div class="tabs needs-js" data-tabs>${[['home', '我的島'], ['marks', '書籤'], ['seen', '看過的'], ['stickers', '貼紙'], ['isles', '順序']].map(([k, v]) => `<a href="#${k}">${v}</a>`).join('')}</div>
+<section class="home needs-js" data-tab="home" data-home aria-label="我的島" hidden>
+<div class="land"><button type="button" class="plaque" data-plaque hidden><b></b>${PENCIL}</button>
+<div class="field" data-field><img class="soil" data-soil alt="" width="608" height="326"><p class="bubble" role="status" data-bubble hidden></p></div></div>
+<div class="side">
+<div data-first hidden><h2>挑一顆蛋</h2><p>裡面是誰？帶它去逛島，就會孵出來。</p></div>
+<div data-panel hidden>
+<h2 class="typed"><span data-pet-name></span> <button type="button" class="plain" data-rename>改名字</button></h2><p data-pet-kind></p><p data-pet-state></p><p class="meter" data-meter aria-hidden="true"></p>
+<div class="acts" data-acts>${act(a, 'feed', '餵小魚', 'fish', '<small></small>')}${act(a, 'ball', '玩球', 'ball')}${act(a, 'dress', '帽子', 'icon-straw')}${act(a, 'fix', '佈置', 't-palm')}</div>
+</div>
+<div class="tray" data-tray hidden><div class="tools"><p role="status" data-tray-say></p><button type="button" class="line" data-turn hidden>轉向</button><button type="button" class="line" data-stow hidden>收起來</button><button type="button" class="line finish" data-tray-done>好了</button></div><div class="shelf" data-shelf></div></div>
+<div data-more-eggs hidden><h2>再挑一顆蛋</h2><div class="clutch"></div></div>
+</div>
 </section>
-<section class="eggs needs-js" data-eggs hidden><h2>挑一顆蛋</h2><p>裡面是誰？去逛島，牠就會孵出來、慢慢長大。</p><div class="clutch">${Object.keys(PETS).map((k, i) => `<button type="button" data-egg="${k}" aria-label="第 ${i + 1} 顆蛋"><img src="${a.play['egg-' + k]}" alt="" width="120" height="120"></button>`).join('')}</div></section>
-<section class="crew needs-js" data-crew hidden><h2 class="vh">養過的小動物</h2><ul data-crew-list></ul></section>
-</div>`,
+</div>
+<dialog class="sheet naming" data-ask><form method="dialog"><img data-ask-art alt="" width="120" height="100"><h2 class="typed" data-ask-title></h2><label class="vh" for="newname">名字，最多 8 個字</label><div class="row"><input id="newname" type="text" maxlength="8" autocomplete="off" placeholder="最多 8 個字"><button type="button" class="line" data-ask-idea>幫我想</button></div><button class="big sunny" value="ok">就叫這個</button><button class="plain" value="">之後再說</button></form></dialog>`,
     body: `<main id="main" class="narrow inner needs-js">
-<div class="chips" data-tabs>${[['marks', '書籤'], ['seen', '看過的'], ['stickers', '貼紙'], ['isles', '島的順序']].map(([k, v]) => `<a class="chip" href="#${k}">${v}</a>`).join('')}</div>
+<section id="home" data-tab="home" aria-label="去逛島和日記" hidden>
+<h2 class="typed" data-trip-title></h2><p data-trip-say></p><p class="today" data-today></p>
+<ul class="trips">${isles.map((i) => `<li><a class="i-${i.slug}" href="/tag/${i.slug}/"><img src="${a.isles[i.slug]}" alt="" width="200" height="150" loading="lazy"><b>${i.name}島</b><span>${Object.entries(THINGS).filter(([, t]) => t[1] === i.slug).map(([id, t]) => `<img data-souvenir="${id}" src="${a.play('t-' + id)}" alt="${t[0]}" width="40" height="38" loading="lazy">`).join('')}</span></a></li>`).join('')}</ul>
+<div data-diary hidden><h2 class="typed" data-diary-title></h2><ol class="diary" data-diary-list></ol></div>
+</section>
 <section id="marks" data-tab="marks" aria-label="書籤">
 <p class="hint" data-inapp hidden></p>
 <div class="kept">
@@ -203,8 +216,8 @@ export function my(a) {
 <h2 class="sub">別的貼紙</h2>
 <ul class="album">${STICKERS.map((x) => sticker(a, x)).join('')}</ul>
 </section>
-<section id="isles" data-tab="isles" aria-label="島的順序" hidden>
-<div class="pond"><p>拖動島，或按箭頭。首頁會照這個順序排。</p>
+<section id="isles" data-tab="isles" aria-label="首頁的順序" hidden>
+<div class="pond"><h2>首頁的島，照你喜歡的排</h2><p>拖動島，或按箭頭。</p>
 <p class="vh" role="status" data-moved></p>
 <ul class="spots arranging" data-ordered>
 ${isles.map((i) => `<li data-key="${i.slug}" data-name="${i.name}"><div class="isle"><img class="art" src="${a.isles[i.slug]}" alt="" width="200" height="150" draggable="false"><span class="d">${i.name}</span></div><div class="shift"><button type="button" data-move="-1" aria-label="${i.name}往前移">${ARROW('M9 2L3 8L9 14')}</button><button type="button" data-move="1" aria-label="${i.name}往後移">${ARROW('M3 2L9 8L3 14')}</button></div></li>`).join('\n')}

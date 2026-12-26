@@ -35,7 +35,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <link rel="preload" href="${a.font}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${a.css}">
 <noscript><link rel="stylesheet" href="${a.noscript}"></noscript>
-<script type="module" src="${a.js}"></script>${head}
+<script type="module" src="${a.js}"></script>${a.shared.map((x) => `<link rel="modulepreload" href="${x}">`).join('')}${head}
 </head>
 <body data-page="${page}">
 <a class="skip" href="#main">跳到內容</a>

@@ -2,7 +2,6 @@ import { $, $$ } from './dom.js';
 import './ga.js';
 import home from './home.js';
 import { note } from './log.js';
-import my from './my.js';
 import { sort } from './order.js';
 import play, { went } from './play.js';
 import recommend from './recommend.js';
@@ -39,4 +38,5 @@ const isles = $('.isles.many'), lit = isles && $('[aria-current]', isles);
 if (lit) isles.scrollLeft = lit.offsetLeft - (isles.clientWidth - lit.offsetWidth) / 2;
 if (document.body.dataset.page === 'site') note($('main').dataset.id);
 play();
-({ home, tag, site, my, recommend })[document.body.dataset.page]?.();
+// 「我的」比較大，到那一頁才載入
+({ home, tag, site, recommend, my: () => import('./my.js').then((m) => m.default()) })[document.body.dataset.page]?.();
