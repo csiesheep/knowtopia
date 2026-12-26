@@ -52,7 +52,7 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 | `src/shared/` | 瀏覽器、Worker、建置共用：網址比對、搜尋、書籤格式、資料檢查、站的卡片 |
 | `src/site/` | 頁面與樣式。`build.mjs` 產生全部的 HTML |
 | `src/client/` | 瀏覽器程式：搜尋、推薦、統計事件，還有「我的」（書籤、看過的、貼紙、小動物、島的順序） |
-| `src/shared/play.js` | 貼紙和小動物的規則；圖在 `data/play/` |
+| `src/shared/play.js` | 貼紙、小動物、我的島的規則；圖在 `data/play/`，畫面在 `src/client/myisle.js`，說的話在 `src/client/talk.js` |
 | `src/server/` | API、統計、登入驗證、每日檢查 |
 | `src/admin-page/`、`admin/` | 管理頁 |
 | `migrations/` | D1 的表 |
