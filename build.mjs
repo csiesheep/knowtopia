@@ -29,10 +29,10 @@ for (const s of SITES) {
   if (!s.off) shots[s.id].jpg = asset('dist/shots', `${s.id}.jpg`, readFileSync(at(`data/shots/${s.id}.jpg`)));
 }
 
-// 給瀏覽器程式的資料：只帶用得到的欄位；繁簡對照只留資料裡出現的字
+// 給瀏覽器程式的資料：只帶用得到的欄位；繁簡對照只留折成簡體後資料裡有的字（資料寫「台」，也要認得「臺」）
 const t2s = parseT2S(read('data/t2s.txt'));
-const corpus = new Set(JSON.stringify(SITES) + JSON.stringify(TAGS));
-const pairs = [...t2s].filter(([a]) => corpus.has(a));
+const corpus = new Set([...JSON.stringify(SITES) + JSON.stringify(TAGS)].map((c) => t2s.get(c) || c));
+const pairs = [...t2s].filter(([, b]) => corpus.has(b));
 const slim = [...live, ...SITES.filter((s) => s.off)].map(({ id, name, url, oldUrls, line, tags, aliases, author, can, forms, langs, mobile, off }) => ({ id, name, url, oldUrls, line, tags, aliases, author, can, forms, langs, mobile, off, shot: shots[id]?.webp }));
 const virtual = {
   name: 'data', setup(b) {

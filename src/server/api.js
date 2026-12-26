@@ -6,6 +6,8 @@ import { DAY, chars, clean, fail, json, randomHex, readJson, sameOrigin, sha256,
 export const RECS_PER_DAY = 5;       // 一台裝置
 export const REPORTS_PER_DAY = 10;   // 一台裝置
 export const ALL_RECS_PER_DAY = 300; // 全站；防止有人換裝置代號一直灌
+/** 同一個 IP 一天幾筆。學校、公司很多人共用一個 IP，所以比一台裝置寬 */
+export const PER_IP = { recs: 20, reports: 20, events: 3000 };
 export const EVENTS_PER_DAY = 15000; // 全站；D1 每天能寫的列數是整個帳號共用的
 const BATCH = 20, Q_MAX = 40, YEAR = 400 * 86400;
 const KINDS = ['visit', 'view', 'out', 'save', 'isle', 'miss'];
@@ -14,8 +16,8 @@ const REFS = ['threads', 'google', 'direct', 'line', 'other'];
 const cookies = (request) => Object.fromEntries((request.headers.get('cookie') || '').split(/;\s*/).map((p) => { const i = p.indexOf('='); return [p.slice(0, i), p.slice(i + 1)]; }));
 const setCookie = (name, value, age = YEAR) => ({ 'set-cookie': `${name}=${value}; Max-Age=${age}; Path=/api/; HttpOnly; Secure; SameSite=Lax` });
 
-/** sites：全部的站（含下架的）；isles：島的 slug；tagNames：可以選的標籤。 */
-export function makeApi({ db, sites, isles, tagNames, now = Date.now }) {
+/** sites：全部的站（含下架的）；isles：島的 slug；tagNames：可以選的標籤；over(request, 種類, 幾筆)：這個 IP 今天超過了沒。 */
+export function makeApi({ db, sites, isles, tagNames, now = Date.now, over = async () => false }) {
   const live = new Map(sites.filter((s) => !s.off).map((s) => [s.id, s]));
   const byUrl = new Map(sites.flatMap((s) => [s.url, ...(s.oldUrls || [])].map((u) => [normUrl(u), s])));
   const run = (sql, ...args) => db.prepare(sql).bind(...args);
@@ -47,7 +49,7 @@ export function makeApi({ db, sites, isles, tagNames, now = Date.now }) {
     const site = byUrl.get(r.url_norm);
     const base = { id: r.id, url: r.url, created_at: r.created_at };
     if (site && !site.off) return { ...base, state: 'listed', site: site.id, added: site.added };
-    if (site?.off) return { ...base, state: 'off' };
+    if (r.done_at) return { ...base, state: 'off' }; // 上架過，後來下架了
     return { ...base, state: r.state, reason: r.state === 'rejected' ? r.reason : null, decided_at: r.state === 'pending' ? null : r.decided_at };
   }
   async function getRecs(request) {
@@ -71,10 +73,13 @@ export function makeApi({ db, sites, isles, tagNames, now = Date.now }) {
     if (same) return json(200, { rec: shown(same), again: true }, d.cookie);
     const count = await run('SELECT COUNT(*) AS total, COALESCE(SUM(u = ?), 0) AS mine FROM recs WHERE created_at > ?', d.u, t - DAY).first();
     if (count.mine >= RECS_PER_DAY || count.total >= ALL_RECS_PER_DAY) return fail(429, 'daily_limit');
-    const row = { id: randomHex(8), u: d.u, url, url_norm: norm, note, tags: JSON.stringify(tags), mine: body.mine === true ? 1 : 0, created_at: t, state: 'pending' };
+    if (await over(request, 'recs', 1)) return fail(429, 'daily_limit');
+    // 別人推薦過、已經按了上架的，照那個決定，不用再看一次
+    const decided = await run("SELECT main, subs, decided_at FROM recs WHERE url_norm = ? AND state = 'approved' AND done_at IS NULL LIMIT 1", norm).first();
+    const row = { id: randomHex(8), u: d.u, url, url_norm: norm, note, tags: JSON.stringify(tags), mine: body.mine === true ? 1 : 0, created_at: t, state: decided ? 'approved' : 'pending', main: null, subs: null, decided_at: null, ...decided };
     // 同一台同時送兩次：唯一索引擋掉第二筆
-    await run('INSERT OR IGNORE INTO recs (id, u, url, url_norm, note, tags, mine, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      row.id, row.u, row.url, row.url_norm, row.note, row.tags, row.mine, row.created_at).run();
+    await run('INSERT OR IGNORE INTO recs (id, u, url, url_norm, note, tags, mine, created_at, state, main, subs, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      row.id, row.u, row.url, row.url_norm, row.note, row.tags, row.mine, row.created_at, row.state, row.main, row.subs, row.decided_at).run();
     return json(201, { rec: shown(row) }, d.cookie);
   }
 
@@ -89,6 +94,7 @@ export function makeApi({ db, sites, isles, tagNames, now = Date.now }) {
     const mine = results.filter((r) => r.u === d.u);
     if (mine.some((r) => r.site === body.site && r.why === body.why && r.note === note)) return json(200, { ok: true }, d.cookie);
     if (mine.length >= REPORTS_PER_DAY || results.length >= ALL_RECS_PER_DAY) return fail(429, 'daily_limit');
+    if (await over(request, 'reports', 1)) return fail(429, 'daily_limit');
     await run('INSERT INTO reports (id, u, site, why, note, created_at) VALUES (?, ?, ?, ?, ?, ?)', randomHex(8), d.u, body.site, body.why, note, t).run();
     return json(201, { ok: true }, d.cookie);
   }
@@ -105,6 +111,7 @@ export function makeApi({ db, sites, isles, tagNames, now = Date.now }) {
     if (res) return res;
     const rows = (Array.isArray(body.events) ? body.events.slice(0, BATCH) : []).map((e) => cleanEvent(e, body.ref)).filter(Boolean);
     if (!rows.length) return json(204);
+    if (await over(request, 'events', rows.length)) return fail(429, 'daily_limit');
     const d = await device(request, true), t = now(), day = twDay(t), dev = body.dev === 'desktop' ? 'desktop' : 'mobile';
     // 今天收了幾筆 = 最大的 id 減掉今天第一筆的 id，兩個都只讀一列
     const sql = `INSERT INTO events (u, t, k, ref, dev, day, at) SELECT ?, ?, ?, ?, ?, ?, ?

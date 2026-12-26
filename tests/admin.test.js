@@ -24,7 +24,7 @@ test('沒登入什麼都看不到、改不了', async () => {
 });
 test('兩個人推薦同一個網址算一件，按一次兩個都變', async () => {
   const { db, go, rec } = setup();
-  rec('1', 'a', 'x.com', { note: '好看', tags: '["科普"]' }); rec('2', 'b', 'x.com', { mine: 1, tags: '["中文"]' });
+  rec('1', 'a', 'x.com', { note: '好看', tags: '["科普"]', at: T - 2000 }); rec('2', 'b', 'x.com', { mine: 1, tags: '["中文"]' });
   const { recs } = await go('GET', 'todo');
   assert.equal(recs.length, 1);
   assert.deepEqual([recs[0].people, recs[0].mine, recs[0].notes, recs[0].tags], [2, true, ['好看'], ['科普', '中文']]);
@@ -47,6 +47,41 @@ test('已經在網站上的推薦不再出現；沒上架過又有人推薦會�
   rec('4', 'a', 'long-ago.com', { state: 'rejected', reason: 'dead', at: T - 60 * DAY });
   const { recs } = await go('GET', 'todo');
   assert.deepEqual(recs.map((r) => [r.url_norm, r.state, r.before, r.reason]), [['old.com', 'pending', true, 'dead']]);
+});
+test('上架過的推薦會結案，之後下架也不會跑回清單', async () => {
+  const site = { ...SITES[0], id: 'kana', url: 'https://kana.com/', oldUrls: ['https://old-kana.com/'] }, fake = async () => new Response('');
+  const before = setup({ sites: [...SITES, site] });
+  before.rec('1', 'a', 'kana.com', { state: 'approved' }); before.rec('2', 'b', 'old-kana.com'); before.rec('3', 'c', 'x.com', { state: 'approved' });
+  await checkLinks(before.db, [...SITES, site], { fetch: fake, now: T });
+  assert.deepEqual(before.db.rows('SELECT id, state, done_at FROM recs ORDER BY id').map((r) => [r.id, r.state, r.done_at]), [['1', 'approved', T], ['2', 'approved', T], ['3', 'approved', null]]);
+  const api = makeAdmin({ db: before.db, sites: [...SITES, { ...site, off: true }], authed: async () => true, now: () => T });
+  const todo = async () => (await (await api(new Request(`${O}/knowtopia/api/todo`))).json()).recs.map((r) => [r.url_norm, r.state, r.removed]);
+  assert.deepEqual(await todo(), [['x.com', 'approved', false]]);
+  before.rec('4', 'd', 'kana.com');
+  assert.deepEqual(await todo(), [['kana.com', 'pending', true], ['x.com', 'approved', false]].sort((a, b) => (a[1] === 'approved' ? -1 : 1)), '有人再推薦才出現，並註明下架過');
+});
+test('推薦很多時，還沒看的和新的優先；可以一次處理', async () => {
+  const { db, go, rec } = setup();
+  for (let i = 0; i < 520; i++) rec('a' + i, 'u' + i, `done${i}.com`, { state: 'approved', at: T - 9000 + i });
+  rec('new', 'z', 'new.com', { at: T });
+  let { recs } = await go('GET', 'todo');
+  assert.ok(recs.some((r) => r.url_norm === 'new.com'));
+  for (let i = 0; i < 510; i++) rec('b' + i, 'v' + i, `junk${i}.com/${'長'.repeat(100)}`, { at: T - 5000 + i });
+  ({ recs } = await go('GET', 'todo'));
+  assert.ok(recs.some((r) => r.url_norm === 'new.com'), '最新的不會被擠掉');
+  const junk = recs.filter((r) => r.state === 'pending' && r.url_norm !== 'new.com').map((r) => r.url_norm);
+  assert.ok(junk.length > 400);
+  await go('POST', 'recs', { url_norms: junk, act: 'reject', reason: 'other' });
+  assert.equal(db.rows("SELECT COUNT(*) AS n FROM recs WHERE state='rejected'")[0].n, junk.length);
+  assert.equal(db.rows("SELECT state FROM recs WHERE id='new'")[0].state, 'pending');
+  assert.equal((await go('POST', 'recs', { url_norms: [], act: 'reject', reason: 'other' })).status, 400);
+});
+test('已經下架的站，回報和打不開都不用再處理', async () => {
+  const { db, go, report } = setup({ sites: SITES.map((s) => (s.id === 'usanp' ? { ...s, off: true } : s)) });
+  report('1', 'usanp'); report('2', 'fortune');
+  for (const s of ['usanp', 'fortune']) db.rows("INSERT INTO health (site,fails,code,day) VALUES (?,3,'404','2026-12-26')", s);
+  const t = await go('GET', 'todo');
+  assert.deepEqual([t.reports.map((r) => r.site), t.broken.map((r) => r.site)], [['fortune'], ['fortune']]);
 });
 test('回報：下架留在清單等更新，不用處理就消失，有新的回報再出現', async () => {
   const { db, go, report } = setup();

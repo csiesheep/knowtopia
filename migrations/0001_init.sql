@@ -1,5 +1,5 @@
 -- 知識烏托邦的 D1 knowtopia。u = 裝置代號的 SHA-256；不存原本的代號、IP、姓名、email。時間是毫秒。
--- act：使用者在管理頁按的決定；done_at：那個決定已經隨網站更新做完。
+-- act：使用者在管理頁按的決定；done_at：那個決定已經隨網站更新做完（推薦是已經上架）。
 
 CREATE TABLE recs (
   id         TEXT PRIMARY KEY,
@@ -14,7 +14,8 @@ CREATE TABLE recs (
   subs       TEXT,
   reason     TEXT,
   created_at INTEGER NOT NULL,
-  decided_at INTEGER
+  decided_at INTEGER,
+  done_at    INTEGER
 );
 CREATE UNIQUE INDEX recs_u_url ON recs (u, url_norm);
 CREATE INDEX recs_url ON recs (url_norm);

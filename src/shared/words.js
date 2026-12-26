@@ -5,5 +5,6 @@ export const REASONS = {
   dead: '打不開', topic: '不是知識網站', owner: '作者不同意', other: '不適合收在這裡',
 };
 export const NOTE_MAX = 140;
+export const TAG_MAX = 12, SUBS_MAX = 4;
 /** 瀏覽器程式會用標題字型寫出來的字。字型只打包用得到的字，少了會變成別的字型。 */
 export const SPOKEN = ['搜尋結果', '加進 0123456789 個站', '沒有新的站'];

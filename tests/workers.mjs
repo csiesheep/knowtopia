@@ -68,6 +68,11 @@ try {
   const queue = async (...a) => (await run('node', ['tools/queue.mjs', ...a], { cwd, env: { ...env, LOCAL: state } })).stdout;
   const q = JSON.parse(await queue());
   assert.deepEqual([q.要上架.length, q.要上架[0].main, q.要上架[0].notes, q.回報.length, q.回報[0].act_note], [1, '科普', '橋怎麼蓋', 1, '改字']);
+  // 印出來之後又改按下架：--done 不可以把它當作做完
+  const sql = (command) => run('npx', ['wrangler@4', 'd1', 'execute', 'knowtopia', '--local', '--persist-to', state, '--command', command], { cwd, env });
+  await sql("UPDATE reports SET act = 'off', acted_at = acted_at + 1");
+  assert.match(await queue('--done'), /這些按了上架，但網站資料裡沒有[^]*example\.com\/bridges/);
+  assert.equal(JSON.parse(await queue()).回報[0].act, 'off');
   await queue('--done');
   assert.equal(JSON.parse(await queue()).回報.length, 0);
   console.log('兩個 Worker 在真的執行環境都正常');

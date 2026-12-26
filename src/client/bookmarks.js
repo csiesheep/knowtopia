@@ -12,7 +12,7 @@ const MAX = 2 * 1024 * 1024;
 export default function bookmarks() {
   const list = $('[data-list]'), total = $('[data-total]'), exported = $('[data-exported]'), code = $('[data-code]'), codeBox = $('[data-code-box]');
   const asking = $('[data-asking]'), done = $('[data-done]'), said = $('[data-import-said]');
-  let fresh = [], before = null;
+  let fresh = [];
   const out = () => store.ids().map((id) => byId.get(id)).filter(Boolean);
 
   function row(s, i) {
@@ -46,13 +46,14 @@ export default function bookmarks() {
     try { await navigator.clipboard.writeText(code.value); exported.textContent = '已複製。到另一台裝置的書籤頁貼上。'; } catch { code.focus(); code.select(); exported.textContent = '這裡不能自動複製。代碼已經選好，按住它選「拷貝」。'; }
   });
 
-  function take(text) {
+  async function take(text) {
     const parsed = readImport(text);
     if (!parsed) { said.textContent = '看不懂這個內容。請選從這裡匯出的檔案、瀏覽器匯出的書籤檔，或貼上 KT1: 開頭的代碼。'; return; }
+    await Promise.race([store.ready, new Promise((ok) => setTimeout(ok, 2000))]); // 備份補回來之後再比，「原本就有」才會對
     const r = merge(store.ids(), parsed, byId, byUrl);
     said.textContent = '';
-    before = store.ids(); fresh = r.added;
-    if (r.added.length) store.set(r.next);
+    fresh = r.added;
+    if (r.added.length) store.add(r.added);
     $('[data-added]').textContent = r.added.length ? `加進 ${r.added.length} 個站` : '沒有新的站';
     $('[data-detail]').replaceChildren(...[r.had && `${r.had} 個原本就有，沒有重複加`, r.unknown && `${r.unknown.toLocaleString()} 個這裡沒有收錄，跳過了`].filter(Boolean).map((t) => h('li', {}, t)));
     $('[data-undo]').hidden = !r.added.length;
@@ -63,11 +64,11 @@ export default function bookmarks() {
     const file = pick.files[0];
     if (!file) return;
     if (file.size > MAX) said.textContent = '檔案太大了，上限是 2 MB。';
-    else take(await file.text().catch(() => ''));
+    else await take(await file.text().catch(() => ''));
     pick.value = ''; // 同一個檔案可以再選一次
   });
   $('[data-paste]').addEventListener('submit', (e) => { e.preventDefault(); take($('#code').value); });
   const close = () => { fresh = []; asking.hidden = false; done.hidden = true; $('#code').value = ''; show(); pick.focus(); };
   $('[data-ok]').addEventListener('click', close);
-  $('[data-undo]').addEventListener('click', () => { store.set(before); close(); });
+  $('[data-undo]').addEventListener('click', () => { store.remove(fresh); close(); });
 }

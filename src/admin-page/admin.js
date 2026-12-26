@@ -1,6 +1,6 @@
 import { ISLES, SITES } from 'virtual:data';
 import { $, $$, h } from '../client/dom.js';
-import { REASONS, WHYS } from '../shared/words.js';
+import { REASONS, SUBS_MAX, TAG_MAX, WHYS } from '../shared/words.js';
 
 const API = '/knowtopia/api/';
 const REFS = { threads: 'Threads', google: 'Google 搜尋', direct: '直接打網址', line: 'LINE', other: '其他' };
@@ -55,6 +55,16 @@ const button = (text, onClick, cls = '') => { const b = h('button', { type: 'but
 const decide = (li, path, body) => guard(async () => { $$('button', li).forEach((b) => { b.disabled = true; }); try { list(await call(path, body)); } finally { $$('button', li).forEach((b) => { b.disabled = false; }); } });
 const open = (url, text) => h('a', { href: /^https?:/i.test(url) ? url : '#', target: '_blank', rel: 'noopener noreferrer' }, text);
 
+const reasons = () => h('select', { 'aria-label': '不上架的原因' }, h('option', { value: '' }, '不上架的原因…'), ...Object.entries(REASONS).map(([k, v]) => h('option', { value: k }, v)));
+// 很多件還沒看的時候：先挑出要的，剩下的一次處理
+function restItem(recs) {
+  const li = h('li'), reason = reasons();
+  li.append(h('h3', {}, `還有 ${recs.length} 件沒看`), h('small', {}, '先把要上架的按好，剩下的可以一次處理。按錯了，每一件都能改回還沒決定。'), h('div', { class: 'row' }, reason, button(`這 ${recs.length} 件都不上架`, () => {
+    if (!reason.value) return say('先選不上架的原因。');
+    return confirm(`${recs.length} 件推薦都不上架？`) && decide(li, 'recs', { url_norms: recs.map((r) => r.url_norm), act: 'reject', reason: reason.value });
+  })));
+  return li;
+}
 let serial = 0;
 function recItem(r) {
   const li = h('li'), id = 'r' + ++serial, send = (body) => decide(li, 'recs', { url_norm: r.url_norm, ...body });
@@ -69,14 +79,17 @@ function recItem(r) {
   const main = h('input', { type: 'text', maxlength: 12, placeholder: '新的島', 'aria-label': '新的島的名稱', size: 8 }), sub = h('input', { type: 'text', maxlength: 40, placeholder: '新的細分，用、隔開', 'aria-label': '新的細分標籤', size: 18 });
   main.addEventListener('input', () => { if (main.value.trim()) $$('input[type=radio]', li).forEach((x) => { x.checked = false; }); });
   const guess = ISLES.find((i) => r.tags.includes(i.name))?.name;
-  const reason = h('select', { 'aria-label': '不上架的原因' }, h('option', { value: '' }, '不上架的原因…'), ...Object.entries(REASONS).map(([k, v]) => h('option', { value: k }, v)));
+  const reason = reasons();
   li.append(
     h('div', { class: 'row', role: 'group', 'aria-label': '主標籤' }, h('span', {}, '哪座島'), ...ISLES.map((i) => pick('radio', i.name, i.name === guess)), main),
     h('div', { class: 'row', role: 'group', 'aria-label': '細分標籤' }, h('span', {}, '細分'), ...subNames.map((n) => pick('checkbox', n, r.tags.includes(n))), sub),
     h('div', { class: 'row' }, button('上架', () => {
       const isle = main.value.trim() || $('input[type=radio]:checked', li)?.value;
       if (!isle) return say(`先選「${r.url_norm}」要放在哪座島。`);
-      return send({ act: 'approve', main: isle, subs: [...$$('input[type=checkbox]:checked', li).map((x) => x.value), ...sub.value.split(/[、,，\s]+/).filter(Boolean)] });
+      const subs = [...new Set([...$$('input[type=checkbox]:checked', li).map((x) => x.value), ...sub.value.split(/[、,，\s]+/).filter(Boolean)])], long = [isle, ...subs].find((x) => [...x].length > TAG_MAX);
+      if (long) return say(`「${long}」太長了，標籤最多 ${TAG_MAX} 個字。`);
+      if (subs.length > SUBS_MAX) return say(`細分標籤最多 ${SUBS_MAX} 個。`);
+      return send({ act: 'approve', main: isle, subs });
     }, 'main'), reason, button('不上架', () => (reason.value ? send({ act: 'reject', reason: reason.value }) : say('先選不上架的原因。')))));
   return li;
 }
@@ -91,10 +104,11 @@ function siteItem(path, r, lines) {
 function list(t) {
   const fill = (sel, items, none) => $(sel).replaceChildren(...(items.length ? items : [h('li', { class: 'none' }, none)]));
   const order = { pending: 0, approved: 1, rejected: 2 };
-  fill('[data-recs]', [...t.recs].sort((a, b) => order[a.state] - order[b.state] || a.created_at - b.created_at).map(recItem), '沒有新的推薦。');
+  const left = t.recs.filter((r) => r.state === 'pending');
+  fill('[data-recs]', [...(left.length > 10 ? [restItem(left)] : []), ...[...t.recs].sort((a, b) => order[a.state] - order[b.state] || a.created_at - b.created_at).map(recItem)], '沒有新的推薦。');
   fill('[data-reports]', t.reports.map((r) => siteItem('reports', r, r.items.flatMap((x) => [h('small', {}, `${when(x.created_at)}・${WHYS[x.why] || x.why}`), x.note && h('q', {}, x.note)]).filter(Boolean))), '沒有回報。');
   fill('[data-broken]', t.broken.map((r) => siteItem('broken', r, [h('small', {}, `連續 ${r.days} 天打不開（${r.code === 'unreachable' ? '連不上' : r.code}）`)])), '每個站都打得開。每天早上檢查一次。');
-  const n = { recs: t.recs.filter((r) => r.state === 'pending').length, reports: t.reports.filter((r) => !r.act).length, broken: t.broken.filter((r) => !r.act).length };
+  const n = { recs: left.length, reports: t.reports.filter((r) => !r.act).length, broken: t.broken.filter((r) => !r.act).length };
   $('[data-counts]').replaceChildren(...[['recs', '推薦等你看'], ['reports', '回報等你看'], ['broken', '打不開的站']].map(([k, v]) => h('a', { href: '#' + k }, h('span', { class: 'd' }, n[k]), h('b', {}, v))));
 }
 load('7d');

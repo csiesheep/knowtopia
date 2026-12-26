@@ -59,10 +59,13 @@ check('首頁搜尋：找到、排序、寫進網址、看全部', PHONE, async 
   assert.match(await text('[data-find-note]'), /找到 1 個站/);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('.card:not([hidden])').getBoundingClientRect().top < innerHeight - 100);
+  assert.equal(new URL(page.url()).search, '', '搜尋的字不進網址，Google Analytics 才不會收到');
   await page.reload();
   assert.equal(await page.locator('.card:visible').count(), 1, '重新整理後搜尋還在');
   await page.click('[data-clear]');
   assert.equal(await page.locator('.card:visible').count(), live.length);
+  await go('/?q=' + encodeURIComponent('註音'));
+  assert.equal(await page.locator('.card:visible').count(), 2, '連結帶著搜尋字也能用，異體字也找得到');
   assert.equal(new URL(page.url()).search, '');
 });
 check('首頁搜尋：找不到時請人推薦，只記一次', DESK, async ({ page, go, events }) => {
@@ -186,6 +189,38 @@ check('資料被瀏覽器清掉會補回來，自己刪光的不補', PHONE, asy
   await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(400);
   assert.equal(await page.locator('.saved li').count(), 0);
 });
+const raw = (page) => page.evaluate(() => localStorage.getItem('knowtopia.saved'));
+const kept = async (context) => (await context.cookies()).find((c) => c.name === 'kt_saved')?.value;
+check('書籤：頁面手上是舊的清單時，不會蓋掉別頁加的', PHONE, async ({ page, go, text }) => {
+  await go('/'); await page.waitForTimeout(200);
+  // 在同一頁直接改 localStorage，不會有 storage 事件，跟 Safari 按上一頁回來時一樣。future 是這一頁還不認得的新站
+  await page.evaluate(() => localStorage.setItem('knowtopia.saved', '["usanp","future"]'));
+  await page.click('[data-save=fortune]');
+  assert.equal(await raw(page), '["usanp","future","fortune"]');
+  assert.equal(await text('[data-saved-count]'), '2');
+  await page.evaluate(() => { localStorage.setItem('knowtopia.saved', '["3dwiki"]'); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); });
+  assert.equal(await page.getAttribute('[data-save="3dwiki"]', 'aria-pressed'), 'true', '回來時畫面跟著更新');
+  assert.equal(await page.getAttribute('[data-save=fortune]', 'aria-pressed'), 'false');
+});
+for (const [how, first] of [['備份回得很慢，人先走了', (r) => new Promise((ok) => setTimeout(ok, 1200)).then(() => r.continue()).catch(() => {})], ['第一次沒問到備份', (r) => r.abort()]]) {
+  check(`書籤被瀏覽器清掉後：${how}，原本的不會不見`, { ...PHONE, expectErrors: true }, async ({ page, context, go }) => {
+    await go('/'); for (const id of ['usanp', '3dwiki']) await page.click(`[data-save="${id}"]`); await page.waitForTimeout(500);
+    await page.evaluate(() => localStorage.clear());
+    let n = 0; await page.route('**/api/saved', (r) => (r.request().method() === 'GET' && !n++ ? first(r) : r.continue()));
+    await go('/'); await page.click('[data-save=fortune]'); await page.waitForTimeout(500);
+    assert.equal(await kept(context), 'usanp.3dwiki', '還沒問到之前不可以蓋掉備份');
+    await go('/site/usanp/'); await page.waitForTimeout(900);
+    assert.equal(await raw(page), '["usanp","3dwiki","fortune"]');
+    assert.equal(await kept(context), 'usanp.3dwiki.fortune');
+  });
+}
+check('書籤的備份：按完馬上離開也有存到，刪光也是', PHONE, async ({ page, context, go }) => {
+  await go('/site/usanp/'); await page.waitForTimeout(300);
+  await page.click('[data-save=usanp]'); await go('/bookmarks/'); await page.waitForTimeout(500);
+  assert.equal(await kept(context), 'usanp');
+  await page.click('.saved button'); await go('/'); await page.waitForTimeout(500);
+  assert.equal(await kept(context), undefined);
+});
 check('推薦：送出後看得到狀態，重新整理還在', PHONE, async ({ page, go, text, site }) => {
   await go('/recommend/');
   await page.click('.pick:has-text("科普")'); await page.click('.pick:has-text("都不像")');
@@ -277,6 +312,23 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`管理頁�
   await page.waitForFunction(() => /每個站都打得開/.test(document.querySelector('[data-broken]').textContent));
   assert.deepEqual(await page.locator('.counts .d').allInnerTexts(), ['0', '0', '0']);
   await page.click('[data-range="30d"]'); await page.waitForFunction(() => document.querySelector('.nums .d').textContent === '40');
+}, asOwner);
+check('管理頁：被灌了很多推薦時，可以一次處理', DESK, async ({ page, go, site, text }) => {
+  for (let i = 0; i < 30; i++) site.db.rows('INSERT INTO recs (id,u,url,url_norm,created_at) VALUES (?,?,?,?,?)', 'j' + i, 'u' + i, `https://junk${i}.com/`, `junk${i}.com`, Date.now() + i);
+  await go('/knowtopia/'); await page.waitForSelector('[data-recs] h3');
+  const item = (t) => page.locator('[data-recs] > li', { hasText: t });
+  await item('junk7.com').getByPlaceholder('新的島').fill('這個名字實在是太長了放不下');
+  assert.equal([...(await item('junk7.com').getByPlaceholder('新的島').inputValue())].length, 12);
+  await item('junk7.com').getByPlaceholder(/新的細分/).fill('一、二、三、四、五'); await item('junk7.com').getByRole('button', { name: '上架', exact: true }).click();
+  assert.match(await text('[data-wrong]'), /最多 4 個/);
+  await item('junk7.com').getByPlaceholder(/新的細分/).fill('這個細分標籤的名字也是太長了'); await item('junk7.com').getByRole('button', { name: '上架', exact: true }).click();
+  assert.match(await text('[data-wrong]'), /太長了/);
+  await item('junk7.com').getByPlaceholder(/新的細分/).fill(''); await item('junk7.com').getByRole('button', { name: '上架', exact: true }).click();
+  await page.waitForFunction(() => /還有 29 件沒看/.test(document.querySelector('[data-recs]').textContent));
+  page.on('dialog', (d) => d.accept());
+  await item('還有 29 件沒看').locator('select').selectOption('other'); await page.getByRole('button', { name: '這 29 件都不上架' }).click();
+  await page.waitForFunction(() => document.querySelector('.counts .d').textContent === '0');
+  assert.deepEqual(site.db.rows('SELECT state, COUNT(*) AS n FROM recs GROUP BY state'), [{ state: 'approved', n: 1 }, { state: 'rejected', n: 29 }]);
 }, asOwner);
 check('管理頁：還沒有資料時說得清楚', DESK, async ({ page, go, text }) => {
   await go('/knowtopia/'); await page.waitForSelector('.nums .d');

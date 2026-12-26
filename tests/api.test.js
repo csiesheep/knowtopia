@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ISLES, SITES, TAGS } from '../src/shared/data.js';
-import { EVENTS_PER_DAY, makeApi } from '../src/server/api.js';
+import { EVENTS_PER_DAY, PER_IP, makeApi } from '../src/server/api.js';
 import { DAY } from '../src/server/http.js';
-import { tooMany } from '../src/server/limit.js';
+import { overDay, tooMany, who } from '../src/server/limit.js';
 import { fakeD1 } from './d1.mjs';
 
 const O = 'https://knowtopia.csiesheep.com', T0 = Date.UTC(2026, 11, 26, 4);
-function setup(sites = SITES) {
+function setup(sites = SITES, over) {
   const db = fakeD1(), clock = { t: T0 };
-  const api = makeApi({ db, sites, isles: ISLES.map((i) => i.slug), tagNames: TAGS.map((t) => t.name), now: () => clock.t });
+  const api = makeApi({ db, sites, isles: ISLES.map((i) => i.slug), tagNames: TAGS.map((t) => t.name), now: () => clock.t, over });
   const person = () => {
     const jar = {};
     return async (method, path, body, headers = {}) => {
@@ -70,13 +70,45 @@ test('推薦的人看到的狀態：審核中、準備上架、已上架、沒�
   db.rows("UPDATE recs SET state='rejected', reason='login', decided_at=2 WHERE url_norm='no.com'");
   // 網站更新後，資料裡已經有的
   db.rows("INSERT INTO recs (id,u,url,url_norm,state,created_at) SELECT 'x1',u,'https://listed.com','listed.com','approved',1 FROM recs LIMIT 1");
-  db.rows("INSERT INTO recs (id,u,url,url_norm,state,created_at) SELECT 'x2',u,'https://gone.com','gone.com','approved',1 FROM recs LIMIT 1");
+  db.rows("INSERT INTO recs (id,u,url,url_norm,state,created_at,done_at) SELECT 'x2',u,'https://gone.com','gone.com','approved',1,2 FROM recs LIMIT 1");
   const by = Object.fromEntries((await go('GET', '/api/recs')).recs.map((r) => [new URL(r.url).hostname, r]));
   assert.equal(by['wait.com'].state, 'pending');
   assert.equal(by['soon.com'].state, 'approved');
   assert.deepEqual([by['no.com'].state, by['no.com'].reason], ['rejected', 'login']);
   assert.deepEqual([by['listed.com'].state, by['listed.com'].site], ['listed', 'kana']);
   assert.equal(by['gone.com'].state, 'off');
+  // 下架過的站再推薦一次，看到的是這一次的狀態
+  const other = person();
+  assert.equal((await other(...rec('https://gone.com/'))).rec.state, 'pending');
+  db.rows("UPDATE recs SET state='rejected', reason='owner', decided_at=3 WHERE url_norm='gone.com' AND done_at IS NULL");
+  assert.deepEqual((await other('GET', '/api/recs')).recs.map((r) => [r.state, r.reason]), [['rejected', 'owner']]);
+});
+test('已經按了上架的網址，別人再推薦就照那個決定', async () => {
+  const { db, person } = setup();
+  await person()(...rec('https://x.com'));
+  db.rows("UPDATE recs SET state='approved', main='科普', subs='[]', decided_at=5");
+  assert.equal((await person()(...rec('https://x.com/'))).rec.state, 'approved');
+  assert.deepEqual(db.rows('SELECT DISTINCT state, main, subs, decided_at FROM recs'), [{ state: 'approved', main: '科普', subs: '[]', decided_at: 5 }]);
+});
+test('同一個 IP 換再多裝置代號，一天也只收這麼多', async () => {
+  const kept = new Map(), cache = { match: async (k) => kept.get(k)?.clone(), put: async (k, r) => { kept.set(k, r); } };
+  let ip = '1.2.3.4', day = T0;
+  const { db, person } = setup(SITES, (request, bucket, n) => overDay(cache, ip, bucket, n, PER_IP[bucket], day));
+  const send = async (i) => (await person()(...rec(`https://a${i}.com`))).status;
+  for (let i = 0; i < PER_IP.recs; i++) assert.equal(await send(i), 201);
+  assert.equal(await send('x'), 429);
+  assert.equal(db.rows('SELECT COUNT(*) AS n FROM recs')[0].n, PER_IP.recs);
+  assert.equal((await person()('POST', '/api/reports', { site: 'usanp', why: 'wrong' })).status, 201, '推薦和回報分開算');
+  ip = '5.6.7.8'; assert.equal(await send('y'), 201);
+  ip = '1.2.3.4'; day += DAY; assert.equal(await send('z'), 201);
+  assert.ok(![...kept.keys()].join().includes('1.2.3.4'), '不留原本的 IP');
+  assert.equal(await overDay({ match: async () => { throw new Error('壞了'); } }, ip, 'recs', 1, 1), false, '快取壞掉時照常收');
+});
+test('IPv6 同一戶算同一個', () => {
+  assert.equal(who('2001:db8:1:2:3:4:5:6'), who('2001:db8:1:2::9'));
+  assert.notEqual(who('2001:db8:1:2::9'), who('2001:db8:1:3::9'));
+  assert.equal(who('2001:db8::1'), '2001:db8:0:0');
+  assert.equal(who('1.2.3.4'), '1.2.3.4');
 });
 test('回報：同樣的不重複存，不認得的站不收', async () => {
   const { db, person } = setup(), go = person();

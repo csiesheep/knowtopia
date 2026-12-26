@@ -22,9 +22,7 @@ export default function home() {
     count.textContent = `${hits.length} 個站`;
     clear.hidden = !q; empty.hidden = hits.length > 0;
     note.replaceChildren(...(q ? [hits.length ? `找到 ${hits.length} 個站。` : '沒有符合的站。', hits.length ? h('a', { href: '#new' }, '看結果') : h('a', { href: '/recommend/' }, '推薦一個站')] : []));
-    const url = new URL(location.href);
-    if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
-    history.replaceState(null, '', url);
+    history.replaceState({ q }, ''); // 重新整理時還在。不寫進網址，Google Analytics 才不會收到
     clearTimeout(timer);
     if (q && !hits.length && !missed.has(q)) timer = setTimeout(() => { missed.add(q); track('miss', q); }, 1000);
   }
@@ -35,7 +33,9 @@ export default function home() {
   clear.addEventListener('click', () => { input.value = ''; show(); input.focus(); });
   unfold?.addEventListener('click', () => { folded = false; show(); });
   for (const a of $$('.isles [data-isle]')) a.addEventListener('click', () => track('isle', a.dataset.isle));
-  const asked = new URLSearchParams(location.search).get('q');
-  if (asked) input.value = asked;
+  // 別人給的 ?q= 連結也能用，讀完就從網址拿掉
+  const url = new URL(location.href), asked = url.searchParams.get('q');
+  if (asked !== null) { url.searchParams.delete('q'); history.replaceState({ q: asked }, '', url); }
+  if (history.state?.q) input.value = history.state.q;
   if (input.value) show(); // 上一頁回來時，瀏覽器會把字留著
 }

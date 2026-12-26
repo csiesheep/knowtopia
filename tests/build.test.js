@@ -43,3 +43,7 @@ test('沒有 JavaScript 也讀得到每個站的介紹和連結', () => {
     assert.ok(html[`site/${s.id}/index.html`].includes(`href="${s.url.replace(/&/g, '&amp;')}"`), s.id);
   }
 });
+test('打包進網站的繁簡對照：資料沒寫到的異體字也認得', () => {
+  const js = readFileSync(path.join(dist, 'assets', readdirSync(path.join(dist, 'assets')).find((f) => f.endsWith('.js'))), 'utf8');
+  assert.ok(js.includes('註注'), '搜「註音」要找得到「注音」');
+});
