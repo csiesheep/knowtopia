@@ -18,6 +18,8 @@ const load = (name) => {
   if (!svgs.has(name)) svgs.set(name, fetch(art(name)).then((r) => (r.ok ? r.text() : Promise.reject())).then((text) => { const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement; svg.setAttribute('aria-hidden', 'true'); svgs.set(name, svg); return svg; }).catch(() => { svgs.delete(name); }));
   return svgs.get(name);
 };
+/** 讀好的一張圖（SVG 元素）；讀不到是 undefined。 */
+export const svgOf = async (name) => load(name);
 /** 把一張圖畫進 box，眼睛、尾巴才會自己動。還沒讀到就先放普通的圖；讀不到也還有圖看。next：等一下會用到的，先讀好。 */
 export function draw(box, name, next) {
   if (box.dataset.art !== name) {

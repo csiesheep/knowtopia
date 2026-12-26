@@ -156,12 +156,14 @@ export function my(a) {
 <div class="tabs needs-js" data-tabs>${[['home', '我的島'], ['marks', '書籤'], ['seen', '看過的'], ['stickers', '貼紙'], ['recommend', '推薦'], ['settings', '設定']].map(([k, v]) => `<a href="#${k}">${v}</a>`).join('')}</div>
 <section class="home needs-js" data-tab="home" data-home aria-label="我的島" hidden>
 <div class="land"><button type="button" class="plaque" data-plaque hidden><b></b>${PENCIL}</button>
-<div class="field" data-field><img class="soil" data-soil alt="" width="608" height="326"><p class="bubble" role="status" data-bubble hidden></p></div></div>
+<div class="heaven" data-heaven aria-hidden="true"></div>
+<div class="field" data-field><img class="soil" data-soil alt="" width="608" height="326"><img class="frost" data-frost alt="" width="608" height="326" hidden><div class="puddles" data-puddles aria-hidden="true"></div><p class="bubble" role="status" data-bubble hidden></p></div><p class="vh" data-air></p></div>
+<div class="falling" data-falling aria-hidden="true"></div>
 <div class="side">
 <div data-first hidden><h2>挑一顆蛋</h2><p>點一顆蛋，先看看裡面是誰。</p></div>
 <div data-panel hidden>
 <h2 class="typed"><span data-pet-name></span> <button type="button" class="plain" data-rename>改名字</button></h2><p data-pet-kind></p><p data-pet-state></p><p class="meter" data-meter aria-hidden="true"></p>
-<div class="acts" data-acts>${act(a, 'feed', '餵小魚', 'fish', '<small></small>')}${act(a, 'ball', '玩球', 'ball')}${act(a, 'dress', '帽子', 'icon-straw')}${act(a, 'fix', '佈置', 't-palm')}</div>
+<div class="acts" data-acts>${act(a, 'feed', '餵小魚', 'fish', '<small></small>')}${act(a, 'ball', '玩球', 'ball')}${act(a, 'dress', '帽子', 'icon-straw')}${act(a, 'fix', '佈置', 't-palm')}${act(a, 'shot', '拍照', 'camera')}</div>
 <button type="button" class="line nest" data-nest></button>
 </div>
 <div class="tray" data-tray hidden><div class="tools"><p role="status" data-tray-say></p><button type="button" class="line" data-turn hidden>轉向</button><button type="button" class="line" data-stow hidden>收起來</button><button type="button" class="line finish" data-tray-done>好了</button></div><div class="shelf" data-shelf></div></div>
@@ -169,11 +171,13 @@ export function my(a) {
 </section>
 </div>
 <dialog class="sheet naming" data-ask><form method="dialog"><img data-ask-art alt="" width="120" height="100"><h2 class="typed" data-ask-title></h2><label class="vh" for="newname">名字，最多 8 個字</label><div class="row"><input id="newname" type="text" maxlength="8" autocomplete="off" placeholder="最多 8 個字"><button type="button" class="line" data-ask-idea>幫我想</button></div><button class="big sunny" value="ok">就叫這個</button><button class="plain" value="">之後再說</button></form></dialog>
+<dialog class="sheet photo" data-photo aria-labelledby="shot"><form method="dialog"><h2 id="shot">拍好了！</h2><img data-photo-card alt="" width="1500" height="1050">
+<p>圖片只在你的裝置上。<br>按了存不了的話，長按圖片。</p><div class="row"><button type="button" class="big sunny" data-photo-share>傳給家人</button><a class="big sunny" data-photo-save>存圖片</a></div><button class="plain" value="">關掉</button></form></dialog>
 <dialog class="sheet peek" data-peek aria-labelledby="peeked"><form method="dialog">
 <div class="turning"><button type="button" data-peek-go="-1" aria-label="上一顆">${ARROW('M9 2L3 8L9 14')}</button><span class="me" data-peek-art></span><button type="button" data-peek-go="1" aria-label="下一顆">${ARROW('M3 2L9 8L3 14')}</button></div>
 <div role="status"><h2 class="typed" id="peeked" data-peek-name></h2><p data-peek-say></p></div>
 <ol class="grows" data-peek-grows></ol>
-<button class="big sunny" value="ok" data-peek-ok autofocus></button><button class="plain" value="">先不要</button></form></dialog>`,
+<p class="note" data-peek-note hidden></p><button class="big sunny" value="ok" data-peek-ok autofocus></button><button class="plain" value="">先不要</button></form></dialog>`,
     body: `<main id="main" class="narrow inner needs-js">
 <section id="home" data-tab="home" aria-label="去逛島和日記" hidden>
 <h2 class="typed" data-trip-title></h2><p data-trip-say></p><p class="today" data-today></p>

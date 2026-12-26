@@ -4,8 +4,8 @@
 export const STAY = 60e3;         // 在作者的網站待這麼久再回來，才有小魚
 export const LONG = 5 * 60e3;     // 「認真看」
 export const AWAY = 3 * 3600e3;   // 離開更久就不知道是不是真的在看，只給小魚
-export const ASHORE = 4;          // 島上一次最多幾隻，其他的在圖鑑裡，點一下就來
-export const DAILY = 5, FINDS = 2; // 一天最多幾條小魚、撿到幾樣東西
+export const ROOM = 5;            // 島上最多擺幾樣東西，其他的收在箱子裡
+export const DAILY = 5, FINDS = 1; // 一天最多幾條小魚、得到幾樣東西（長大的禮物也算）
 export const BIG = 5, CAPTAIN = 15; // 吃到幾條會長大、會當船長
 export const NAME_MAX = 8;
 
@@ -83,6 +83,7 @@ export function clean(v) {
   const home = v.home && typeof v.home === 'object' ? v.home : {};
   s.home.n = shortName(home.n); if (Object.hasOwn(GROUNDS, home.g)) s.home.g = home.g;
   for (const x of list(home.put)) if (Array.isArray(x) && Object.hasOwn(s.have, x[0]) && !s.gifts.includes(x[0]) && !s.home.put.some((y) => y[0] === x[0])) s.home.put.push([x[0], ...inside(Number(x[1]) || 50, Number(x[2]) || 44), x[3] ? 1 : 0]);
+  s.home.put = s.home.put.slice(-ROOM); // 以前擺得比較多的，留最近擺的，其他收回箱子
   return s;
 }
 /** 瀏覽器清掉資料後，把備份補回來。now：這台現在的；old：備份。 */
@@ -98,16 +99,20 @@ export function merge(now, old) {
 /** 補回來，並補發「三天都來」：每週來一次的人，資料每次都被清掉，天數要接著算。 */
 export function restore(s, old, day) { Object.assign(s, merge(s, old)); return s.days >= 3 ? earn(s, 'sun', day) : []; }
 
-/** 陪在身邊的那隻：最近挑的，或最近餵的。 */
+/** 島上的那隻：最近挑的、剛孵出來的，或從圖鑑叫來的。一次只有一隻，其他的在圖鑑裡。 */
 export const pet = (s) => s.pets.at(-1);
 /** 還沒孵出來的蛋，最多一顆。 */
 export const eggOf = (s) => s.pets.find((p) => !p.d[0]);
-/** 還吃得下的。 */
-export const hungry = (s) => s.pets.filter((p) => p.d[0] && p.f < CAPTAIN);
+/** 吃不吃得下：蛋不吃，當船長就飽了。 */
+export const hungry = (p) => !!p?.d[0] && p.f < CAPTAIN;
 export const stage = (p) => (!p.d[0] ? 'egg' : p.f < BIG ? 'baby' : p.f < CAPTAIN ? 'big' : 'captain');
 export const nameOf = (p) => p.n || PETS[p.k];
-/** 現在誰在島上：陪在身邊的和蛋一定在，再來是叫過來的（最近叫的在前），不夠就是最近養的。 */
-export const ashore = (s, called = []) => [...new Set([pet(s)?.k, eggOf(s)?.k, ...called, ...s.pets.map((p) => p.k).reverse()])].filter((k) => s.pets.some((p) => p.k === k)).slice(0, ASHORE);
+/** 換 k 來島上，原本那隻回圖鑑。 */
+export function call(s, k) {
+  const p = s.pets.find((x) => x.k === k);
+  if (p) s.pets = [...s.pets.filter((x) => x !== p), p];
+  return [];
+}
 /** 還有沒有蛋可以挑。什麼時候都可以挑：孵出來的會留在島上，還沒孵的蛋就換掉。 */
 export const canAdopt = (s) => s.pets.length < Object.keys(PETS).length;
 /** 島面是橢圓形的，東西不會掉進海裡。x、y 是佔島的 %。 */
@@ -127,9 +132,9 @@ export function spot(s, busy = []) {
 /** 下一樣會撿到什麼：先是那座島的，都有了就是海上漂來的。 */
 export const next = (s, isle) => { const ids = Object.keys(THINGS).filter((id) => !Object.hasOwn(s.have, id)); return ids.find((id) => isle && THINGS[id][1] === isle) || ids.find((id) => !THINGS[id][1]); };
 function give(s, isle, day) {
-  const id = next(s, isle);
+  const id = s.found < FINDS && next(s, isle);
   if (!id) return [];
-  s.have[id] = day; s.gifts.push(id);
+  s.found++; s.have[id] = day; s.gifts.push(id);
   return [{ found: id }];
 }
 
@@ -157,24 +162,24 @@ export function back(s, { ms, isle }, day, r = 0) {
   if (!(ms >= STAY)) return [];
   const news = ms >= LONG && ms <= AWAY ? earn(s, 'lens', day) : [], egg = eggOf(s);
   if (!s.pets.length) { if (!s.egg) { s.egg = 1; news.push({ egg: true }); } return news; }
-  if (egg) { egg.d[0] = day; egg.t = Math.floor(r * TRAITS.length); news.push({ hatched: egg.k }); }
+  if (egg) { egg.d[0] = day; egg.t = Math.floor(r * TRAITS.length); call(s, egg.k); news.push({ hatched: egg.k }); }
   if (s.today < DAILY) { s.today++; s.fish++; news.push({ fish: 1 }); }
-  if (s.found < FINDS) { const got = give(s, isle, day); s.found += got.length; news.push(...got.map((x) => ({ ...x, isle }))); }
+  news.push(...give(s, isle, day).map((x) => ({ ...x, isle })));
   return news;
 }
 /** 挑一顆蛋。上一顆還沒孵出來，就換成這顆。 */
 export function adopt(s, k, day) {
   if (!Object.hasOwn(PETS, k) || s.pets.some((p) => p.k === k)) return [];
-  if (!s.pets.length) for (const [id, x, y] of [['palm', 24, 34], ['flowers', 74, 62]]) if (!s.have[id]) { s.have[id] = day; s.home.put.push([id, x, y, 0]); }
+  if (!s.pets.length && !s.have.palm) { s.have.palm = day; s.home.put.push(['palm', 24, 34, 0]); } // 島上本來就有一棵
   s.pets = s.pets.filter((p) => p.d[0]);
   s.pets.push({ k, n: '', f: 0, t: 0, h: '', d: ['', '', ''] });
   return [{ adopted: k }];
 }
-/** 餵 k 一條；k 吃不下就餵最近養的那隻。餵了誰，誰就陪在身邊。 */
-export function feed(s, day, k) {
-  const all = hungry(s), p = all.find((x) => x.k === k) || all.at(-1);
-  if (!p || !s.fish) return [];
-  s.fish--; p.f++; s.pets = [...s.pets.filter((x) => x !== p), p];
+/** 餵島上那隻一條。 */
+export function feed(s, day) {
+  const p = pet(s);
+  if (!hungry(p) || !s.fish) return [];
+  s.fish--; p.f++;
   if (p.f === BIG) { p.d[1] = day; return [{ ate: true, grew: 'big' }, ...give(s, '', day), ...earn(s, 'paw', day)]; }
   if (p.f === CAPTAIN) { p.d[2] = day; p.h = 'captain'; return [{ ate: true, grew: 'captain' }, ...give(s, '', day)]; }
   return [{ ate: true }];
@@ -189,18 +194,27 @@ export function wear(s, k, hat) {
 // ---- 佈置 ----
 export const nameHome = (s, text) => { s.home.n = shortName(text); return []; };
 export const ground = (s, g) => { if (Object.hasOwn(GROUNDS, g)) s.home.g = g; return []; };
-/** 擺一樣東西，或把它移到別的地方。turn：要不要轉向。 */
+export const full = (s) => s.home.put.length >= ROOM;
+/** 擺一樣東西，或把它移到別的地方；擺滿了就不能再多。turn：要不要轉向。 */
 export function place(s, id, x, y, turn = false) {
   if (!Object.hasOwn(s.have, id) || s.gifts.includes(id)) return [];
   const old = s.home.put.find((p) => p[0] === id), at = inside(x, y);
-  if (old) old.splice(1, 3, ...at, turn ? 1 - old[3] : old[3]); else s.home.put.push([id, ...at, 0]);
+  if (old) old.splice(1, 3, ...at, turn ? 1 - old[3] : old[3]); else if (!full(s)) s.home.put.push([id, ...at, 0]);
   return [];
 }
 export const stow = (s, id) => { s.home.put = s.home.put.filter((p) => p[0] !== id); return []; };
-/** 打開一個禮物，直接擺在島上。 */
+/** 把島上的 old 收起來，同一個地方換成 id。 */
+export function swap(s, old, id) {
+  const one = s.home.put.find((p) => p[0] === old);
+  if (!one || !Object.hasOwn(s.have, id) || s.gifts.includes(id) || s.home.put.some((p) => p[0] === id)) return [];
+  one[0] = id; one[3] = 0;
+  return [];
+}
+/** 打開一個禮物，直接擺在島上；擺滿了就先收進箱子。 */
 export function unwrap(s, busy) {
   const id = s.gifts.shift();
   if (!id) return [];
+  if (full(s)) return [{ opened: id, kept: true }];
   s.home.put.push([id, ...spot(s, busy), 0]);
   return [{ opened: id }];
 }

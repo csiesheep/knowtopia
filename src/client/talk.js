@@ -29,6 +29,14 @@ export const BY_PET = { // 只有牠會說的，也是真的知識（或牠自�
   alien: ['我從很遠很遠的星星來。', '你們的海，從太空看是藍色的。', '請問，這裡是火星嗎？'],
 };
 export const ANY = ['摸摸頭，好舒服。', '我們去逛島吧！', '今天想學什麼？'];
+export const WEATHER = { sun: '晴天', cloud: '有雲', rain: '在下雨', rainbow: '雨停了，有彩虹', snow: '在下雪' };
+/** 看天氣說的話，第一句是剛看到的時候說的。除了自己的事，都是真的知識。 */
+export const BY_WEATHER = {
+  sun: [], cloud: ['你看，那朵雲像不像一條魚？', '雲是好多好小的水滴。'],
+  rain: ['下雨了！我有葉子傘。', '雨水流到海裡，又會變成雲。', '小雨滴其實是圓圓的。'],
+  rainbow: ['哇，彩虹！', '太陽在背後，才看得到彩虹。', '彩虹的外面是紅色，裡面是紫色。'],
+  snow: ['下雪了！', '雪花都有六個角。', '每一片雪花都不太一樣。'],
+};
 export const YUM = ['好吃！', '謝謝你！', '還要還要。', '啊姆！'];
 export const CATCH = ['接到了！', '再丟一次！', '好好玩！', '丟遠一點！'];
 export const pick = (list, not) => { const left = list.filter((x) => x !== not); return left[Math.floor(Math.random() * left.length)]; };

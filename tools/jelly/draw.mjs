@@ -4,6 +4,7 @@ import { start, svg } from './lib.mjs';
 import * as pets from './pets.mjs';
 import * as things from './things.mjs';
 import { ISLES } from './isles.mjs';
+import { SKY } from './sky.mjs';
 
 const DATA = new URL('../../data/', import.meta.url).pathname;
 let count = 0;
@@ -26,5 +27,6 @@ each(things.GROUNDS, (k, make) => save('play', 'g-' + k, '-4 120 608 326', make)
 each(things.STICKERS, (k, make) => save('play', 'sticker-' + k, '4 4 112 116', make));
 save('play', 'fish', '0 -2 70 38', things.fish); save('play', 'ball', '0 0 60 60', things.beach);
 save('play', 'gift', '0 0 120 114', () => `<g transform="translate(4 4.1) scale(.7)">${things.gift()}</g>`);
+each(SKY, (k, [box, make]) => save('play', k, box, make));
 each(ISLES, (k, make) => save('isles', k, '0 0 200 150', make));
 console.log(`畫好 ${count} 張`);
