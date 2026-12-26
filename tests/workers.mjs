@@ -30,8 +30,10 @@ function stop() { for (const k of kids.splice(0)) { try { process.kill(-k.pid, '
 
 try {
   await run('npx', ['wrangler@4', 'd1', 'migrations', 'apply', 'knowtopia', '--local', '--persist-to', state], { cwd, env });
-  const A = dev('公開', 8821, []), B = dev('管理', 8822, ['-c', 'admin/wrangler.jsonc', '--test-scheduled', '--var', `ACCESS_AUD:${AUD}`, '--var', `ACCESS_TEAM:${TEAM}`, '--var', `OWNER_EMAIL:${EMAIL}`]);
-  await Promise.all([up(A), up(B)]);
+  const A = dev('公開', 8821, []);
+  await up(A); // 一個一個起來：同時打開同一個本機資料庫，忙的時候會鎖住
+  const B = dev('管理', 8822, ['-c', 'admin/wrangler.jsonc', '--test-scheduled', '--var', `ACCESS_AUD:${AUD}`, '--var', `ACCESS_TEAM:${TEAM}`, '--var', `OWNER_EMAIL:${EMAIL}`]);
+  await up(B);
   let cookie = '';
   const ask = async (method, url, body, headers = {}) => {
     const r = await fetch(url, { method, redirect: 'manual', body: body && JSON.stringify(body), headers: { 'content-type': 'application/json', origin: new URL(url).origin, cookie, ...headers } });

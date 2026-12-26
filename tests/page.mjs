@@ -44,63 +44,130 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) {
     for (const p of ['/', '/tag/chinese/', '/tag/tang-poetry/', '/site/usanp/', '/bookmarks/', '/recommend/', '/404.html']) {
       await go(p);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), o.viewport.width, p);
-      const small = await page.evaluate(() => [...document.querySelectorAll('button,nav a,.big,.pick,.chip,.tag,input:not([type=checkbox]):not([type=radio])')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 37).map((e) => e.outerHTML.slice(0, 80)));
+      const small = await page.evaluate(() => [...document.querySelectorAll('button,nav a,.big,.pick,.chip,a.tag,.open,.plain,input:not([type=checkbox]):not([type=radio])')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 37).map((e) => e.outerHTML.slice(0, 80)));
       assert.deepEqual(small, [], p);
       if (shots) await page.screenshot({ path: `${shots}/${size}${p.replaceAll('/', '_')}.png`, fullPage: true });
     }
   });
 }
-check('首頁搜尋：找到、排序、寫進網址、看全部', PHONE, async ({ page, go, text }) => {
+check('手機打開首頁，第一個畫面就有 3 個完整的站，最新的在前', PHONE, async ({ page, go }) => {
+  await go('/');
+  const fits = await page.evaluate(() => [...document.querySelectorAll('.card')].filter((c) => c.getBoundingClientRect().bottom <= innerHeight).map((c) => c.dataset.site));
+  assert.deepEqual(fits.slice(0, 3), live.slice(0, 3).map((s) => s.id));
+  assert.deepEqual(await page.locator('.isle').allInnerTexts(), ['中文', '英文', '科普', '旅遊', '算命']);
+});
+check('窄手機（320、360）和平板也沒有橫向捲動', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }, async ({ page, go }) => {
+  for (const width of [320, 360, 701, 768, 1000]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const p of ['/', '/tag/chinese/', '/site/little-poet/', '/bookmarks/']) { await go(p); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width} ${p}`); }
+  }
+});
+const sites = (page) => page.locator('.card:visible').evaluateAll((all) => all.map((c) => c.dataset.site));
+const newest = live.map((s) => s.id);
+check('搜尋：結果直接接在搜尋框下面，清掉就恢復', PHONE, async ({ page, go, text }) => {
   await go('/');
   await page.fill('#q', '国家公园');
-  assert.equal(await page.locator('.card:visible').count(), 1);
-  assert.match(await text('.card:visible'), /走進美國國家公園/);
-  assert.deepEqual([await text('[data-heading]'), await text('[data-count]')], ['搜尋結果', '1 個站']);
-  assert.match(await text('[data-find-note]'), /找到 1 個站/);
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('.card:not([hidden])').getBoundingClientRect().top < innerHeight - 100);
+  assert.deepEqual(await sites(page), ['usanp']);
+  assert.equal(await text('[data-found-title]'), '找到 1 個站');
+  assert.ok(!(await page.locator('.isles').isVisible()) && !(await page.locator('.slogan').isVisible()), '標題和島收起來');
+  const gap = await page.evaluate(() => document.querySelector('.card:not([data-browse] *)').getBoundingClientRect().top - document.querySelector('#q').getBoundingClientRect().bottom);
+  assert.ok(gap > 0 && gap < 110, `第一個結果離搜尋框 ${gap}`);
+  await page.click('.card:visible [data-save=usanp]');
+  assert.equal(await page.getAttribute('.card:visible [data-save=usanp]', 'aria-pressed'), 'true', '搜尋出來的卡片也能加書籤');
+  await page.press('#q', 'Enter');
   assert.equal(new URL(page.url()).search, '', '搜尋的字不進網址，Google Analytics 才不會收到');
-  await page.reload();
-  assert.equal(await page.locator('.card:visible').count(), 1, '重新整理後搜尋還在');
+  await page.waitForTimeout(400); await page.reload();
+  assert.deepEqual(await sites(page), ['usanp'], '重新整理後搜尋還在');
   await page.click('[data-clear]');
-  assert.equal(await page.locator('.card:visible').count(), live.length);
+  assert.deepEqual(await sites(page), newest);
+  assert.ok(await page.locator('.isles').isVisible());
+  assert.equal(await page.getAttribute('.card:visible [data-save=usanp]', 'aria-pressed'), 'true', '原本的卡片也跟著變');
   await go('/?q=' + encodeURIComponent('註音'));
-  assert.equal(await page.locator('.card:visible').count(), 2, '連結帶著搜尋字也能用，異體字也找得到');
+  assert.equal((await sites(page)).length, 2, '連結帶著搜尋字也能用，異體字也找得到');
   assert.equal(new URL(page.url()).search, '');
 });
-check('首頁搜尋：找不到時請人推薦，只記一次', DESK, async ({ page, go, events }) => {
+check('搜尋：注音打到一半，畫面不動', PHONE, async ({ page, go, events }) => {
   await go('/');
+  await page.evaluate(() => { const q = document.querySelector('#q'); q.focus(); q.value = 'ㄕㄨ'; q.dispatchEvent(new InputEvent('input', { isComposing: true, bubbles: true })); });
+  await page.waitForTimeout(1200);
+  assert.ok(await page.locator('.isles').isVisible());
+  assert.deepEqual((await events()).map((e) => e.t), ['visit'], '打到一半不算找不到');
+  await page.evaluate(() => { const q = document.querySelector('#q'); q.value = '唐詩'; q.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })); });
+  assert.deepEqual(await sites(page), ['little-poet']);
+});
+check('搜尋：找不到時請人推薦、給 3 個站看，只記一次', DESK, async ({ page, go, text, events }) => {
+  await go('/');
+  await page.fill('#q', '<b>量子力學');
+  assert.equal(await text('[data-found-title]'), '沒有「<b>量子力學」的站');
   await page.fill('#q', '量子力學');
   await page.waitForTimeout(1200);
-  assert.equal(await page.locator('.card:visible').count(), 0);
-  assert.ok(await page.locator('[data-empty] a').isVisible());
+  assert.deepEqual(await sites(page), newest.slice(0, 3));
+  assert.ok(await page.locator('[data-none] a').isVisible());
   await page.fill('#q', ''); await page.fill('#q', '量子力學'); await page.waitForTimeout(1200);
   assert.deepEqual(await events(), [{ t: 'visit', k: null, ref: 'direct', dev: 'desktop' }, { t: 'miss', k: '量子力學', ref: null, dev: 'desktop' }]);
 });
-check('點島進標籤頁，細分標籤可以切換', PHONE, async ({ page, go, events }) => {
+check('點島進島的頁面：那座島亮著，可以換島、看細分、搜尋', PHONE, async ({ page, go, text, events }) => {
   await go('/');
   await page.click('.isle:has-text("中文")');
   await page.waitForURL('**/tag/chinese/');
-  assert.equal(await page.locator('.card:visible').count(), 2);
+  assert.equal(await text('h1'), '中文島');
+  assert.equal(await text('.isle[aria-current]'), '中文');
+  const mine = page.locator('[data-cards] .card:visible');
+  assert.equal(await mine.count(), 2);
+  assert.equal(await page.locator('.card:visible').count(), 5, '下面還有別座島的 3 個');
   await page.click('.chip:has-text("唐詩")');
-  assert.equal(await page.locator('.card:visible').count(), 1);
+  assert.equal(await mine.count(), 1);
   assert.ok(page.url().endsWith('/tag/chinese/'));
   await page.click('.chip:has-text("全部")');
-  assert.equal(await page.locator('.card:visible').count(), 2);
-  assert.deepEqual((await events()).map((e) => [e.t, e.k]), [['visit', null], ['isle', 'chinese']]);
+  assert.equal(await mine.count(), 2);
+  await page.fill('#q', '地圖');
+  assert.deepEqual(await sites(page), ['usanp'], '在島上也能找全部的站');
+  await page.click('[data-clear]');
+  await page.click('.isle:has-text("中文")'); await page.waitForTimeout(200);
+  await page.click('.isle:has-text("旅遊")'); await page.waitForURL('**/tag/travel/');
+  assert.deepEqual((await events()).map((e) => [e.t, e.k]), [['visit', null], ['isle', 'chinese'], ['isle', 'travel']], '再按一次亮著的島不算');
+  await go('/tag/tang-poetry/');
+  assert.deepEqual([await text('h1'), await text('.isle[aria-current]'), await text('.chip[aria-current]')], ['唐詩', '中文', '唐詩']);
+  await page.click('.chip:has-text("全部")'); await page.waitForURL('**/tag/chinese/');
+});
+check('島很多的時候，手機可以左右滑，看得到後面還有', { ...PHONE, viewport: { width: 360, height: 740 } }, async ({ page, go }) => {
+  await go('/');
+  const right = await page.evaluate(() => {
+    const row = document.querySelector('.isles'); row.classList.add('many');
+    for (let i = 0; i < 4; i++) row.append(row.children[i].cloneNode(true));
+    const six = row.children[5].getBoundingClientRect();
+    return [six.left, six.right, innerWidth, document.documentElement.scrollWidth, row.scrollWidth > row.clientWidth];
+  });
+  assert.ok(right[0] < right[2] - 15 && right[1] > right[2] + 15, `第六座露出一部分 ${right}`);
+  assert.deepEqual(right.slice(3), [360, true]);
+});
+check('「打開」直接到作者的網站，每個站一頁只記一次', DESK, async ({ page, context, go, events }) => {
+  await context.route(/^https:\/\/(knowtopia|vowel)/, (r) => r.fulfill({ body: 'ok' }));
+  const open = async (sel) => { const [tab] = await Promise.all([context.waitForEvent('page'), page.click(sel)]); const u = tab.url(); await tab.close(); return u; };
+  await go('/');
+  assert.equal(await open('.card [data-out=usanp]'), 'https://knowtopia.csiesheep.com/usanp/');
+  assert.equal(new URL(page.url()).pathname, '/', '自己這一頁還在');
+  await open('.card [data-out=usanp]');
+  await page.fill('#q', '筆順');
+  assert.equal(await open('.card:visible [data-out=stroke-dino]'), live.find((s) => s.id === 'stroke-dino').url);
+  assert.equal(await page.inputValue('#q'), '筆順', '回來時搜尋還在');
+  await page.click('.card:visible [data-out=stroke-dino]', { button: 'right' });
+  await go('/site/usanp/'); await open('.next [data-out=fortune]');
+  await page.evaluate(() => localStorage.setItem('knowtopia.saved', '["3dwiki"]')); await go('/bookmarks/'); await open('.saved [data-out="3dwiki"]');
+  assert.deepEqual((await events()).filter((e) => e.t === 'out').map((e) => e.k), ['usanp', 'stroke-dino', 'fortune', '3dwiki']);
 });
 check('書籤：卡片上加，重新整理還在，介紹頁和首頁一致', PHONE, async ({ page, go, text, events }) => {
   await go('/');
-  await page.click('[data-save=usanp]');
+  await page.click('.card [data-save=usanp]');
   assert.equal(page.url().split('/').at(-1), '', '按書籤不會跑進介紹頁');
   assert.equal(await page.getAttribute('[data-save=usanp]', 'aria-label'), '移除書籤：走進美國國家公園');
   assert.equal(await text('[data-saved-count]'), '1');
   await page.waitForTimeout(700); await page.reload();
   assert.equal(await page.getAttribute('[data-save=usanp]', 'aria-pressed'), 'true');
   await go('/site/usanp/');
-  assert.equal(await text('[data-save=usanp]'), '已加書籤');
+  assert.equal(await text('[data-save=usanp]'), '已收藏');
   await page.click('[data-save=usanp]');
-  assert.equal(await text('[data-save=usanp]'), '加書籤');
+  assert.equal(await text('[data-save=usanp]'), '書籤');
   assert.deepEqual((await events()).map((e) => e.t), ['visit', 'save', 'view'], '移除不算、一天只算一次進站');
 });
 check('瀏覽器不給存資料時照樣能用', { ...PHONE }, async ({ page, go, text }) => {
@@ -117,9 +184,9 @@ check('介紹頁：打開、分享、回報', DESK, async ({ page, context, go, 
   await context.route('https://knowtopia.csiesheep.com/**', (r) => r.fulfill({ body: 'ok' }));
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await go('/site/usanp/');
-  const [tab] = await Promise.all([context.waitForEvent('page'), page.click('[data-out]')]);
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.click('.go [data-out]')]);
   assert.equal(tab.url(), 'https://knowtopia.csiesheep.com/usanp/'); await tab.close();
-  const [tab2] = await Promise.all([context.waitForEvent('page'), page.click('[data-out]')]); await tab2.close();
+  const [tab2] = await Promise.all([context.waitForEvent('page'), page.click('.go [data-out]')]); await tab2.close();
   assert.deepEqual((await events()).map((e) => [e.t, e.k]), [['visit', null], ['view', 'usanp'], ['out', 'usanp']]);
   await page.evaluate(() => { navigator.share = undefined; });
   await page.click('[data-share]');
@@ -138,13 +205,14 @@ check('書籤頁：存成檔案，在另一台匯入，得到同一份', DESK, a
   assert.ok(await page.locator('[data-file]').isDisabled());
   await page.evaluate(() => localStorage.setItem('knowtopia.saved', JSON.stringify(['little-poet', 'usanp', 'vowel-forest'])));
   await page.reload();
+  assert.ok(!(await page.locator('[data-file]').isVisible()), '按了才展開'); await page.click('[data-open=out]');
   const [down] = await Promise.all([page.waitForEvent('download'), page.click('[data-file]')]);
   assert.equal(down.suggestedFilename(), 'knowtopia-bookmarks.html');
   const file = await down.path(), other = await browser.newContext(), p2 = await other.newPage();
-  await p2.goto(site.url + '/bookmarks/');
+  await p2.goto(site.url + '/bookmarks/'); await p2.click('[data-open=in]');
   await p2.setInputFiles('[data-pick]', { name: 'x.html', mimeType: 'text/html', buffer: readFileSync(file) });
   await p2.waitForSelector('[data-done]:visible');
-  assert.deepEqual(await p2.locator('.saved a').allInnerTexts(), ['小詩人唐詩樂園', '走進美國國家公園', '母音森林']);
+  assert.deepEqual(await p2.locator('.saved h2').allInnerTexts(), ['小詩人唐詩樂園', '走進美國國家公園', '母音森林']);
   assert.equal(await p2.locator('[data-added]').innerText(), '加進 3 個站');
   await p2.click('[data-ok]');
   await p2.setInputFiles('[data-pick]', { name: 'x.html', mimeType: 'text/html', buffer: readFileSync(file) }); // 同一個檔案再選一次
@@ -155,12 +223,12 @@ check('書籤頁：存成檔案，在另一台匯入，得到同一份', DESK, a
 check('書籤頁：貼代碼、說明結果、復原', PHONE, async ({ page, go, text }) => {
   await go('/bookmarks/');
   await page.evaluate(() => localStorage.setItem('knowtopia.saved', '["usanp"]')); await page.reload();
-  await page.fill('#code', 'KT1:usanp,fortune,3dwiki,nope'); await page.keyboard.press('Enter');
+  await page.click('[data-open=in]'); await page.fill('#code', 'KT1:usanp,fortune,3dwiki,nope'); await page.keyboard.press('Enter');
   assert.equal(await text('[data-added]'), '加進 2 個站');
   assert.match(await text('[data-detail]'), /1 個原本就有[^]*1 個這裡沒有收錄/);
   assert.match(await text('.saved'), /剛加進來/);
   await page.click('[data-undo]');
-  assert.deepEqual(await page.locator('.saved a').allInnerTexts(), ['走進美國國家公園']);
+  assert.deepEqual(await page.locator('.saved h2').allInnerTexts(), ['走進美國國家公園']);
 });
 check('書籤頁：壞檔案、太大的檔案不會動到原本的', DESK, async ({ page, go, text }) => {
   await go('/bookmarks/');
@@ -171,12 +239,28 @@ check('書籤頁：壞檔案、太大的檔案不會動到原本的', DESK, asyn
   await page.waitForFunction(() => /2 MB/.test(document.querySelector('[data-import-said]').textContent));
   assert.equal(await page.locator('.saved li').count(), 1);
 });
+check('書籤頁：移除後可以復原到原來的位置，不蓋掉別頁加的', PHONE, async ({ page, go, text }) => {
+  await go('/bookmarks/');
+  await page.evaluate(() => localStorage.setItem('knowtopia.saved', '["usanp","fortune","3dwiki"]')); await page.reload();
+  await page.click('[data-drop=fortune]');
+  assert.deepEqual(await page.locator('.saved h2').allInnerTexts(), ['走進美國國家公園', '知識百科']);
+  assert.match(await text('[data-undo-bar]'), /已移除「四家合參」/);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.drop), '3dwiki', '鍵盤停在下一個');
+  await page.evaluate(() => localStorage.setItem('knowtopia.saved', '["usanp","3dwiki","little-poet"]')); // 別的分頁剛加了一個
+  await page.click('[data-undo-drop]');
+  assert.equal(await page.evaluate(() => localStorage.getItem('knowtopia.saved')), '["usanp","fortune","3dwiki","little-poet"]');
+  assert.ok(!(await page.locator('[data-undo-bar]').isVisible()));
+  for (const id of ['usanp', 'fortune', '3dwiki', 'little-poet']) await page.click(`[data-drop="${id}"]`);
+  assert.match(await text('[data-empty]'), /還沒有書籤/);
+  await page.click('[data-undo-drop]');
+  assert.deepEqual(await page.locator('.saved h2').allInnerTexts(), ['小詩人唐詩樂園']);
+});
 check('在 Threads 裡：有提醒，剪貼簿被擋時代碼已選好', { ...PHONE, userAgent: PHONE.userAgent + ' Barcelona 350.0' }, async ({ page, go, text, events }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) } }); });
   await go('/bookmarks/');
   await page.evaluate(() => localStorage.setItem('knowtopia.saved', '["usanp","fortune"]')); await page.reload();
   assert.match(await text('[data-inapp]'), /Threads/);
-  await page.click('[data-copy]');
+  await page.click('[data-open=out]'); await page.click('[data-copy]');
   await page.waitForFunction(() => /已經選好/.test(document.querySelector('[data-exported]').textContent));
   assert.equal(await page.evaluate(() => { const c = document.querySelector('[data-code]'); return c.value.slice(c.selectionStart, c.selectionEnd); }), 'KT1:usanp,fortune');
   assert.equal((await events())[0].ref, 'threads');
@@ -185,7 +269,7 @@ check('資料被瀏覽器清掉會補回來，自己刪光的不補', PHONE, asy
   await go('/'); await page.click('[data-save=usanp]'); await page.waitForTimeout(700);
   await page.evaluate(() => localStorage.clear());
   await go('/bookmarks/'); await page.waitForSelector('.saved li');
-  await page.click('.saved button'); await page.waitForTimeout(700);
+  await page.click('.saved [data-drop]'); await page.waitForTimeout(700);
   await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(400);
   assert.equal(await page.locator('.saved li').count(), 0);
 });
@@ -218,7 +302,7 @@ check('書籤的備份：按完馬上離開也有存到，刪光也是', PHONE, 
   await go('/site/usanp/'); await page.waitForTimeout(300);
   await page.click('[data-save=usanp]'); await go('/bookmarks/'); await page.waitForTimeout(500);
   assert.equal(await kept(context), 'usanp');
-  await page.click('.saved button'); await go('/'); await page.waitForTimeout(500);
+  await page.click('.saved [data-drop]'); await go('/'); await page.waitForTimeout(500);
   assert.equal(await kept(context), undefined);
 });
 check('推薦：送出後看得到狀態，重新整理還在', PHONE, async ({ page, go, text, site }) => {
@@ -257,7 +341,7 @@ check('只用鍵盤也能操作', DESK, async ({ page, go }) => {
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.textContent), '跳到內容');
   await page.locator('.card-link').first().focus(); await page.keyboard.press('Enter');
-  await page.waitForURL('**/site/usanp/');
+  await page.waitForURL(`**/site/${live[0].id}/`);
   await page.locator('[data-report]').focus(); await page.keyboard.press('Enter');
   assert.ok(await page.locator('[data-sheet]').isVisible());
   await page.keyboard.press('Escape');
@@ -267,8 +351,11 @@ check('沒有 JavaScript 也看得到站和連結', { ...PHONE, javaScriptEnable
   await go('/');
   assert.equal(await page.locator('.card:visible').count(), live.length);
   assert.equal(await page.locator('.save:visible').count(), 0);
-  await go('/site/usanp/'); assert.ok(await page.locator('[data-out]').isVisible());
-  assert.equal(await page.locator('.three:visible').count(), 0);
+  assert.equal(await page.locator('.card [data-out]:visible').count(), live.length);
+  assert.ok(!(await page.locator('.find').isVisible()), '搜尋要程式才能用，就不放');
+  await page.click('.isle:has-text("旅遊")'); await page.waitForURL('**/tag/travel/');
+  await go('/site/usanp/'); assert.ok(await page.locator('.go [data-out]').isVisible());
+  assert.equal(await page.locator('.needs-js:visible').count(), 0);
 });
 // ---- 管理頁 ----
 const me = await signer(), secrets = { ACCESS_AUD: AUD, ACCESS_TEAM: TEAM, OWNER_EMAIL: EMAIL };

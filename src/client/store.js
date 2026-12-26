@@ -34,6 +34,12 @@ export const ids = () => list.filter((id) => known.has(id));
 export const has = (id) => list.includes(id);
 export const add = (more) => change((now) => [...now, ...more.filter((id) => !now.includes(id))]);
 export const remove = (gone) => change((now) => now.filter((id) => !gone.includes(id)));
+/** 拿掉一個，回傳復原的函式：放回原來的位置，這段時間加的別的書籤都留著。 */
+export function drop(id) {
+  const at = read().indexOf(id);
+  remove([id]);
+  return () => change((now) => (now.includes(id) ? now : [...now.slice(0, at), id, ...now.slice(at)]));
+}
 /** 照畫面上看到的樣子切換。回傳現在有沒有在書籤裡。 */
 export function toggle(id) { const on = !has(id); (on ? add : remove)([id]); return on; }
 export const onChange = (f) => listeners.push(f);

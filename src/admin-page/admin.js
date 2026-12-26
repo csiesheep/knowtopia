@@ -37,9 +37,9 @@ function draw(s) {
   bars($('[data-refs]'), Object.entries(REFS).map(([k, v]) => [v, s.refs[k] || 0]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]), '這段時間還沒有人來。');
   bars($('[data-isles]'), s.isles.map((r) => [isleOf[r.k] || r.k, r.n]), '還沒有人點。');
   bars($('[data-misses]'), s.misses.map((r) => [r.k, r.n]), '沒有。');
-  const zero = { view: 0, out: 0, save: 0 }, ids = [...new Set([...SITES.filter((x) => !x.off).map((x) => x.id), ...Object.keys(s.sites)])];
+  const zero = { view: 0, out: 0, save: 0, seen: 0, went: 0 }, ids = [...new Set([...SITES.filter((x) => !x.off).map((x) => x.id), ...Object.keys(s.sites)])];
   $('[data-sites]').replaceChildren(...ids.map((id) => [id, s.sites[id] || zero]).sort((a, b) => b[1].out - a[1].out || b[1].view - a[1].view)
-    .map(([id, n]) => h('tr', {}, h('th', { scope: 'row' }, nameOf[id] || id), ...[n.view, n.out, n.view ? `${Math.round((n.out / n.view) * 100)}%` : '－', n.save].map((x) => h('td', {}, x.toLocaleString())))));
+    .map(([id, n]) => h('tr', {}, h('th', { scope: 'row' }, nameOf[id] || id), ...[n.view, n.out, n.seen ? `${Math.round((n.went / n.seen) * 100)}%` : '－', n.save].map((x) => h('td', {}, x.toLocaleString())))));
 }
 let asked = 0;
 function load(range) {

@@ -1,7 +1,8 @@
 import { SITES } from 'virtual:data';
+import { BOOKMARK, esc, row } from '../shared/card.js';
 import { merge, readImport, toCode, toFile } from '../shared/saved.js';
 import { normUrl } from '../shared/url.js';
-import { $, h } from './dom.js';
+import { $, $$, h } from './dom.js';
 import * as store from './store.js';
 import { inApp } from './track.js';
 
@@ -10,28 +11,42 @@ const byId = new Map(live.map((s) => [s.id, s])), byUrl = new Map(live.flatMap((
 const MAX = 2 * 1024 * 1024;
 
 export default function bookmarks() {
-  const list = $('[data-list]'), total = $('[data-total]'), exported = $('[data-exported]'), code = $('[data-code]'), codeBox = $('[data-code-box]');
-  const asking = $('[data-asking]'), done = $('[data-done]'), said = $('[data-import-said]');
-  let fresh = [];
+  const list = $('[data-list]'), empty = $('[data-empty]'), exported = $('[data-exported]'), code = $('[data-code]'), codeBox = $('[data-code-box]');
+  const asking = $('[data-asking]'), done = $('[data-done]'), said = $('[data-import-said]'), bar = $('[data-undo-bar]'), gone = $('[data-undo-said]');
+  let fresh = [], back = null;
   const out = () => store.ids().map((id) => byId.get(id)).filter(Boolean);
+  const dropButton = (s) => `<button type="button" class="save" aria-pressed="true" data-drop="${s.id}" aria-label="移除書籤：${esc(s.name)}">${BOOKMARK}</button>`;
 
-  function row(s, i) {
-    const remove = h('button', { type: 'button', class: 'save', 'aria-pressed': 'true', 'aria-label': `移除書籤：${s.name}` });
-    remove.innerHTML = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22"><path d="M5 3H17V19L11 14.5L5 19Z"/></svg>';
-    remove.addEventListener('click', () => { store.toggle(s.id); const left = list.querySelectorAll('button'); (left[Math.min(i, left.length - 1)] || $('h1')).focus?.(); });
-    return h('li', {}, s.shot && !s.off ? h('img', { src: s.shot, alt: '', width: 84, height: 64, loading: 'lazy' }) : h('span', { class: 'gone' }),
-      h('div', {}, s.off ? h('b', {}, s.name) : h('a', { href: `/site/${s.id}/` }, s.name), h('small', {}, s.off ? '已下架' : s.tags.join('、') + (fresh.includes(s.id) ? '・剛加進來' : ''))), remove);
-  }
   function show() {
     const sites = store.ids().map((id) => all.get(id)), n = out().length;
-    list.replaceChildren(...sites.map(row));
-    total.replaceChildren(...(sites.length ? [`${sites.length} 個站，只存在這台裝置`] : ['還沒有書籤。在站的卡片上按書籤圖示，就會出現在這裡。 ', h('a', { href: '/' }, '去逛逛')]));
+    list.innerHTML = sites.map((s) => row(s, { level: 2, note: fresh.includes(s.id) ? '剛加進來' : '', more: dropButton(s) })).join('');
+    empty.hidden = sites.length > 0;
     exported.textContent = n ? `會匯出 ${n} 個站` : '還沒有書籤可以匯出';
     $('[data-file]').disabled = $('[data-copy]').disabled = !n;
     codeBox.hidden = true;
   }
+  const drops = () => $$('[data-drop]', list);
+  list.addEventListener('click', (e) => {
+    const id = e.target.closest('[data-drop]')?.dataset.drop;
+    if (!id) return;
+    const i = drops().findIndex((b) => b.dataset.drop === id), undo = store.drop(id), left = drops();
+    back = () => { undo(); drops().find((b) => b.dataset.drop === id)?.focus(); };
+    bar.hidden = false; gone.textContent = `已移除「${all.get(id).name}」`;
+    (left[Math.min(i, left.length - 1)] || $('[data-undo-drop]')).focus();
+  });
+  $('[data-undo-drop]').addEventListener('click', () => { bar.hidden = true; gone.textContent = ''; back(); });
+  // 匯出、匯入：按了才展開，一次只開一個
+  const doors = $$('[data-open]');
+  for (const door of doors) {
+    door.addEventListener('click', () => {
+      for (const d of doors) {
+        const open = d === door && d.getAttribute('aria-expanded') === 'false';
+        d.setAttribute('aria-expanded', String(open)); $('#' + d.dataset.open).hidden = !open;
+      }
+    });
+  }
   store.onChange(show); show();
-  if (inApp) { const hint = $('[data-inapp]'); hint.hidden = false; hint.textContent = `你正在 ${inApp} 裡面看。這裡的書籤不會出現在 Safari 或 Chrome，換過去之前先按「複製代碼」。`; }
+  if (inApp) { const hint = $('[data-inapp]'); hint.hidden = false; hint.textContent = `你正在 ${inApp} 裡面看。這裡的書籤不會出現在 Safari 或 Chrome，換過去之前，先按下面的「匯出」複製代碼。`; }
 
   $('[data-file]').addEventListener('click', () => {
     const url = URL.createObjectURL(new Blob([toFile(out())], { type: 'text/html;charset=utf-8' }));

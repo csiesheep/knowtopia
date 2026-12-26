@@ -1,43 +1,50 @@
-// 每一頁的內容。a 是建置時算好的檔名與插圖。
-import { ISLES, SUBS, TAGS, isleOf, live, withTag } from '../shared/data.js';
+// 每一頁的內容。a 是建置時算好的檔名與插圖；a.view(s) 是整理過、卡片用的站。
+import { ISLES, SUBS, TAGS, elsewhere, isleOf, live, nextSites, withTag } from '../shared/data.js';
+import { BOOKMARK, OUT, card, row } from '../shared/card.js';
 import { WHYS } from '../shared/words.js';
-import { card, tagLink } from './card.js';
 import { NAME, ORIGIN, esc, layout, searchForm } from './html.js';
 
 export const FOLD = 12; // 新上架先顯示幾個
 const FILTER_MIN = 4;   // 站少於這個數，標籤頁不顯示篩選
+const ONE_ROW = 5;      // 島超過這個數，手機改成左右滑
 
 const subsIn = (isle) => SUBS.filter((t) => live.some((s) => s.tags[0] === isle.name && s.tags.includes(t.name)));
-const isleNote = (isle) => { const subs = subsIn(isle).slice(0, 2); return `${withTag(isle.name).length} 個站${subs.length ? '，含' + subs.map((t) => t.name).join('、') : ''}`; };
 const isles = ISLES.filter((i) => withTag(i.name).length);
+const cards = (a, list, { level = 3, first = 0, attrs = '', cls = '' } = {}) => `<div class="cards${cls}"${attrs}>\n${list.map((s, i) => card(a.view(s), a.slugs, { level, eager: i < first })).join('\n')}\n</div>`;
+
+const ROUTE = '<svg class="route" aria-hidden="true" focusable="false" viewBox="0 0 1160 56" preserveAspectRatio="none"><path d="M0 30C90 0 130 6 190 14S330 52 390 40S520 4 580 14S720 52 780 40S900 6 970 14S1070 44 1112 34" fill="none" stroke="#8fdbe8" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 10"/></svg><svg class="boat" aria-hidden="true" focusable="false" width="44" height="44" viewBox="0 0 44 44"><path d="M20 0V28H2Z" fill="#fff"/><path d="M24 6V28H38Z" fill="#ffcf3f"/><path d="M0 32H44L36 44H9Z" fill="#c9312a"/></svg>';
+/** 首頁和島的頁面共用的上半部：標題、搜尋、一排島。lit：亮著的島；沒有就全部一樣亮。 */
+const shore = (a, slogan, lit = [], now = 'page') => `<div class="wrap hero">${slogan}${searchForm}</div>
+<nav class="wrap shore" aria-label="分類" data-browse>${ROUTE}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ' many' : ''}">
+${isles.map((i) => `<a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}"${lit.includes(i) ? ` aria-current="${now}"` : ''}><img src="${a.isles[i.slug]}" alt="" width="200" height="150"><span class="d">${i.name}</span></a>`).join('\n')}
+</div></nav>
+`;
+const SLOGAN = '大家做的知識網站，<wbr>都住在這片海上';
+/** 搜尋的結果，瀏覽器程式會填。平常的內容標 data-browse，搜尋的時候收起來。 */
+const FOUND = `<section data-found hidden>
+<div class="bar"><h2 data-found-title></h2><button type="button" class="plain" data-clear>清除搜尋</button></div>
+<div data-none hidden><p class="lead">你知道哪裡有嗎？貼上網址就好，不用註冊。</p><a class="big sunny" href="/recommend/">推薦一個站</a><h2 class="sub">先看看這些</h2></div>
+<div class="cards" data-found-cards></div>
+</section>
+<p class="vh" role="status" data-found-note></p>`;
 
 export function home(a) {
-  const title = `${NAME}｜大家做的知識網站`;
+  const more = live.length > FOLD;
   return layout(a, {
-    page: 'home', path: '/', title,
+    page: 'home', path: '/', title: `${NAME}｜大家做的知識網站`,
     desc: `收集網友和自己做的知識網站：${isles.map((i) => i.name).join('、')}。可以搜尋、加書籤，也歡迎推薦。免費，不用註冊。`,
     head: `\n<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: NAME, url: ORIGIN + '/', inLanguage: 'zh-TW' })}</script>`,
-    body: `<div class="sea"><div class="wrap hero">
-<div class="hero-text">
-<h1>大家做的<wbr>知識網站，<wbr>都住在<wbr>這片海上</h1>
-<p class="lead">一座島是一個分類。<wbr>點一座島，<wbr>看島上有哪些站。</p>
-${searchForm('<p class="find-note" role="status" data-find-note></p>')}
-</div>
-<nav class="isles" aria-label="分類">
-${isles.map((i) => `<a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}">${a.isles[i.slug]}<span class="d">${i.name}</span><small>${isleNote(i)}</small></a>`).join('\n')}
-<a class="isle" href="/recommend/">${a.isles.next}<span class="d">下一座島</span><small>等你推薦</small></a>
-</nav>
-</div></div>
-<main id="main" class="wrap new">
-<div class="bar" id="new"><h2 data-heading>新上架</h2><span class="dim" data-count>${live.length} 個站</span><button type="button" class="line" data-clear hidden>看全部</button></div>
-<div class="cards${live.length > FOLD ? ' fold' : ''}" data-cards>
-${live.map((s, i) => card(a, s, i)).join('\n')}
-</div>
-${live.length > FOLD ? `<button type="button" class="line unfold" data-unfold>看全部 ${live.length} 個</button>` : ''}
-<p class="empty" data-empty hidden>沒有符合的站。知道哪裡有？<a href="/recommend/">推薦給我們</a>。</p>
+    sea: shore(a, `<h1 class="slogan">${SLOGAN}</h1>`),
+    body: `<main id="main" class="wrap list">
+<section data-browse>
+<div class="bar"><h2>新上架</h2></div>
+${cards(a, live, { first: 4, cls: more ? ' fold' : '', attrs: ' data-cards' })}
+${more ? `<button type="button" class="line unfold" data-unfold>看全部 ${live.length} 個</button>` : ''}
+</section>
+${FOUND}
 </main>
 <div class="sun"><div class="wrap ask">
-<div><h2>你也做了一個，<wbr>或看過一個好的？</h2><p>貼上網址就好，不用註冊。上架或沒上，都會告訴你原因。</p></div>
+<div><h2>你也做了一個，<wbr>或看過一個好的？</h2><p>貼上網址就好，不用註冊。</p></div>
 <a class="big ink" href="/recommend/">推薦一個站</a>
 </div></div>`,
   });
@@ -46,52 +53,54 @@ ${live.length > FOLD ? `<button type="button" class="line unfold" data-unfold>�
 const boxes = (key, name, opts) => `<fieldset><legend>${name}</legend><div>${opts.map((o) => `<label><input type="checkbox" data-filter="${key}" value="${o}">${o === 'yes' ? '手機可以看' : o}</label>`).join('')}</div></fieldset>`;
 
 export function tag(a, t) {
-  const isle = ISLES.includes(t), list = withTag(t.name), subs = isle ? subsIn(t) : [];
-  const others = isles.filter((i) => i !== t);
-  const chip = (href, sub, name, n, on) => `<a class="chip" href="${href}" data-sub="${sub}"${on ? ' aria-current="true"' : ''}>${name} ${n}</a>`;
-  const about = isle ? t.about : `跟${t.name}有關的站`;
+  const isle = ISLES.includes(t), list = withTag(t.name);
+  const homes = isle ? [t] : isles.filter((i) => subsIn(i).includes(t)); // 細分標籤可能出現在不只一座島
+  const subs = homes.length === 1 ? subsIn(homes[0]) : [], filter = list.length >= FILTER_MIN;
+  // 在島的頁面，細分標籤直接切換；在細分標籤自己的頁面，就是一般的連結
+  const chip = (href, sub, name, on) => `<a class="chip" href="${href}"${isle ? ` data-sub="${sub}"` : ''}${on ? ` aria-current="${isle ? 'true' : 'page'}"` : ''}>${name}</a>`;
+  const others = homes.length ? elsewhere(homes[0].name, 3, live, list) : [];
   return layout(a, {
     page: 'tag', path: `/tag/${t.slug}/`, title: `${t.name}｜${NAME}`,
-    desc: `${about}，${list.length} 個：${list.slice(0, 6).map((s) => s.name).join('、')}。`,
-    body: `<div class="sea"><div class="wrap tag-head">${isle ? a.isles[t.slug] : ''}<div><h1>${t.name}</h1><p>${about}，${list.length} 個</p></div></div></div>
-<main id="main" class="wrap inner">
-${subs.length || list.length >= FILTER_MIN ? `<div class="chips">${subs.length ? `<h2 class="small">再細分</h2>${chip(`/tag/${t.slug}/`, '', '全部', list.length, true)}${subs.map((x) => chip(`/tag/${x.slug}/`, x.name, x.name, list.filter((s) => s.tags.includes(x.name)).length)).join('')}` : ''}
-${list.length >= FILTER_MIN ? '<button type="button" class="text" data-open-filter aria-expanded="false" aria-controls="filter">篩選</button>' : ''}</div>` : ''}
-${list.length >= FILTER_MIN ? `<div class="filter" id="filter" hidden>${boxes('forms', '形式', ['互動', '圖解', '文章', '工具'])}${boxes('langs', '介面語言', [...new Set(list.flatMap((s) => s.langs))])}${boxes('mobile', '裝置', ['yes'])}</div>` : ''}
-<div class="cards" data-cards>
-${list.map((s, i) => card(a, s, i, 2)).join('\n')}
-</div>
+    desc: `${isle ? t.about : `跟${t.name}有關的站`}，${list.length} 個：${list.slice(0, 6).map((s) => s.name).join('、')}。`,
+    sea: shore(a, `<p class="slogan d">${SLOGAN}</p>`, homes, isle ? 'page' : 'true'),
+    body: `<main id="main" class="wrap list">
+<div data-browse>
+<div class="bar"><h1>${t.name}${isle ? '島' : ''}</h1><a class="plain" href="/">看全部</a></div>
+${subs.length || filter ? `<div class="chips">${subs.length ? chip(`/tag/${homes[0].slug}/`, '', '全部', isle) + subs.map((x) => chip(`/tag/${x.slug}/`, x.name, x.name, x === t)).join('') : ''}${filter ? '<button type="button" class="text" data-open-filter aria-expanded="false" aria-controls="filter">篩選</button>' : ''}</div>` : ''}
+${filter ? `<div class="filter" id="filter" hidden>${boxes('forms', '形式', ['互動', '圖解', '文章', '工具'])}${boxes('langs', '介面語言', [...new Set(list.flatMap((s) => s.langs))])}${boxes('mobile', '裝置', ['yes'])}</div>` : ''}
+${cards(a, list, { level: 2, first: 4, attrs: ' data-cards' })}
 <p class="empty" data-empty hidden>沒有符合的站。</p>
-<h2>${isle ? '其他島' : '所有的島'}</h2>
-<div class="mini-isles">${others.map((i) => `<a href="/tag/${i.slug}/" data-isle="${i.slug}">${a.isles[i.slug]}<span>${i.name} ${withTag(i.name).length}</span></a>`).join('')}</div>
+${others.length ? `<h2 class="sub">別座島上的</h2>\n${cards(a, others)}` : ''}
+</div>
+${FOUND}
 </main>`,
   });
 }
 
+const langs = (list) => (list.length > 1 ? `有${list.slice(0, -1).join('、')}和${list.at(-1)}` : `${list[0]}介面`);
+/** 介紹頁的兩行字。 */
+export const facts = (s) => [`${s.cost}。${s.mobile ? '手機可以用' : '用電腦看比較好'}。`, `${s.author ? `${s.author}做的，` : ''}${langs(s.langs)}。`];
+
 export function site(a, s) {
-  const isle = isleOf(s), others = live.filter((x) => x !== s && x.tags[0] === isle.name).slice(0, 4);
-  const rows = [
-    s.author && ['作者', s.mine ? `${s.author}（自己做的站）` : s.author],
-    ['形式', s.forms.join('、')], ['介面語言', s.langs.join('、')],
-    ['裝置', s.mobile ? '手機、電腦都可以看' : '用電腦看比較好'], ['費用', s.cost], s.note && ['先知道', s.note],
-  ].filter(Boolean);
+  const isle = isleOf(s), v = a.view(s), next = nextSites(s);
   return layout(a, {
-    page: 'site', path: `/site/${s.id}/`, title: `${s.name}｜${NAME}`, desc: s.line + (s.can ? s.can.join('；') + '。' : ''), image: a.shots[s.id].jpg,
-    body: `<main id="main" class="narrow" data-id="${s.id}" data-name="${esc(s.name)}">
-<img class="cover" src="${a.shots[s.id].jpg}" alt="「${esc(s.name)}」打開的第一個畫面" width="1280" height="720">
-<div class="inner">
-<div class="tags">${s.tags.map((t) => tagLink(t, s)).join('')}</div>
+    page: 'site', path: `/site/${s.id}/`, title: `${s.name}｜${NAME}`, desc: s.line + (s.can ? s.can.join('；') + '。' : ''), image: a.share[s.id],
+    body: `<main id="main" class="wrap list" data-id="${s.id}" data-name="${esc(s.name)}">
+<a class="back" href="/tag/${isle.slug}/"><svg aria-hidden="true" focusable="false" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2L3 8L9 14"/></svg>回${isle.name}島</a>
+<div class="intro">
+<img class="cover" src="${v.wide}" alt="「${esc(s.name)}」的畫面" width="960" height="600">
+<div>
 <h1>${esc(s.name)}</h1>
 <p class="lead">${esc(s.line)}</p>
-<a class="big sunny" href="${esc(s.url)}" target="_blank" rel="noopener" data-out="${s.id}">打開這個站</a>
-<div class="three needs-js"><button type="button" class="line" data-save="${s.id}" data-words aria-pressed="false">加書籤</button><button type="button" class="line" data-share>分享</button><button type="button" class="line" data-report>回報</button></div>
+<div class="go"><a class="big sunny" href="${esc(s.url)}" target="_blank" rel="noopener" data-out="${s.id}">打開網站${OUT}</a><button type="button" class="big keep needs-js" data-save="${s.id}" data-words aria-pressed="false">${BOOKMARK}<span>書籤</span></button></div>
+<p class="facts">${facts(s).map(esc).join('<br>')}</p>
+${s.note ? `<p class="facts"><b>先知道：</b>${esc(s.note)}</p>` : ''}
+${s.can?.length ? `<h2 class="sub">在這裡可以</h2>\n<ul class="can">${s.can.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+<div class="links needs-js"><button type="button" class="plain" data-share>分享</button><button type="button" class="plain" data-report>打不開或內容有問題</button></div>
 <p class="said" role="status" data-said></p>
-${s.can?.length ? `<h2>在這裡可以</h2>\n<ul class="can">${s.can.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-<dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-<h2>${isle.name}島上的其他站</h2>
-${others.length ? `<div class="cards one">${others.map((x) => card(a, x)).join('\n')}</div>`
-    : `<div class="alone">${a.isles[isle.slug]}<p>目前只有這一個。<br><a href="/recommend/">推薦第二個</a></p></div>`}
 </div>
+</div>
+${next.length ? `<h2 class="sub">下一站</h2>\n<ul class="next">${next.map((x) => row(a.view(x))).join('\n')}</ul>` : ''}
 </main>
 <dialog class="sheet" data-sheet aria-labelledby="rh"><form method="dialog" data-report-form>
 <h2 id="rh">回報這個站</h2>
@@ -108,28 +117,34 @@ export function bookmarks(a) {
   return layout(a, {
     page: 'bookmarks', path: '/bookmarks/', title: `書籤｜${NAME}`, desc: '你存下來的知識網站。可以匯出成檔案或代碼，換手機、換電腦再匯入。', noindex: true,
     body: `<main id="main" class="narrow inner">
-<h1>書籤</h1>
+<h1 tabindex="-1">書籤</h1>
 <noscript><p>書籤需要打開瀏覽器的 JavaScript 才能用。</p></noscript>
 <div class="needs-js">
-<p class="dim" data-total></p>
 <p class="hint" data-inapp hidden></p>
+<div class="kept">
 <ul class="saved" data-list></ul>
-<section class="box sunny">
-<h2>匯出</h2>
-<p>換手機、換電腦前先匯出。檔案也能直接匯入瀏覽器的書籤。</p>
-<div class="two"><button type="button" class="big ink" data-file>存成檔案</button><button type="button" class="big hollow" data-copy>複製代碼</button></div>
+<div data-empty hidden><p class="lead">還沒有書籤。看到喜歡的站，按一下書籤圖示就會收在這裡。</p><a class="big sunny" href="/">去逛逛</a></div>
+<div class="undo" data-undo-bar hidden><span role="status" data-undo-said></span><button type="button" data-undo-drop>復原</button></div>
+</div>
+<section class="box">
+<h2>換手機或換瀏覽器</h2>
+<p>書籤只存在這台裝置。先在這裡匯出，再到新的那台匯入。</p>
+<div class="two"><button type="button" class="big hollow" data-open="out" aria-expanded="false" aria-controls="out">匯出</button><button type="button" class="big hollow" data-open="in" aria-expanded="false" aria-controls="in">匯入</button></div>
+<div id="out" class="panel" hidden>
+<div class="two"><button type="button" class="big white" data-file>存成檔案</button><button type="button" class="big white" data-copy>複製代碼</button></div>
 <div data-code-box hidden><label for="mycode" class="b">你的代碼</label><input id="mycode" type="text" readonly data-code></div>
 <p class="said" role="status" data-exported></p>
-</section>
-<section class="box">
-<h2>匯入</h2>
-<p>會加進現在的書籤，不會蓋掉原本的。</p>
+<p>檔案也能直接匯入瀏覽器的書籤。</p>
+</div>
+<div id="in" class="panel" hidden>
 <div data-asking>
-<label class="big blue filepick"><input type="file" accept=".html,.htm,.txt,text/html,text/plain" data-pick><span>選檔案</span></label>
+<label class="big white filepick"><input type="file" accept=".html,.htm,.txt,text/html,text/plain" data-pick><span>選檔案</span></label>
 <form data-paste><label for="code" class="b">或貼上代碼</label><div class="row"><input id="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="KT1:…"><button type="submit" class="line">匯入</button></div></form>
 <p class="said" role="status" data-import-said></p>
+<p>現有的書籤都會留著。</p>
 </div>
 <div data-done hidden><p class="d done" tabindex="-1" data-added></p><ul class="can" data-detail></ul><div class="two"><button type="button" class="big ink" data-ok>好</button><button type="button" class="big hollow" data-undo>復原這次匯入</button></div></div>
+</div>
 </section>
 </div>
 </main>`,
@@ -160,5 +175,5 @@ export function recommend(a) {
 
 export const notFound = (a) => layout(a, {
   page: 'lost', path: '/404', title: `找不到這一頁｜${NAME}`, desc: '這個網址沒有東西。', noindex: true,
-  body: `<main id="main" class="narrow inner lost">${a.isles.next}<h1>這裡沒有島</h1><p>網址可能打錯了，或這個站已經下架。</p><a class="big ink" href="/">回首頁</a></main>`,
+  body: `<main id="main" class="narrow inner lost">${a.next}<h1>這裡沒有島</h1><p>網址可能打錯了，或這個站已經下架。</p><a class="big ink" href="/">回首頁</a></main>`,
 });

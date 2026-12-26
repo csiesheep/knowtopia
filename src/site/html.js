@@ -1,23 +1,18 @@
 // 頁面共用的骨架。所有文字都經過 esc()；樣式只用 class（網頁的安全規則不准行內樣式）。
+import { BOOKMARK, esc } from '../shared/card.js';
+
+export { esc };
 export const ORIGIN = 'https://knowtopia.csiesheep.com';
 export const NAME = '知識烏托邦';
-export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export const BOOKMARK = '<svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 22 22"><path d="M5 3H17V19L11 14.5L5 19Z"/></svg>';
 const LENS = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l5 5"/></svg>';
+const WAVE = '<svg class="wave" aria-hidden="true" focusable="false" viewBox="0 0 1200 20" preserveAspectRatio="none"><path d="M0 12C100 0 200 0 300 10S500 20 600 10S800 0 900 10S1100 20 1200 8V20H0Z" fill="#fff"/></svg>';
 
-export const searchForm = (hint = '') => `<form class="find" action="/" role="search">
-<label for="q">找一個站</label>
-<div class="find-box"><input id="q" name="q" type="search" placeholder="名稱、標籤、作者" autocomplete="off" enterkeyhint="search"><button type="submit" aria-label="搜尋">${LENS}</button></div>${hint}
-</form>`;
+export const searchForm = `<form class="find" action="/" role="search"><label for="q" class="vh">找一個站</label>${LENS}<input id="q" name="q" type="search" placeholder="找站名、分類、作者" autocomplete="off" enterkeyhint="search" maxlength="60"></form>`;
 
-/** a：建置時算好的檔名 { css, js, font, icon, touch, og }。 */
-export function layout(a, { page, title, desc, path, image, body, noindex, head = '', bare = false }) {
-  const url = ORIGIN + path;
-  const link = (href, text) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${text}</a>`;
-  const nav = page === 'home'
-    ? `<a href="#new">新上架</a><a href="/bookmarks/">書籤 <span data-saved-count></span></a><a class="pill" href="/recommend/">推薦一個站</a>`
-    : link('/bookmarks/', '書籤') + link('/recommend/', '推薦');
+/** a：建置時算好的檔名 { css, js, font, icon, touch, og … }。sea：藍色海面上、選單下面的內容。 */
+export function layout(a, { page, title, desc, path, image, sea = '', body, noindex, head = '' }) {
+  const url = ORIGIN + path, here = (p) => (p === path ? ' aria-current="page"' : '');
   return `<!doctype html>
 <html lang="zh-Hant-TW">
 <head>
@@ -44,12 +39,12 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 </head>
 <body data-page="${page}">
 <a class="skip" href="#main">跳到內容</a>
-<header class="sea top${page === 'home' ? ' top-home' : ''}"><div class="wrap">
-<a class="brand d" href="/">${NAME}</a>
-<nav aria-label="主選單">${nav}</nav>
-</div></header>
+<div class="sea">
+<header class="wrap top"><a class="brand d" href="/">${NAME}</a><nav aria-label="主選單"><a class="marks" href="/bookmarks/"${here('/bookmarks/')}>${BOOKMARK}<span class="long">書籤</span><span data-saved-count></span></a><a class="pill" href="/recommend/"${here('/recommend/')}>推薦<span class="more">一個站</span></a></nav></header>
+${sea}${WAVE}
+</div>
 ${body}
-${bare ? '' : `<footer class="foot"><div class="wrap"><span>${NAME}</span><span>連結都直接到作者的網站</span><span class="end">書籤只存在你的裝置</span></div></footer>`}
+<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤只存在你的裝置。</div></footer>
 </body>
 </html>
 `;

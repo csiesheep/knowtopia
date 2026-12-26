@@ -7,12 +7,31 @@ export { ISLES, SUBS, SITES };
 export const TAGS = [...ISLES, ...SUBS];
 export const tagOf = (name) => TAGS.find((t) => t.name === name);
 export const isleOf = (site) => ISLES.find((i) => i.name === site.tags[0]);
-/** 上架中的，新到舊；同一天照檔案裡的順序。 */
-export const live = SITES.filter((s) => !s.off).sort((a, b) => (a.added < b.added ? 1 : a.added > b.added ? -1 : 0));
+const isleAt = (s) => ISLES.findIndex((i) => i.name === s.tags[0]);
+/** 上架中的，新到舊；同一天照島的順序，同一座島照檔案裡的順序。 */
+export const inOrder = (sites) => sites.filter((s) => !s.off).sort((a, b) => (a.added < b.added ? 1 : a.added > b.added ? -1 : isleAt(a) - isleAt(b)));
+export const live = inOrder(SITES);
 export const withTag = (name) => live.filter((s) => s.tags.includes(name));
+/** 別座島的站：從這座島的下一座開始，一座輪流拿一個。 */
+export function elsewhere(isle, n, sites = live, skip = []) {
+  const at = ISLES.findIndex((i) => i.name === isle), out = [];
+  const piles = [...ISLES.slice(at + 1), ...ISLES.slice(0, at)].map((i) => sites.filter((s) => s.tags[0] === i.name && !skip.includes(s)));
+  for (let k = 0; piles.some((p) => p[k]); k++) for (const p of piles) if (p[k]) out.push(p[k]);
+  return out.slice(0, n);
+}
+/** 介紹頁的「下一站」：同一座島排在它後面的先，不夠再到別座島。 */
+export function nextSites(site, n = 3, sites = live) {
+  const same = sites.filter((s) => s.tags[0] === site.tags[0]), at = same.indexOf(site);
+  const near = [...same.slice(at + 1), ...same.slice(0, at)].slice(0, n);
+  return [...near, ...elsewhere(site.tags[0], n - near.length, sites)];
+}
 export const byId = new Map(SITES.map((s) => [s.id, s]));
 export const urlMap = (sites) => new Map(sites.flatMap((s) => [s.url, ...(s.oldUrls || [])].map((u) => [normUrl(u), s])));
 export const byUrl = urlMap(SITES);
+
+/** 封面切在 1280×720 畫面的哪一塊。高由比例算：電腦 16:10，手機 4:5。 */
+export const COVERS = { wide: { w: 960, h: 600 }, tall: { w: 432, h: 540 } };
+export const cropBox = ([left, top, width], { w, h }) => ({ left, top, width, height: Math.floor((width * h) / w) });
 
 const FORMS = ['互動', '圖解', '文章', '工具'];
 const len = (s) => [...s].length;
@@ -48,7 +67,12 @@ export function checkData({ isles = ISLES, subs = SUBS, sites = SITES, has = () 
     if (!s.forms?.length || s.forms.some((f) => !FORMS.includes(f))) say('形式不對');
     if (!s.langs?.length || typeof s.mobile !== 'boolean' || !s.cost) say('缺介面語言、裝置或費用');
     if (!/^\d{4}-\d\d-\d\d$/.test(s.added)) say('上架日期格式不對');
-    if (!s.off) for (const x of ['jpg', 'webp']) if (!has(`shots/${s.id}.${x}`)) say(`缺截圖 ${x}`);
+    if (s.off) continue;
+    for (const x of ['.jpg', '-wide.webp', '-tall.webp']) if (!has(`shots/${s.id}${x}`)) say(`缺截圖 ${s.id}${x}`);
+    for (const [k, size] of Object.entries(COVERS)) {
+      const box = s.crop?.[k]?.length === 3 && s.crop[k].every((n) => Number.isInteger(n) && n >= 0) && cropBox(s.crop[k], size);
+      if (!box || !box.width || box.left + box.width > 1280 || box.top + box.height > 720) say(`封面的取景 ${k} 沒寫或超出畫面`);
+    }
   }
   return bad;
 }

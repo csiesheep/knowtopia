@@ -1,8 +1,15 @@
 // 全部頁面 → Map(檔案路徑, HTML)。建置和字型工具共用。
-import { ISLES, TAGS, live, withTag } from '../shared/data.js';
+import { ISLES, SITES, TAGS, isleOf, live, withTag } from '../shared/data.js';
 import { SPOKEN } from '../shared/words.js';
 import { ORIGIN } from './html.js';
 import * as pages from './pages.js';
+
+/** 整理過的站：卡片、搜尋、書籤用得到的欄位。shots：{ [id]: { wide, tall } }。 */
+export const viewer = (shots) => (s) => {
+  const { id, name, url, oldUrls, line, tags, aliases, author, can, forms, langs, mobile, off } = s;
+  return { id, name, url, oldUrls, line, tags, aliases, author, can, forms, langs, mobile, off, isle: isleOf(s).slug, ...shots[id] };
+};
+export const slugs = Object.fromEntries(TAGS.map((t) => [t.name, t.slug]));
 
 export function render(a) {
   const out = new Map([['index.html', pages.home(a)]]);
@@ -21,13 +28,12 @@ export const sitemap = () => {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.map(([p, d]) => `<url><loc>${ORIGIN}${p}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
 };
 
-/** 用標題字型的字：h1、h2、class 有 d 的、島上的字，加上瀏覽器程式會寫的。 */
+/** 用標題字型的字：站名、h1 到 h3、class 有 d 的，加上瀏覽器程式會寫的。 */
 export function displayChars(htmls) {
-  const text = [...SPOKEN, ...ISLES.map((i) => i.name)];
+  const text = [...SPOKEN, ...ISLES.map((i) => i.name), ...SITES.map((s) => s.name)];
   for (const h of htmls) {
-    for (const m of h.matchAll(/<(h1|h2)\b[^>]*>(.*?)<\/\1>/gs)) text.push(m[2]);
+    for (const m of h.matchAll(/<(h1|h2|h3)\b[^>]*>(.*?)<\/\1>/gs)) text.push(m[2]);
     for (const m of h.matchAll(/<(\w+) [^>]*class="(?:[^"]* )?d(?: [^"]*)?"[^>]*>(.*?)<\/\1>/gs)) text.push(m[2]);
-    for (const m of h.matchAll(/<text\b[^>]*>(.*?)<\/text>/gs)) text.push(m[1]);
   }
   const plain = text.join('').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s/g, '');
   return [...new Set(plain)].sort().join('');

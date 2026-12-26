@@ -5,9 +5,6 @@ const SAID = { daily_limit: '今天回報得夠多了，明天再來。', slow_d
 export default function site() {
   const { id, name } = $('main').dataset, said = $('[data-said]');
   track('view', id);
-  let went = false;
-  const out = $('[data-out]');
-  for (const t of ['click', 'auxclick']) out.addEventListener(t, () => { if (!went) { went = true; track('out', id); } });
 
   $('[data-share]').addEventListener('click', async () => {
     const url = location.origin + location.pathname;

@@ -1,26 +1,44 @@
-// 幫一個站截圖，產生 data/shots/<id>.jpg（1280×720）和 .webp（640×360）。用法：
-//   node tools/shot.mjs <id> <網址>          用 Cloudflare 的遠端瀏覽器（免費方案每天 10 分鐘、10 秒一次）
-//   node tools/shot.mjs <id> --file 圖.png   用已經有的圖
-// 需要 CLOUDFLARE_API_TOKEN（Browser Rendering 的權限）和 CLOUDFLARE_ACCOUNT_ID。截完要打開看：不要收登入畫面、cookie 視窗、空白頁。
-// 在有代理的環境前面加 NODE_USE_ENV_PROXY=1。
-import { readFileSync } from 'node:fs';
+// 幫一個站準備圖：data/shots/<id>.jpg（1280×720，分享連結用）、<id>-wide.webp、<id>-tall.webp（卡片的封面）。用法：
+//   node tools/shot.mjs <id> <網址>          截圖。用 Cloudflare 的遠端瀏覽器（免費方案每天 10 分鐘、10 秒一次）
+//   node tools/shot.mjs <id> --file 圖.png   用已經有的圖，要是 16:9
+//   node tools/shot.mjs <id> --cover 圖.png  只拿這張圖當封面，不動分享用的 .jpg。crop 就要照這張圖來量
+//   node tools/shot.mjs <id>                 不重新截圖，照 data/sites.js 的 crop 再切一次封面
+// 截圖需要 CLOUDFLARE_API_TOKEN（Browser Rendering 的權限）和 CLOUDFLARE_ACCOUNT_ID。截完要打開看：不要收登入畫面、cookie 視窗、空白頁。
+// 清楚的原圖（3840×2160）留在 .shots/，不進 git。在有代理的環境前面加 NODE_USE_ENV_PROXY=1。
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { COVERS, byId, cropBox } from '../src/shared/data.js';
 
-const [id, url, given] = process.argv.slice(2);
-if (!/^[a-z0-9][a-z0-9-]{1,30}$/.test(id || '') || !url) throw new Error('用法：node tools/shot.mjs <id> <網址>');
-let image;
-if (url === '--file') image = readFileSync(given);
-else {
+/** 從整個畫面切出封面。crop 用 1280×720 的座標，圖可以更大。 */
+export async function cover(image, crop, size) {
+  const k = (await sharp(image).metadata()).width / 1280, box = cropBox(crop, size);
+  const area = Object.fromEntries(Object.entries(box).map(([n, v]) => [n, Math.round(v * k)]));
+  return sharp(image).extract(area).resize(size.w, size.h).webp({ quality: 80 }).toBuffer();
+}
+
+async function shoot(url) {
   const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account } = process.env;
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/browser-rendering/screenshot`, {
     method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ url, viewport: { width: 1280, height: 720 }, gotoOptions: { waitUntil: 'networkidle2', timeout: 45000 }, waitForTimeout: 2000 }),
+    body: JSON.stringify({ url, viewport: { width: 1280, height: 720, deviceScaleFactor: 3 }, gotoOptions: { waitUntil: 'networkidle2', timeout: 45000 }, waitForTimeout: 2000 }),
   });
   if (!r.ok) throw new Error(`截圖失敗 ${r.status} ${(await r.text()).slice(0, 300)}`);
-  image = Buffer.from(await r.arrayBuffer());
+  return Buffer.from(await r.arrayBuffer());
 }
-const out = path.join(import.meta.dirname, '../data/shots', id), fit = { fit: 'cover', position: 'top' };
-await sharp(image).resize(1280, 720, fit).jpeg({ quality: 80, mozjpeg: true }).toFile(out + '.jpg');
-await sharp(image).resize(640, 360, fit).webp({ quality: 78 }).toFile(out + '.webp');
-console.log(`data/shots/${id}.jpg、.webp`);
+
+if (import.meta.filename === process.argv[1]) {
+  const [id, url, given] = process.argv.slice(2);
+  if (!/^[a-z0-9][a-z0-9-]{1,30}$/.test(id || '')) throw new Error('用法：node tools/shot.mjs <id> [網址]');
+  const at = (p) => path.join(import.meta.dirname, '..', p), kept = at(`.shots/${id}.png`), out = at(`data/shots/${id}`);
+  if (url) {
+    mkdirSync(at('.shots'), { recursive: true });
+    const full = sharp(url.startsWith('--') ? readFileSync(given) : await shoot(url)).resize({ width: 3840, height: 2160, fit: 'cover', position: 'top' });
+    await full.png().toFile(kept);
+    if (url !== '--cover') { await sharp(kept).resize(1280, 720).jpeg({ quality: 80, mozjpeg: true }).toFile(out + '.jpg'); console.log(`data/shots/${id}.jpg`); }
+  }
+  const crop = byId.get(id)?.crop;
+  if (!crop) console.log(`data/sites.js 還沒有 ${id} 的 crop。看過圖、寫好之後再執行 node tools/shot.mjs ${id}`);
+  else if (!existsSync(kept)) throw new Error('沒有原圖，請加上網址重新截圖');
+  else for (const [k, size] of Object.entries(COVERS)) { await sharp(await cover(kept, crop[k], size)).toFile(`${out}-${k}.webp`); console.log(`data/shots/${id}-${k}.webp`); }
+}

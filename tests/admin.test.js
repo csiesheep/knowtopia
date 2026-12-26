@@ -133,7 +133,8 @@ test('統計的每個數字，跟手算的一樣', async () => {
   // 甲：今天從 Threads 來，看兩個站、點出去一個、加書籤；五天前也來過（從 LINE）
   e('a', 5, 'visit', null, 'mobile', 'line'); e('a', 0, 'visit', null, 'mobile', 'threads'); e('a', 0, 'view', 'usanp'); e('a', 0, 'out', 'usanp'); e('a', 0, 'view', 'fortune'); e('a', 0, 'save', 'usanp'); e('a', 0, 'isle', 'travel');
   // 乙：昨天，電腦直接來，搜了沒有
-  e('b', 1, 'visit', null, 'desktop'); e('b', 1, 'miss', '量子', 'desktop'); e('b', 1, 'miss', '量子', 'desktop');
+  // 也從卡片直接打開兩個站，沒看介紹
+  e('b', 1, 'visit', null, 'desktop'); e('b', 1, 'out', 'usanp', 'desktop'); e('b', 1, 'out', '3dwiki', 'desktop'); e('b', 1, 'miss', '量子', 'desktop'); e('b', 1, 'miss', '量子', 'desktop');
   // 丙：十天前來過，今天沒有
   e('c', 10, 'visit', null, 'mobile', 'google'); e('c', 10, 'out', 'usanp');
   // 丁、戊：疑似機器人（電腦、直接、什麼都沒做；只看一頁介紹）
@@ -141,16 +142,16 @@ test('統計的每個數字，跟手算的一樣', async () => {
   // 己：電腦直接來，看了兩頁介紹，是人
   e('f', 0, 'visit', null, 'desktop'); e('f', 0, 'view', 'usanp', 'desktop'); e('f', 0, 'view', '3dwiki', 'desktop');
   const w = await stats(db, { range: '7d', now: T });
-  assert.deepEqual([w.people, w.bots, w.outPeople, w.outs, w.saves], [3, 2, 1, 1, 1]);
+  assert.deepEqual([w.people, w.bots, w.outPeople, w.outs, w.saves], [3, 2, 2, 3, 1]);
   assert.deepEqual(w.refs, { line: 1, direct: 2 }, '一個人只算第一次的來源');
-  assert.deepEqual(w.sites, { usanp: { view: 2, out: 1, save: 1 }, fortune: { view: 1, out: 0, save: 0 }, '3dwiki': { view: 1, out: 0, save: 0 } });
+  assert.deepEqual(w.sites, { usanp: { view: 2, out: 2, save: 1, seen: 2, went: 1 }, fortune: { view: 1, out: 0, save: 0, seen: 1, went: 0 }, '3dwiki': { view: 1, out: 1, save: 0, seen: 1, went: 0 } }, '沒看介紹就點出去的，算進點出去，不算進比例');
   assert.deepEqual([w.isles, w.misses], [[{ k: 'travel', n: 1 }], [{ k: '量子', n: 1 }]]);
   assert.deepEqual(w.daily.map((d) => d.n), [0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 2]);
   assert.deepEqual([w.daily[0].day, w.daily[13].day], ['2026-12-13', '2026-12-26']);
   const today = await stats(db, { range: 'today', now: T });
   assert.deepEqual([today.people, today.bots, today.refs], [2, 1, { threads: 1, direct: 1 }]);
   const month = await go('GET', 'stats?range=30d');
-  assert.deepEqual([month.people, month.outs, Object.values(month.refs).reduce((x, y) => x + y)], [4, 2, 4]);
+  assert.deepEqual([month.people, month.outs, Object.values(month.refs).reduce((x, y) => x + y)], [4, 4, 4]);
   assert.equal((await go('GET', 'stats?range=toString')).status, 400);
 });
 test('還沒有任何資料時，統計是零', async () => {

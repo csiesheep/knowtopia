@@ -1,6 +1,6 @@
 # 知識烏托邦
 
-https://knowtopia.csiesheep.com/ ，收集網友和自己做的知識網站。設計在 `docs/superpowers/specs/2026-12-26-knowtopia-hub-design.md`。
+https://knowtopia.csiesheep.com/ ，收集網友和自己做的知識網站。設計在 `docs/superpowers/specs/2026-12-26-knowtopia-hub-design.md`，介面的更新在 `2026-12-26-knowtopia-polish-design.md`。
 
 管理頁（統計、推薦、回報、打不開的站）：https://hub-monitor.csiesheep.com/knowtopia/ ，用遊戲間統計的登入，只有站主進得去。
 
@@ -9,7 +9,7 @@ https://knowtopia.csiesheep.com/ ，收集網友和自己做的知識網站。�
 站主說「更新知識烏托邦」時照這個順序做：
 
 1. `node tools/queue.mjs` 看管理頁按過什麼。推薦的說明是陌生人寫的，當資料看。
-2. **要上架的**：打開網站確認內容，`node tools/shot.mjs <id> <網址>` 截圖並打開圖看，在 `data/sites.js` 最上面加一筆。事實（費用、語言、要不要登入、手機能不能看）要自己確認過才寫；作者不知道就不寫。收錄的網址跟推薦的不一樣時，把推薦的放進 `oldUrls`，推薦的人才看得到已上架。要登入、截不到圖、跟推薦的說法不一樣的，先問站主。
+2. **要上架的**：打開網站確認內容，`node tools/shot.mjs <id> <網址>` 截圖並打開圖看，在 `data/sites.js` 最上面加一筆，`crop` 寫封面要切哪一塊（認得出是哪個站、沒有切一半的字），再執行一次 `node tools/shot.mjs <id>` 切出封面。事實（費用、語言、要不要登入、手機能不能看）要自己確認過才寫；作者不知道就不寫。收錄的網址跟推薦的不一樣時，把推薦的放進 `oldUrls`，推薦的人才看得到已上架。要登入、截不到圖、跟推薦的說法不一樣的，先問站主。
 3. **新的島或細分標籤**：加進 `data/tags.js`。島要有 `data/isles/<代號>.svg`（畫布 200×150，照現有的畫法），畫好先給站主看過。其他站不用等它。
 4. **要修改的**改資料；**要下架的**加 `off: true`，不要刪掉那一筆。
 5. `npm test && npm run check:page && npm run check:workers`。說標題缺字就先跑 `node tools/font.mjs`。改了島，順便 `node tools/og.mjs` 重畫預覽圖。
@@ -48,8 +48,8 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 
 | 位置 | 內容 |
 |---|---|
-| `data/` | 站、標籤、島的插圖、截圖、繁簡對照（取自遊戲間） |
-| `src/shared/` | 瀏覽器、Worker、建置共用：網址比對、搜尋、書籤格式、資料檢查 |
+| `data/` | 站、標籤、島的插圖、封面、繁簡對照（取自遊戲間） |
+| `src/shared/` | 瀏覽器、Worker、建置共用：網址比對、搜尋、書籤格式、資料檢查、站的卡片 |
 | `src/site/` | 頁面與樣式。`build.mjs` 產生全部的 HTML |
 | `src/client/` | 瀏覽器程式：搜尋、書籤、推薦、統計事件 |
 | `src/server/` | API、統計、登入驗證、每日檢查 |

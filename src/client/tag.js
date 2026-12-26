@@ -1,7 +1,9 @@
 import { SITES } from 'virtual:data';
 import { $, $$ } from './dom.js';
+import find from './find.js';
 
 export default function tag() {
+  find();
   const site = new Map(SITES.map((s) => [s.id, s])), cards = $$('[data-cards] .card'), chips = $$('[data-sub]'), empty = $('[data-empty]');
   let sub = '';
   function show() {
