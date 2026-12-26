@@ -13,6 +13,20 @@ const NAMES = Object.fromEntries([...rules.STICKERS, ...ISLES.map(rules.isleStic
 const json = (key) => { try { return JSON.parse(disk.get(key)); } catch { return null; } };
 export const today = () => dayOf(Date.now());
 export const art = (name) => `${PLAY}/${name}.svg`;
+const svgs = new Map(); // 名字 → 讀好的圖，或正在讀
+const load = (name) => {
+  if (!svgs.has(name)) svgs.set(name, fetch(art(name)).then((r) => (r.ok ? r.text() : Promise.reject())).then((text) => { const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement; svg.setAttribute('aria-hidden', 'true'); svgs.set(name, svg); return svg; }).catch(() => { svgs.delete(name); }));
+  return svgs.get(name);
+};
+/** 把一張圖畫進 box，眼睛、尾巴才會自己動。還沒讀到就先放普通的圖；讀不到也還有圖看。next：等一下會用到的，先讀好。 */
+export function draw(box, name, next) {
+  if (box.dataset.art !== name) {
+    box.dataset.art = name;
+    const put = (svg) => { if (svg && box.dataset.art === name) box.replaceChildren(document.importNode(svg, true)); }, got = load(name);
+    if (got instanceof Element) put(got); else { if (!box.firstChild) box.append(h('img', { src: art(name), alt: '', draggable: 'false' })); got.then(put); }
+  }
+  if (next) load(next);
+}
 const listeners = [];
 
 export const state = () => rules.clean(json('play'));

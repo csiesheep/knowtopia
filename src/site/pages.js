@@ -170,7 +170,7 @@ export function my(a) {
 </div>
 <dialog class="sheet naming" data-ask><form method="dialog"><img data-ask-art alt="" width="120" height="100"><h2 class="typed" data-ask-title></h2><label class="vh" for="newname">名字，最多 8 個字</label><div class="row"><input id="newname" type="text" maxlength="8" autocomplete="off" placeholder="最多 8 個字"><button type="button" class="line" data-ask-idea>幫我想</button></div><button class="big sunny" value="ok">就叫這個</button><button class="plain" value="">之後再說</button></form></dialog>
 <dialog class="sheet peek" data-peek aria-labelledby="peeked"><form method="dialog">
-<div class="turning"><button type="button" data-peek-go="-1" aria-label="上一顆">${ARROW('M9 2L3 8L9 14')}</button><img data-peek-art alt="" width="120" height="136"><button type="button" data-peek-go="1" aria-label="下一顆">${ARROW('M3 2L9 8L3 14')}</button></div>
+<div class="turning"><button type="button" data-peek-go="-1" aria-label="上一顆">${ARROW('M9 2L3 8L9 14')}</button><span class="me" data-peek-art></span><button type="button" data-peek-go="1" aria-label="下一顆">${ARROW('M3 2L9 8L3 14')}</button></div>
 <div role="status"><h2 class="typed" id="peeked" data-peek-name></h2><p data-peek-say></p></div>
 <ol class="grows" data-peek-grows></ol>
 <button class="big sunny" value="ok" data-peek-ok autofocus></button><button class="plain" value="">先不要</button></form></dialog>`,

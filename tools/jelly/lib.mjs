@@ -1,21 +1,41 @@
-// 共用的畫圖小工具
-import { box, ell, poly } from './pen.mjs';
-const p = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, e = (cx, cy, rx, ry, f, rot = 0, x = '') => p(ell(cx, cy, rx, ry, rot), f, x), c = (x, y, r, f, a) => e(x, y, r, r, f, 0, a), r = (x, y, w, h, q, f, a) => p(box(x, y, w, h, q), f, a), g = (pts, q, f, a) => p(poly(pts, q), f, a);
-const l = (d, col, w, a = '') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${a}/>`;
-const K = '#2c3347', W = '#ffffff', T = '#45bdb8', TD = '#2f9ba0', TL = '#a5ebdf', O = '#ff9d42', CR = '#fff0c4', PK = '#ff9aa8', SH = 'opacity=".2"', V = '#c3b0f5', VD = '#7a5fc4', VL = '#ddd1fb', SKY = '#eef1fa';
-const both = (f) => f(1) + f(-1), at = (x, s) => 80 + (x - 80) * s; // 左右對稱
-const ground = (rx = 44, y = 147) => e(80, y, rx, 6, '#0a2f4a', 0, SH);
-const spikes = (y, s = 1, x = 0) => g([[68 + x, y + 6], [80 + x, y - 22 * s], [92 + x, y + 6]], 4, O) + g([[42 + x, y + 16], [40 + x, y - 9 * s], [62 + x, y + 5]], 4, O) + g([[118 + x, y + 16], [120 + x, y - 9 * s], [98 + x, y + 5]], 4, O);
-const cheeks = (dx, y, q = 8, a = 0.85) => both((s) => e(at(80 + dx, s), y, q, q * 0.66, PK, 0, `opacity="${a}"`));
-/** 島：水、沙、紫色地面。y 是地面高度。 */
-const isle = (y = 118, rx = 66, h = 9) => e(80, y + h + 9, rx + 10, 20, '#2f93bd') + e(80, y + h + 7, rx + 5, 17.6, '#8fdbe8') + e(80, y + h + 3, rx + 1, 16.6, '#f8e2ab') + e(80, y + h * 0.7, rx - 3, 15.4, VD) + e(80, y, rx - 3, 15, V) + e(75, y - 1.5, rx - 18, 10, VL);
-const dome = (x, y, w, h, wall = 24) => p(`M${x - w} ${y}V${y - wall}C${x - w} ${y - wall - h * 1.3} ${x + w} ${y - wall - h * 1.3} ${x + w} ${y - wall}V${y}Z`, SKY) + p(`M${x + w * 0.45} ${y}V${y - wall - h * 0.84}C${x + w * 0.85} ${y - wall - h * 0.6} ${x + w} ${y - wall - h * 0.3} ${x + w} ${y - wall}V${y}Z`, '#d3daec') + p(`M${x - w} ${y - wall + 1}H${x + w}V${y - wall + 6}H${x - w}Z`, VD);
-const scope = (x, y, rot, s = 1) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${r(-6, -6.5, 34, 13, 2, '#ffcf3f')}${r(-6, 0, 34, 6.5, 2, '#dc9d17')}${r(25, -8.6, 6, 17, 1.6, '#3a2c74')}</g>`;
-const planet = (x, y, s = 1, face = '') => `<g transform="translate(${x} ${y}) scale(${s})">${c(0, 0, 13, '#ff9c5b')}${p('M6 -11.5A13 13 0 0 1 -9 9.4C2 10 10 0 6 -11.5Z', '#e07336')}${face}${l('M-12.6 -4C-20 2 -21 7 -18 8.6C-13 11 0 5 10 -1S24 -13 21.6 -15.6C20 -17 16 -16 11.6 -14', '#fff3c4', 3)}</g>`;
-const star = (x, y, s = 1, f = '#fff3c4') => p(`M${x} ${y - 7 * s}Q${x + s} ${y - s} ${x + 7 * s} ${y}Q${x + s} ${y + s} ${x} ${y + 7 * s}Q${x - s} ${y + s} ${x - 7 * s} ${y}Q${x - s} ${y - s} ${x} ${y - 7 * s}Z`, f);
-const leaf = (x, y, rot, s = 1) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${p('M0 0C-7 -4 -8 -13 0 -20C8 -13 7 -4 0 0Z', '#63bd55')}${p('M0 0C7 -4 8 -13 0 -20Z', '#46a24b')}</g>`;
-const bamboo = (x, y, rot, len = 50, s = 1) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${l(`M0 0V${-len}`, '#7ccf6a', 7)}${[0.3, 0.65].map((t) => l(`M-3.4 ${-len * t}H3.4`, '#46a24b', 2)).join('')}${leaf(-1, -len + 2, -34)}${leaf(1, -len + 2, 30)}</g>`;
-const chick = (x, y, s = 1, asleep) => `<g transform="translate(${x} ${y}) scale(${s})">${e(0, 0, 11, 9, '#ffd24a')}${p('M10 -2L17 -7L14 3Z', '#ffd24a')}${c(-6, -8, 7, '#ffd24a')}${p('M-12.4 -9L-18 -7L-12.4 -5Z', '#ff8a2a')}${asleep ? l('M-9.6 -9Q-8 -7.4 -6.4 -9', K, 1.6) : c(-8, -9.4, 1.4, K)}${e(3, 0, 5.4, 4, '#f0b323', -14)}</g>`;
+// 果凍風格的筆：每張圖都用這幾筆畫。形狀胖胖圓圓，不描邊；右下留一圈暗色，左上一道反光。
+const rnd = (d) => d.replace(/-?\d*\.\d+/g, (v) => String(+(+v).toFixed(1)));
+let pre = 'x', n = 0;
+/** 開始畫一張圖。同一頁會放很多張，裁切用的 id 不能重複，所以帶上圖的名字。 */
+export const start = (name) => { pre = name; n = 0; };
+export const uid = () => pre + '_' + (n++).toString(36);
 
+export const K = '#2c3347', W = '#ffffff', T = '#45bdb8', TD = '#2f9ba0', O = '#ff9d42', V = '#c3b0f5', VD = '#7a5fc4', VL = '#ddd1fb', WOOD = '#b9713d', WOODD = '#8a4b2b';
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+export const mix = (a, b, t) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
 
-export { p, e, c, r, g, l, K, W, T, TD, TL, O, CR, PK, V, VD, VL, SKY, both, at, ground, spikes, cheeks, isle, dome, scope, planet, star, leaf, bamboo, chick };
+export const p = (d, f, x = '') => `<path d="${rnd(d)}" fill="${f}"${x && ' ' + x}/>`;
+export const e = (cx, cy, rx, ry, f, rot = 0, x = '') => { const q = +(+rot).toFixed(1), [a, b, u, v] = [cx, cy, rx, ry].map((k) => +(+k).toFixed(1)); return u === v ? `<circle cx="${a}" cy="${b}" r="${u}" fill="${f}"${x && ' ' + x}/>` : `<ellipse cx="${a}" cy="${b}" rx="${u}" ry="${v}" fill="${f}"${q ? ` transform="rotate(${q} ${a} ${b})"` : ''}${x && ' ' + x}/>`; };
+export const c = (x, y, q, f, a = '') => e(x, y, q, q, f, 0, a);
+export const r = (x, y, w, h, q, f, a = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}"${a && ' ' + a}/>`;
+/** 圓角多邊形。 */
+export const poly = (pts, q = 4) => pts.map((a, i) => { const to = (b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.min(q, d / 2) / d; return `${a[0] + (b[0] - a[0]) * t} ${a[1] + (b[1] - a[1]) * t}`; }; return `${i ? 'L' : 'M'}${to(pts.at(i - 1))}Q${a.join(' ')} ${to(pts[(i + 1) % pts.length])}`; }).join('') + 'Z';
+export const g = (pts, q, f, a) => p(poly(pts, q), f, a);
+export const l = (d, col, w, a = '') => `<path d="${rnd(d)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${a && ' ' + a}/>`;
+export const rr = (x, y, w, h, q) => `M${x + q} ${y}H${x + w - q}Q${x + w} ${y} ${x + w} ${y + q}V${y + h - q}Q${x + w} ${y + h} ${x + w - q} ${y + h}H${x + q}Q${x} ${y + h} ${x} ${y + h - q}V${y + q}Q${x} ${y} ${x + q} ${y}Z`;
+export const oval = (x, y, a, b = a) => `M${x - a} ${y}a${a} ${b} 0 1 0 ${2 * a} 0a${a} ${b} 0 1 0 ${-2 * a} 0Z`;
+/** 一塊果凍。inside 裁在形狀裡面；off 是亮色往左上移多少，露出來的就是暗邊。 */
+export const jel = (d, col, sh, { inside = '', off = [-6, -3] } = {}) => { const i = uid(); return `<clipPath id="${i}"><path d="${rnd(d)}"/></clipPath>${p(d, sh)}<g clip-path="url(#${i})">${p(d, col, `transform="translate(${off[0]} ${off[1]})"`)}${inside}</g>`; };
+/** 裁在一個形狀裡面。 */
+export const cut = (d, inside) => { const i = uid(); return `<clipPath id="${i}"><path d="${rnd(d)}"/></clipPath><g clip-path="url(#${i})">${inside}</g>`; };
+export const shine = (d, w = 4, a = 0.8) => l(d, W, w, `opacity="${a}"`);
+/** 反光下面再一顆小點，看起來更 Q。 */
+export const wet = (d, x, y, w = 4, a = 0.8) => shine(d, w, a) + c(x, y, +(w * 0.52).toFixed(1), W, `opacity="${a}"`);
+/** 右下的邊再映一點光。 */
+export const glow = (d, w = 3, a = 0.3) => l(d, W, w, `opacity="${a}"`);
+export const ball = (x, y, q, a, b) => jel(oval(x, y, q), a, b, { off: [-q * 0.24, -q * 0.18] }) + e(x - q * 0.4, y - q * 0.44, q * 0.26, q * 0.18, W, -35, 'opacity=".85"');
+export const cast = (x, y, rx, ry = 5) => e(x, y, rx, ry, '#0a2f4a', 0, 'opacity=".2"');
+export const both = (f) => f(1) + f(-1), at = (x, s, m = 80) => m + (x - m) * s; // 左右對稱
+/** 放到 (x, y)。會動的部位另外包一層 class，動畫的中心就是 (x, y)。 */
+export const put = (x, y, inner, more = '') => `<g transform="translate(${x} ${y})${more && ' ' + more}">${inner}</g>`;
+export const mv = (cls, x, y, inner, more = '') => put(x, y, `<g class="${cls}">${inner}</g>`, more);
+export const star = (x, y, s = 1, f = '#fff3c4', a = '') => p(`M${x} ${y - 7 * s}Q${x + s} ${y - s} ${x + 7 * s} ${y}Q${x + s} ${y + s} ${x} ${y + 7 * s}Q${x - s} ${y + s} ${x - 7 * s} ${y}Q${x - s} ${y - s} ${x} ${y - 7 * s}Z`, f, a);
+export const star5 = (x, y, q, f, k = 2) => g(Array.from({ length: 10 }, (_, i) => { const a = (i * 36 - 90) / 57.2958, w = i % 2 ? q * 0.5 : q; return [x + Math.cos(a) * w, y + Math.sin(a) * w]; }), k, f);
+export const leaf = (x, y, rot, s = 1, a = '#63bd55', b = '#46a24b') => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${p('M0 0C-7 -4 -8 -13 0 -20C8 -13 7 -4 0 0Z', a)}${p('M0 0C7 -4 8 -13 0 -20Z', b)}</g>`;
+export const flower = (x, y, q, f, mid = '#ffcf3f') => [0, 72, 144, 216, 288].map((a) => e(x + Math.sin(a / 57.3) * q, y - Math.cos(a / 57.3) * q, q * 0.72, q * 0.86, f, a)).join('') + c(x, y, q * 0.62, mid);
+export const svg = (box, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${inner}</svg>\n`;

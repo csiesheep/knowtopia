@@ -6,14 +6,14 @@ import * as disk from './disk.js';
 import { $, $$, h } from './dom.js';
 import * as log from './log.js';
 import { still } from './look.js';
-import { act, art, onChange, state, today } from './play.js';
-import { ANY, BY_PET, BY_TRAIT, CATCH, ISLE_NAMES, PET_NAMES, YUM, pick } from './talk.js';
+import { act, art, draw, onChange, state, today } from './play.js';
+import { ANY, BY_PET, BY_TRAIT, CATCH, ISLE_NAMES, PET_NAMES, STORY, YUM, pick } from './talk.js';
 
 const siteName = new Map(SITES.map((s) => [s.id, s.name]));
 const nightly = () => { const n = new Date().getHours(); return n >= 21 || n < 6; };
 const sky = () => { const n = new Date().getHours(); return nightly() ? 'night' : n >= 17 ? 'dusk' : 'day'; };
 const nests = [4, 5, 4].flatMap((n, row) => Array.from({ length: n }, (_, i) => [50 + (i - (n - 1) / 2) * 16.5, [33, 58, 82][row]])); // 13 顆蛋排三排
-const stands = [[50, 47], [27, 62], [73, 65], [50, 76]]; // 小動物剛來的時候站的地方
+const stands = [[50, 40], [26, 58], [74, 60], [50, 77]]; // 小動物剛來的時候站的地方
 const near = (y) => 0.82 + (y / 100) * 0.36; // 靠近我們的大一點
 
 export default function myisle() {
@@ -34,7 +34,14 @@ export default function myisle() {
     }
     field.append(bits); setTimeout(() => bits.remove(), 1400);
   }
-  const once = (el, cls, ms = 900) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); };
+  function hearts(one) {
+    if (still.matches) return;
+    const box = h('div', { class: 'hearts', 'aria-hidden': 'true' }); Object.assign(box.style, { left: one.x + '%', top: one.y - 24 + '%' });
+    for (let i = 0; i < 3; i++) { const x = h('i', {}, '♥'); x.style.setProperty('--x', `${(i - 1) * 26 + Math.random() * 10}px`); x.style.setProperty('--r', `${(i - 1) * 18}deg`); x.style.animationDelay = i * 0.12 + 's'; box.append(x); }
+    field.append(box); setTimeout(() => box.remove(), 1500);
+  }
+  const ends = new WeakMap(); // 連著點的時候，前一次的時間到了不要把這一次停掉
+  const once = (el, cls, ms = 1200) => { const t = ends.get(el) || ends.set(el, {}).get(el); clearTimeout(t[cls]); el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); t[cls] = setTimeout(() => el.classList.remove(cls), ms); };
 
   // ---- 說話、表情 ----
   function say(one, ...text) {
@@ -47,11 +54,11 @@ export default function myisle() {
   function face(one, mood, ms) {
     const p = state().pets.find((x) => x.k === one.k), st = p && stage(p);
     if (!p) return;
-    const src = art(st === 'egg' ? 'egg-' + p.k : `${p.k}-${st === 'baby' ? 'baby' : 'big'}${mood || (nightly() ? '-nap' : '')}`), img = $('.me', one.el);
-    if (img.getAttribute('src') !== src) img.src = src;
+    const name = `${p.k}-${st === 'baby' ? 'baby' : 'big'}`;
+    draw($('.me', one.el), st === 'egg' ? 'egg-' + p.k : name + (mood || (nightly() ? '-nap' : '')), st !== 'egg' && name + '-glad');
     clearTimeout(one.mood); one.mood = ms ? setTimeout(() => { one.mood = 0; face(one); }, ms) : 0;
   }
-  const happy = (one, cls = 'glad') => { face(one, '-glad', 1300); once(one.el, cls); };
+  const happy = (one, cls = 'glad') => { face(one, '-glad', 1300); once(one.el, cls); }; // glad 跳一下、poked 被摸了晃一晃、yum 吞下去
   function talk(one) {
     const s = state(), p = s.pets.find((x) => x.k === one.k), last = log.list().find((x) => x.d === today());
     if (stage(p) === 'egg') return say(one, '蛋動了一下。');
@@ -98,11 +105,11 @@ export default function myisle() {
     $('[data-ask-idea]').onclick = () => { box.value = pick(ideas, box.value); }; named = save; sheet.showModal(); box.focus();
   }
   $('form', sheet).addEventListener('submit', (e) => { if (e.submitter?.value === 'ok') named(rules.shortName($('#newname').value)); }); // 視窗會自己關
-  const askPet = (k) => ask('幫牠取個名字', $('.me', pals.get(k).el).src, state().pets.find((p) => p.k === k).n, PET_NAMES, (name) => { act(rules.rename, k, name); const one = pals.get(k); happy(one); say(one, name ? `我叫${name}！` : `我是${PETS[k]}。`); });
+  const askPet = (k) => ask('幫牠取個名字', art($('.me', pals.get(k).el).dataset.art), state().pets.find((p) => p.k === k).n, PET_NAMES, (name) => { act(rules.rename, k, name); const one = pals.get(k); happy(one); say(one, name ? `我叫${name}！` : `我是${PETS[k]}。`); });
   const askHome = () => ask('幫島取個名字', art('g-' + state().home.g), state().home.n, ISLE_NAMES, (name) => { act(rules.nameHome, name); once(plaque, 'glad'); const one = now(); if (one && !one.egg && name) say(one, `${name}，我喜歡！`); });
 
   // ---- 畫面 ----
-  const button = (cls, name, label, src, ...more) => h('button', { type: 'button', class: cls, 'aria-label': label, ...name }, h('img', { class: 'me', src, alt: '', draggable: 'false', width: 120, height: 114 }), ...more);
+  const button = (cls, name, label, pic, ...more) => { const me = h('span', { class: 'me' }); if (pic) draw(me, pic); return h('button', { type: 'button', class: cls, 'aria-label': label, ...name }, h('span', { class: 'bod' }, me, ...more)); };
   function show() {
     const s = state(), last = pet(s), first = !last;
     sea.dataset.sky = sky(); soil.src = art('g-' + s.home.g);
@@ -111,7 +118,7 @@ export default function myisle() {
     for (const [id, one] of things) if (!s.home.put.some((x) => x[0] === id)) { one.el.remove(); things.delete(id); if (picked === id) picked = ''; }
     for (const [id, x, y, f] of s.home.put) {
       let one = things.get(id);
-      if (!one) { one = { id, el: button('thing', { 'data-thing': id }, THINGS[id][0], art('t-' + id)) }; field.append(one.el); things.set(id, one); }
+      if (!one) { one = { id, el: button('thing', { 'data-thing': id }, THINGS[id][0], 't-' + id) }; field.append(one.el); things.set(id, one); }
       if (drag?.one !== one) at(one, x, y); one.el.style.width = THINGS[id][2] * near(y) + '%'; one.el.classList.toggle('flip', !!f); one.el.classList.toggle('chosen', picked === id); one.el.setAttribute('aria-label', THINGS[id][0] + (mode === 'fix' ? '，按方向鍵可以移動' : ''));
     }
     // 小動物
@@ -121,16 +128,18 @@ export default function myisle() {
       if (!here.includes(p.k)) continue;
       let one = pals.get(p.k); const st = stage(p);
       if (!one) {
-        one = { k: p.k, el: button('pal p-' + p.k, { 'data-pal': p.k }, '', art('egg-' + p.k), h('img', { class: 'hat', alt: '', hidden: true, width: 120, height: 136 })) }; field.append(one.el); pals.set(p.k, one);
+        one = { k: p.k, el: button('pal p-' + p.k, { 'data-pal': p.k }, '', '', h('img', { class: 'hat', alt: '', hidden: true, width: 120, height: 136 })) }; field.append(one.el); pals.set(p.k, one);
         at(one, ...(stands.find(([x, y]) => ![...pals.values()].some((o) => o !== one && Math.hypot(o.x - x, o.y - y) < 18)) || stands[0]));
       }
-      one.egg = st === 'egg'; one.el.classList.toggle('egg', one.egg); one.el.classList.toggle('baby', st === 'baby'); one.el.classList.toggle('nap', nightly() && !one.egg);
+      // data-ate：寶寶頭上的草，吃幾條就長到哪
+      one.egg = st === 'egg'; one.el.classList.toggle('egg', one.egg); one.el.classList.toggle('baby', st === 'baby'); one.el.classList.toggle('hatted', !!p.h); one.el.dataset.ate = Math.min(p.f, 4);
+      one.el.classList.toggle('nap', nightly() && !one.egg);
       one.el.setAttribute('aria-label', one.egg ? '摸摸蛋' : `摸摸${nameOf(p)}`);
       if (!one.busy) { if (!one.mood || one.egg) face(one); const hat = $('.hat', one.el); hat.hidden = !p.h; if (p.h) hat.src = art('hat-' + p.h); }
     }
     // 還沒打開的禮物
     let gift = $('[data-gift]', field);
-    if (s.gifts.length && !gift) { gift = button('thing gift', { 'data-gift': true }, '打開禮物', art('gift')); field.append(gift); const [x, y] = rules.spot(s, [...pals.values()].map((o) => [o.x, o.y])); at({ el: gift }, x, y); gift.style.width = 15 * near(y) + '%'; } else if (!s.gifts.length) gift?.remove();
+    if (s.gifts.length && !gift) { gift = button('thing gift', { 'data-gift': true }, '打開禮物', 'gift'); field.append(gift); const [x, y] = rules.spot(s, [...pals.values()].map((o) => [o.x, o.y])); at({ el: gift }, x, y); gift.style.width = 15 * near(y) + '%'; } else if (!s.gifts.length) gift?.remove();
     // 第一顆蛋直接在島上挑；之後按「再挑一顆蛋」，在下面挑
     const kinds = Object.keys(PETS);
     if (!first) $$('.nestegg', field).forEach((x) => x.remove());
@@ -163,7 +172,7 @@ export default function myisle() {
     const st = stage(p), one = pals.get(p.k); who = p.k; one.busy = true;
     const ta = () => { one.busy = false; face(one, '-glad', 2500); show(); once(one.el, 'grown'); confetti(one.x, one.y); };
     if (st === 'baby') {
-      $('.me', one.el).src = art('egg-' + p.k); one.el.classList.add('hatching'); one.el.classList.remove('baby');
+      draw($('.me', one.el), 'egg-' + p.k); one.el.classList.add('hatching'); one.el.classList.remove('baby');
       setTimeout(() => { one.el.classList.remove('hatching'); ta(); say(one, '我出來了！'); setTimeout(() => { if (!sheet.open && !state().pets.find((x) => x.k === p.k)?.n && !box.hidden && document.visibilityState === 'visible') askPet(p.k); }, still.matches ? 0 : 1900); }, still.matches ? 0 : 1500);
     } else { ta(); say(one, st === 'big' ? '我長大了！可以戴帽子了！' : '我是船長！'); }
   }
@@ -203,7 +212,7 @@ export default function myisle() {
   shelf.addEventListener('click', (e) => {
     const b = e.target.closest('button'), { take, ground, hat, egg } = b?.dataset || {};
     if (egg) look(egg);
-    if (take) { const [x, y] = rules.spot(state()); picked = take; act(rules.place, take, x, y); things.get(take).el.focus({ preventScroll: true }); once(things.get(take).el, 'landed', 500); }
+    if (take) { const [x, y] = rules.spot(state()); picked = take; act(rules.place, take, x, y); things.get(take).el.focus({ preventScroll: true }); once(things.get(take).el, 'landed', 950); }
     if (ground) act(rules.ground, ground);
     if (hat != null) { act(rules.wear, who, hat); const one = now(); happy(one); if (hat) say(one, pick(['好看嗎？', '我喜歡！', '剛剛好！'])); }
   });
@@ -231,7 +240,7 @@ export default function myisle() {
     if (on('egg')) return look(on('egg').dataset.egg);
     if (mode === 'fix') { // 點東西是選它，再點空的地方就搬過去，不一定要用拖的
       const [x, y] = point(e); if (on('thing') || !picked || !onLand(x, y)) return choose(on('thing')?.dataset.thing || '');
-      act(rules.place, picked, x, y); return once(things.get(picked).el, 'landed', 500);
+      act(rules.place, picked, x, y); return once(things.get(picked).el, 'landed', 950);
     }
     if (on('gift')) {
       const g = on('gift'), was = [...pals.values()].map((o) => [o.x, o.y]), id = act(rules.unwrap, was).find((n) => n.opened)?.opened, one = things.get(id);
@@ -240,8 +249,8 @@ export default function myisle() {
     }
     if (on('go-fix')) return enter('fix');
     const one = now();
-    if (on('pal')) { if (pals.get(on('pal').dataset.pal).busy) return; who = on('pal').dataset.pal; const me = now(); clearTimeout(me.trip); me.el.classList.remove('walking'); if (me.egg) once(me.el, 'tapped', 600); else happy(me); show(); return talk(me); }
-    if (on('thing')) { const id = on('thing').dataset.thing, t = things.get(id); once(t.el, 'tapped', 600); if (!one || one.egg) return; if (nightly()) return say(one, THINGS[id][3]); return walk(one, t.x + (one.x < t.x ? -13 : 13), t.y + 3, () => say(one, THINGS[id][3])); }
+    if (on('pal')) { if (pals.get(on('pal').dataset.pal).busy) return; who = on('pal').dataset.pal; const me = now(); clearTimeout(me.trip); me.el.classList.remove('walking'); if (me.egg) once(me.el, 'tapped'); else { happy(me, 'poked'); hearts(me); } show(); return talk(me); }
+    if (on('thing')) { const id = on('thing').dataset.thing, t = things.get(id); once(t.el, 'tapped'); if (!one || one.egg) return; if (nightly()) return say(one, THINGS[id][3]); return walk(one, t.x + (one.x < t.x ? -13 : 13), t.y + 3, () => say(one, THINGS[id][3])); }
     if (!one || one.egg) return;
     const [x, y] = point(e); if (!onLand(x, y)) return;
     if (ball) kick(x, y); else if (!nightly()) { bubble.hidden = true; walk(one, x, y); }
@@ -253,8 +262,8 @@ export default function myisle() {
   let looked;
   function look(k) {
     const s = state(), egg = rules.eggOf(s), img = $('[data-peek-art]'), ok = $('[data-peek-ok]'), pic = (src) => h('span', {}, h('img', { src: art(src), alt: '', width: 120, height: 136 }));
-    looked = k; img.src = art(`${k}-big-glad`); once(img, 'grown');
-    $('[data-peek-name]').textContent = PETS[k]; $('[data-peek-say]').textContent = `「${BY_PET[k][0]}」`;
+    looked = k; img.className = 'me p-' + k; draw(img, `${k}-big`); once(img, 'grown');
+    $('[data-peek-name]').textContent = PETS[k]; $('[data-peek-say]').textContent = STORY[k];
     $('[data-peek-grows]').replaceChildren(...[['egg-' + k, '蛋'], [k + '-baby', '孵出來'], [k + '-big', '長大']].map(([src, text]) => h('li', {}, pic(src), h('small', {}, text))), h('li', {}, h('span', { class: 'secret', 'aria-hidden': 'true' }, h('b', {}, '?')), h('small', {}, '驚喜'))); // 當船長的樣子先不說
     ok.disabled = egg?.k === k; ok.textContent = ok.disabled ? '現在就是這顆蛋' : egg ? '換成這顆蛋' : '挑這顆蛋';
     if (!peek.open) peek.showModal();
@@ -262,17 +271,19 @@ export default function myisle() {
   const flip = (by) => { const all = wait(state()); look(all[(all.indexOf(looked) + by + all.length) % all.length]); };
   for (const b of $$('[data-peek-go]', peek)) b.addEventListener('click', () => flip(Number(b.dataset.peekGo)));
   peek.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); flip(by); } });
+  $('[data-peek-art]').addEventListener('click', (e) => once(e.currentTarget, 'poked'));
   $('form', peek).addEventListener('submit', (e) => {
     if (e.submitter?.value !== 'ok') return;
     mode = ''; picked = ''; bubble.hidden = true; who = looked; act(rules.adopt, looked, today()); show();
-    peek.addEventListener('close', () => { const one = now(); once(one.el, 'landed', 600); one.el.focus({ preventScroll: true }); if (one.egg) say(one, '好暖。帶我去逛島吧。'); field.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); }, { once: true });
+    peek.addEventListener('close', () => { const one = now(); once(one.el, 'landed', 950); one.el.focus({ preventScroll: true }); if (one.egg) say(one, '好暖。帶我去逛島吧。'); field.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); }, { once: true });
   });
   toss.addEventListener('click', () => { stir(); const o = now(); kick(o.x < 50 ? 58 + Math.random() * 26 : 16 + Math.random() * 26, 26 + Math.random() * 40); });
   eat.addEventListener('click', () => {
     const all = rules.hungry(state()), k = (all.find((p) => p.k === who) || all.at(-1))?.k; if (!k || pals.get(k)?.busy) return; // 選著的那隻先吃；正在孵出來就等一下
     who = k; const news = act(rules.feed, today(), k), one = now(); if (!news.some((n) => n.ate)) return;
-    const bite = h('img', { class: 'bite', src: art('fish'), alt: '', width: 44, height: 25 }); one.el.append(bite); setTimeout(() => bite.remove(), 600);
-    if (!news.some((n) => n.grew)) { happy(one); say(one, pick(YUM, bubble.textContent)); }
+    const bite = h('img', { class: 'bite', src: art('fish'), alt: '', width: 44, height: 25 }); one.el.append(bite); // 游到嘴邊
+    setTimeout(() => bite.remove(), 600);
+    if (!news.some((n) => n.grew)) { happy(one, 'yum'); say(one, pick(YUM, bubble.textContent)); }
     if (eat.disabled) one.el.focus({ preventScroll: true });
   });
   plaque.addEventListener('click', askHome); $('[data-rename]').addEventListener('click', () => askPet(current(state()).k));
@@ -301,7 +312,7 @@ export default function myisle() {
     $('[data-zoo]').replaceChildren(...all.map((k) => {
       const p = s.pets.find((x) => x.k === k), img = (src) => h('img', { src: art(src), alt: '', width: 120, height: 136, loading: 'lazy' });
       if (!met.includes(k)) return h('li', {}, h('button', { type: 'button', class: 'who', 'data-peek-at': k }, h('span', {}, img(`${k}-big`)), h('b', {}, PETS[k]), h('small', {}, p ? '還在蛋裡' : '還沒遇到')));
-      return h('li', {}, h('button', { type: 'button', 'data-call': k, 'aria-pressed': String(here.includes(k)) }, h('span', { class: 'p-' + k }, img(stage(p) === 'baby' ? `${k}-baby` : `${k}-big`), p.h && h('img', { class: 'hat', src: art('hat-' + p.h), alt: '', width: 120, height: 136 })), h('b', {}, nameOf(p)), h('small', {}, p.n ? PETS[k] : '\u00a0')));
+      return h('li', {}, h('button', { type: 'button', 'data-call': k, 'aria-pressed': String(here.includes(k)) }, h('span', { class: 'p-' + k }, img(stage(p) === 'baby' ? `${k}-baby` : p.h ? `${k}-big-bare` : `${k}-big`), p.h && h('img', { class: 'hat', src: art('hat-' + p.h), alt: '', width: 120, height: 136 })), h('b', {}, nameOf(p)), h('small', {}, p.n ? PETS[k] : '\u00a0')));
     }));
     if (held) $(`[data-call="${held}"],[data-peek-at="${held}"]`)?.focus({ preventScroll: true });
   }
