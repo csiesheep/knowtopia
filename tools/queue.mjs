@@ -8,8 +8,9 @@ import path from 'node:path';
 import { SITES } from '../src/shared/data.js';
 import { normUrl } from '../src/shared/url.js';
 
-const root = path.join(import.meta.dirname, '..'), file = path.join(root, '.queue.json');
-const sql = (command) => JSON.parse(execFileSync('npx', ['wrangler@4', 'd1', 'execute', 'knowtopia', process.env.LOCAL ? '--local' : '--remote', '--json', '--command', command], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }))[0].results;
+const local = process.env.LOCAL; // 測試用：本機 D1 的資料夾
+const root = path.join(import.meta.dirname, '..'), file = path.join(local || root, '.queue.json');
+const sql = (command) => JSON.parse(execFileSync('npx', ['wrangler@4', 'd1', 'execute', 'knowtopia', ...(local ? ['--local', '--persist-to', local] : ['--remote']), '--json', '--command', command], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }))[0].results;
 const quote = (list) => list.map((x) => { if (!/^[a-z0-9-]+$/.test(x)) throw new Error('奇怪的代號 ' + x); return `'${x}'`; }).join(',');
 
 if (process.argv.includes('--done')) {

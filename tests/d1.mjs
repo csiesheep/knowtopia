@@ -9,6 +9,7 @@ export function fakeD1() {
   for (const f of readdirSync(dir).sort()) db.exec(readFileSync(path.join(dir, f), 'utf8'));
   const go = (sql, args) => {
     if (args.includes(undefined)) throw new Error('D1_TYPE_ERROR: undefined');
+    if ((sql.match(/\bUNION\b/g) || []).length > 4) throw new Error('D1_ERROR: too many terms in compound SELECT'); // D1 最多 5 段，一般的 SQLite 沒有這個上限
     const s = db.prepare(sql);
     if (s.columns().length) return { results: s.all(...args).map((r) => ({ ...r })), meta: {} };
     return { results: [], meta: { changes: Number(s.run(...args).changes) } };

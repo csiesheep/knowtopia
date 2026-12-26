@@ -12,7 +12,7 @@ https://knowtopia.csiesheep.com/ ，收集網友和自己做的知識網站。�
 2. **要上架的**：打開網站確認內容，`node tools/shot.mjs <id> <網址>` 截圖並打開圖看，在 `data/sites.js` 最上面加一筆。事實（費用、語言、要不要登入、手機能不能看）要自己確認過才寫；作者不知道就不寫。要登入、截不到圖、跟推薦的說法不一樣的，先問站主。
 3. **新的島或細分標籤**：加進 `data/tags.js`。島要有 `data/isles/<代號>.svg`（畫布 200×150，照現有的畫法），畫好先給站主看過。其他站不用等它。
 4. **要修改的**改資料；**要下架的**加 `off: true`，不要刪掉那一筆。
-5. `npm test && npm run check:page`。說標題缺字就先跑 `node tools/font.mjs`。改了島，順便 `node tools/og.mjs` 重畫預覽圖。
+5. `npm test && npm run check:page && npm run check:workers`。說標題缺字就先跑 `node tools/font.mjs`。改了島，順便 `node tools/og.mjs` 重畫預覽圖。
 6. 部署（下一節），看一眼線上的新頁面，再 `node tools/queue.mjs --done`。
 
 站搬家了：改 `url`，把舊的放進 `oldUrls`，別人的書籤才對得起來。`id` 不能改。
@@ -23,6 +23,7 @@ https://knowtopia.csiesheep.com/ ，收集網友和自己做的知識網站。�
 npm install
 npm test               # 建置，再跑資料、搜尋、書籤、API、統計的測試
 npm run check:page     # 用真的瀏覽器操作一遍（需要全域安裝的 playwright）
+npm run check:workers  # 兩個 Worker 在真的執行環境和本機 D1 上跑一遍；D1 的限制比一般 SQLite 多
 node tests/serve.mjs   # 在 http://localhost:8787 打開看，資料庫在記憶體裡
 ```
 
