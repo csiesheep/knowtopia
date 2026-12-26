@@ -31,11 +31,13 @@ export function makeApi({ db, sites, isles, tagNames, now = Date.now, over = asy
   // 書籤的備份：iPhone 的 Safari 會清掉太久沒互動的網站的 localStorage，伺服器設的 cookie 不會。不進資料庫。
   function getSaved(request) {
     const raw = cookies(request).kt_saved;
-    return json(200, { ids: raw ? raw.split('.').filter((id) => /^[a-z0-9-]{1,31}$/.test(id)) : [] });
+    return json(200, { ids: raw ? raw.split('.').filter((id) => /^[a-z0-9-]{1,31}$/.test(id)) : [], play: cookies(request).kt_play || '' });
   }
   async function putSaved(request) {
     const { body, res } = await readJson(request, 65536);
     if (res) return res;
+    // 貼紙和小動物，同樣只放在 cookie 裡（格式在 shared/play.js 的 pack）
+    if (typeof body.play === 'string' && /^[\w-]{1,3500}$/.test(body.play)) return json(204, null, setCookie('kt_play', body.play));
     if (!Array.isArray(body.ids)) return fail(400, 'bad_request');
     let text = '';
     for (const id of [...new Set(body.ids)].filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,31}$/.test(x)).reverse()) {

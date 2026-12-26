@@ -9,7 +9,10 @@ const root = (d) => path.join(import.meta.dirname, '..', d);
 
 function files(dir) {
   const csp = readFileSync(path.join(root(dir), '_headers'), 'utf8').match(/Content-Security-Policy: (.+)/)[1];
+  const moved = existsSync(path.join(root(dir), '_redirects')) ? readFileSync(path.join(root(dir), '_redirects'), 'utf8').trim().split('\n').map((l) => l.split(' ')) : [];
   return (pathname) => {
+    const to = moved.find(([from]) => from === pathname);
+    if (to) return new Response(null, { status: Number(to[2]), headers: { location: to[1] } });
     const at = path.join(root(dir), decodeURIComponent(pathname));
     if (!pathname.endsWith('/') && existsSync(at) && statSync(at).isDirectory()) return new Response(null, { status: 307, headers: { location: pathname + '/' } });
     const f = pathname.endsWith('/') ? path.join(at, 'index.html') : at, lost = path.join(root(dir), '404.html');

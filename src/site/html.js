@@ -40,11 +40,11 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <body data-page="${page}">
 <a class="skip" href="#main">跳到內容</a>
 <div class="sea">
-<header class="wrap top"><${top} class="brand"><a href="/"><span class="vh">${NAME}</span>${a.logo}</a></${top}><nav aria-label="主選單"><a class="marks" href="/bookmarks/"${here('/bookmarks/')}>${BOOKMARK}<span class="long">書籤</span><span data-saved-count></span></a><a class="pill" href="/recommend/"${here('/recommend/')}>推薦<span class="more">一個站</span></a></nav></header>
+<header class="wrap top"><${top} class="brand"><a href="/"><span class="vh">${NAME}</span>${a.logo}</a></${top}><nav aria-label="主選單"><a class="marks" href="/my/"${here('/my/')}>${BOOKMARK}我的<span class="count" data-saved-count></span></a><a class="pill" href="/recommend/"${here('/recommend/')}>推薦<span class="more">一個站</span></a></nav></header>
 ${sea}${WAVE}
 </div>
 ${body}
-<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤只存在你的裝置。</div></footer>
+<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤和看過的站只存在你的裝置。</div></footer>
 </body>
 </html>
 `;

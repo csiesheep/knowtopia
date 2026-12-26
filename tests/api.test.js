@@ -125,6 +125,7 @@ test('書籤備份：寫得進 cookie、讀得回來，刪光就清掉，不進�
   await go('PUT', '/api/saved', { ids: Array.from({ length: 900 }, (_, i) => `site-${i}`) });
   const { ids } = await go('GET', '/api/saved');
   assert.ok(ids.join('.').length <= 3600 && ids.at(-1) === 'site-899', '太長時留新的');
+  await go('PUT', '/api/saved', { play: 'eyJhIjoxfQ' }); assert.equal((await go('GET', '/api/saved')).play, 'eyJhIjoxfQ', '貼紙和小動物的備份，不影響書籤'); assert.ok((await go('GET', '/api/saved')).ids.length > 9);
   await go('PUT', '/api/saved', { ids: [] });
   assert.deepEqual((await go('GET', '/api/saved')).ids, []);
 });

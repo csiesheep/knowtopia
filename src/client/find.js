@@ -4,6 +4,7 @@ import { card } from '../shared/card.js';
 import { makeIndex, search } from '../shared/search.js';
 import { $, h } from './dom.js';
 import { paint } from './save.js';
+import { ask } from './play.js';
 import { track } from './track.js';
 
 export default function find() {
@@ -30,7 +31,7 @@ export default function find() {
     note.textContent = q ? title.textContent : '';
     history.replaceState({ q }, ''); // 重新整理時還在。不寫進網址，Google Analytics 才不會收到
     clearTimeout(timer);
-    if (q && !hits.length && !missed.has(q)) timer = setTimeout(() => { missed.add(q); track('miss', q); }, 1000);
+    if (q) timer = setTimeout(() => { ask(q); if (!hits.length && !missed.has(q)) { missed.add(q); track('miss', q); } }, 1000);
   }
   // 注音、拼音輸入到一半不算
   input.addEventListener('input', (e) => { if (!e.isComposing) show(); });

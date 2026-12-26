@@ -1,7 +1,7 @@
 // 產生 dist/（公開網站）和 dist-admin/（管理頁）。資料有錯、標題缺字就停下來。
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { ISLES, SITES, TAGS, checkData, live } from './src/shared/data.js';
@@ -29,6 +29,11 @@ for (const { id } of live) {
 }
 const view = viewer(shots);
 
+// 貼紙和小動物。島的貼紙用島的插圖做，新的島不用另外畫
+const darker = (hex) => '#' + [1, 3, 5].map((i) => Math.floor(parseInt(hex.slice(i, i + 2), 16) * 0.84).toString(16).padStart(2, '0')).join('');
+const isleSticker = ({ slug, color }) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 2 120 118"><circle cx="60" cy="64" r="53" fill="#0a3f66" opacity=".35"/><circle cx="60" cy="60" r="53" fill="#fff"/><circle cx="60" cy="60" r="46" fill="${color}"/><clipPath id="disc"><circle cx="60" cy="60" r="46"/></clipPath><path clip-path="url(#disc)" d="M78 0C102 34 98 90 62 120H120V0Z" fill="${darker(color)}"/>${read(`data/isles/${slug}.svg`).trim().replace('<svg ', '<svg x="4" y="12" width="112" height="84" ')}</svg>`;
+const play = Object.fromEntries([...readdirSync(at('data/play')).filter((f) => f.endsWith('.svg')).map((f) => [f.slice(0, -4), read('data/play/' + f).trim()]), ...ISLES.map((i) => ['sticker-i-' + i.slug, isleSticker(i)])].map(([k, svg]) => [k, asset('dist/play', k + '.svg', svg)]));
+
 // 給瀏覽器程式的資料：只帶用得到的欄位；繁簡對照只留折成簡體後資料裡有的字（資料寫「台」，也要認得「臺」）
 const t2s = parseT2S(read('data/t2s.txt'));
 const corpus = new Set([...JSON.stringify(SITES) + JSON.stringify(TAGS)].map((c) => t2s.get(c) || c));
@@ -37,7 +42,7 @@ const slim = [...live, ...SITES.filter((s) => s.off)].map(view);
 const virtual = {
   name: 'data', setup(b) {
     b.onResolve({ filter: /^virtual:data$/ }, () => ({ path: 'data', namespace: 'v' }));
-    b.onLoad({ filter: /.*/, namespace: 'v' }, () => ({ contents: `export const SITES=${JSON.stringify(slim)};export const T2S=${JSON.stringify(pairs.flat().join(''))};export const ISLES=${JSON.stringify(ISLES)};export const SLUGS=${JSON.stringify(slugs)};` }));
+    b.onLoad({ filter: /.*/, namespace: 'v' }, () => ({ contents: `export const SITES=${JSON.stringify(slim)};export const T2S=${JSON.stringify(pairs.flat().join(''))};export const ISLES=${JSON.stringify(ISLES)};export const SLUGS=${JSON.stringify(slugs)};export const PLAY=${JSON.stringify(play)};` }));
   },
 };
 const bundle = async (entry, format = 'esm') => (await build({ entryPoints: [at(entry)], bundle: true, minify: true, write: false, format, target: ['es2020', 'safari15'], charset: 'utf8', legalComments: 'none', plugins: [virtual] })).outputFiles[0].text;
@@ -52,7 +57,7 @@ const drawing = (n) => read(`data/isles/${n}.svg`).trim();
 const logo = read('assets/logo.svg').trim().replace(' xmlns="http://www.w3.org/2000/svg"', ' class="logo"'), surf = logo.match(/<g id="surf".*?<\/g>/s)[0];
 const fontUrl = asset('dist/assets', 'huninn.woff2', font);
 const a = {
-  view, slugs, share, font: fontUrl,
+  view, slugs, share, play, font: fontUrl,
   isles: Object.fromEntries(ISLES.map(({ slug }) => [slug, asset('dist/assets', `isle-${slug}.svg`, drawing(slug))])),
   art: Object.fromEntries(ISLES.map(({ slug }) => [slug, drawing(slug).replace(' xmlns="http://www.w3.org/2000/svg"', ' class="art" width="200" height="150"')])),
   logo: logo.replace(surf, '') + logo.replace(/^(<svg[^>]*>).*(<\/svg>)$/s, (_, open, close) => open.replace('class="logo', 'class="logo surf') + surf + close),
@@ -82,4 +87,5 @@ if (missing.length) stop('標題字型少了這些字，請執行 node tools/fon
 put('dist/sitemap.xml', sitemap());
 copyFileSync(at('assets/robots.txt'), at('dist/robots.txt'));
 copyFileSync(at('assets/_headers'), at('dist/_headers'));
+copyFileSync(at('assets/_redirects'), at('dist/_redirects'));
 console.log(`${live.length} 個站，${pages.size} 頁，程式 ${(readFileSync(at('dist' + a.js)).length / 1024).toFixed(0)} KB，樣式 ${(readFileSync(at('dist' + a.css)).length / 1024).toFixed(0)} KB，字型 ${(font.length / 1024).toFixed(0)} KB`);

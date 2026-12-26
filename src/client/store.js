@@ -46,11 +46,13 @@ export function drop(id) {
 export function toggle(id) { const on = !has(id); (on ? add : remove)([id]); return on; }
 export const onChange = (f) => listeners.push(f);
 
-// 第一次來，或資料被瀏覽器清掉了：問一次備份，沒問到的話下一頁再問。自己刪光的時候 restored 還在，不會走到這裡。
-export const ready = disk.get('restored') ? Promise.resolve() : fetch('/api/saved').then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(({ ids: old }) => {
+// 第一次來，或資料被瀏覽器清掉了：問一次備份（play.js 也用同一份回應），沒問到的話下一頁再問。自己刪光的時候 restored 還在，不會走到這裡。
+export const ready = disk.get('restored') ? Promise.resolve() : fetch('/api/saved').then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((r) => {
+  const old = r.ids;
   disk.put('restored', '1');
   if (old.some((id) => !read().includes(id))) change((now) => [...old, ...now.filter((id) => !old.includes(id))]);
   else backup();
+  return r;
 }).catch(() => {});
 
 backup(); // 上一頁沒送成的

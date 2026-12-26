@@ -59,7 +59,7 @@ export default function bookmarks() {
   $('[data-copy]').addEventListener('click', async () => {
     code.value = toCode(out().map((s) => s.id));
     codeBox.hidden = false;
-    try { await navigator.clipboard.writeText(code.value); exported.textContent = '已複製。到另一台裝置的書籤頁貼上。'; } catch { code.focus(); code.select(); exported.textContent = '這裡不能自動複製。代碼已經選好，按住它選「拷貝」。'; }
+    try { await navigator.clipboard.writeText(code.value); exported.textContent = '已複製。到另一台裝置的「我的」貼上。'; } catch { code.focus(); code.select(); exported.textContent = '這裡不能自動複製。代碼已經選好，按住它選「拷貝」。'; }
   });
 
   async function take(text) {

@@ -2,6 +2,7 @@ import { ISLES } from 'virtual:data';
 import { REASONS } from '../shared/words.js';
 import { normUrl } from '../shared/url.js';
 import { $, $$, h, post } from './dom.js';
+import { earn } from './play.js';
 
 const day = (ms) => { const d = new Date(ms + 8 * 3600000); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 const STATE = { pending: ['', '審核中'], approved: ['soon', '準備上架'], listed: ['yes', '已上架'], rejected: ['no', '沒有上架'], off: ['no', '已下架'] };
@@ -21,7 +22,7 @@ export default function recommend() {
         r.site ? h('a', { href: `/site/${r.site}/` }, '看它的頁面') : null);
     }));
   }
-  fetch('/api/recs').then((r) => r.json()).then((r) => { recs = [...recs, ...r.recs.filter((x) => !recs.some((y) => y.id === x.id))]; list(); }).catch(() => {});
+  fetch('/api/recs').then((r) => r.json()).then((r) => { recs = [...recs, ...r.recs.filter((x) => !recs.some((y) => y.id === x.id))]; list(); if (recs.some((x) => x.state === 'listed')) earn('flag'); }).catch(() => {});
 
   const tags = $$('[name=tags]', form), none = $('[data-none]', form);
   for (const t of tags) t.addEventListener('change', () => { if (t.checked) for (const o of tags) if ((o === none) !== (t === none)) o.checked = false; });

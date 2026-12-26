@@ -1,0 +1,109 @@
+// 貼紙和小動物：把規則（shared/play.js）接到存檔、備份和畫面。沒挑蛋的人，除了一次「漂來一顆蛋」，不會看到任何訊息。
+import { ISLES, PLAY, SITES } from 'virtual:data';
+import * as rules from '../shared/play.js';
+import * as disk from './disk.js';
+import { $$, h, post } from './dom.js';
+import { dayOf, note } from './log.js';
+import * as store from './store.js';
+
+const live = SITES.filter((s) => !s.off), isleOf = new Map(live.map((s) => [s.id, s.isle]));
+const open = ISLES.map((i) => i.slug).filter((i) => live.some((s) => s.isle === i));
+const NAMES = Object.fromEntries([...rules.STICKERS, ...ISLES.map(rules.isleSticker)].map((x) => [x.id, x.name]));
+const json = (key) => { try { return JSON.parse(disk.get(key)); } catch { return null; } };
+const today = () => dayOf(Date.now()), listeners = [];
+
+export const state = () => rules.clean(json('play'));
+export const onChange = (f) => listeners.push(f);
+/** 做一個動作：每次都從最新的改起（可能同時開著別的分頁），存起來，再把發生的事說出來。 */
+export function act(rule, ...args) {
+  const s = state(), was = JSON.stringify(s), news = [...rules.come(s, today()), ...rule(s, ...args)];
+  if (JSON.stringify(s) !== was) { disk.put('play', JSON.stringify(s)); disk.put('play-dirty', '1'); backup(); listeners.forEach((f) => f()); }
+  if (news.length) { disk.put('news', JSON.stringify([...(json('news') || []), ...news])); setTimeout(tell, 350); }
+  return news;
+}
+export const earn = (id) => act(rules.earn, id, today());
+
+// 備份跟書籤一樣放在伺服器設的 cookie：iPhone 會清掉太久沒來的網站的資料，小動物不能就這樣不見
+let timer;
+function backup() {
+  clearTimeout(timer);
+  timer = setTimeout(send, 500);
+}
+function send() {
+  if (!disk.get('restored') || !disk.get('play-dirty')) return;
+  const text = rules.pack(state());
+  post('/api/saved', { play: text }, 'PUT').then((r) => { if (r.ok && rules.pack(state()) === text) disk.put('play-dirty', ''); }).catch(() => {});
+}
+addEventListener('pagehide', send);
+
+/** 打開作者的網站。 */
+export function went(id) {
+  const days = note(id, true);
+  disk.put('left', String(Date.now()));
+  act(rules.went, { isle: isleOf.get(id), days }, open, today());
+}
+/** 回到這裡了。 */
+function back() {
+  const at = Number(disk.get('left'));
+  if (at) { disk.put('left', ''); act(rules.back, Date.now() - at, today()); }
+  tell();
+}
+const asked = () => { const v = json('asked'); return Array.isArray(v) ? v : []; };
+export function ask(q) {
+  const words = asked();
+  if (words.length >= 5 || words.includes(q)) return;
+  disk.put('asked', JSON.stringify([...words, q]));
+  if (words.length === 4) earn('scope');
+}
+
+// ---- 說出來 ----
+let shown;
+function tell() {
+  if (document.visibilityState !== 'visible') return; // 人還在作者的網站，回來再說
+  const news = json('news') || [], s = state(), here = document.body.dataset.page === 'my';
+  if (!news.length) return;
+  disk.put('news', '');
+  const stickers = news.filter((n) => n.sticker).map((n) => n.sticker), fish = news.filter((n) => n.fish).length, hatched = news.find((n) => n.hatched)?.hatched, egg = news.some((n) => n.egg);
+  if (!s.pets.length && !egg) return; // 沒有要玩的人不打擾；貼紙還是記著，在「我的」看得到
+  const said = [];
+  if (egg) said.push('海上漂來一顆蛋！');
+  if (hatched) said.push('蛋孵出來了！');
+  if (fish && !here) said.push(`拿到 ${fish} 條小魚。`);
+  if (stickers.length && !egg) said.push(stickers.length === 1 ? `拿到貼紙「${NAMES[stickers[0]]}」。` : `拿到 ${stickers.length} 張貼紙。`);
+  if (!said.length) return;
+  const art = egg ? PLAY['egg-turtle'] : hatched ? PLAY[`${hatched}-baby`] : stickers.length ? PLAY['sticker-' + stickers[0]] : PLAY.fish;
+  shown?.remove();
+  shown = h('div', { class: 'toast', role: 'status' }, h('img', { src: art, alt: '', width: 56, height: 56 }), h('p', {}, said.join('')));
+  if (!here) shown.append(h('a', { href: stickers.length && !hatched && !fish && !egg ? '/my/#stickers' : '/my/' }, '去看看'));
+  const close = h('button', { type: 'button', 'aria-label': '關掉' }, '×'), box = shown;
+  close.addEventListener('click', () => box.remove()); box.append(close);
+  document.body.append(box);
+  if (!egg) setTimeout(() => { if (!box.matches(':hover,:focus-within')) box.remove(); }, 8000);
+}
+
+/** 小動物坐上船。 */
+export function aboard() {
+  const p = state().pets.findLast((x) => x.out);
+  for (const boat of $$('.boat')) {
+    boat.querySelector('image')?.remove(); boat.classList.toggle('manned', !!p);
+    if (!p) continue;
+    const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    for (const [k, v] of Object.entries({ href: PLAY[`${p.k}-aboard`], x: 20, y: 7, width: 25, height: 27 })) img.setAttribute(k, v);
+    boat.insertBefore(img, boat.lastElementChild);
+  }
+}
+
+export default function play() {
+  act(() => []);
+  if (store.ids().length >= 5) earn('chest');
+  store.onChange(() => { if (store.ids().length >= 5) earn('chest'); });
+  onChange(aboard); aboard();
+  store.ready.then((r) => {
+    const old = r?.play && rules.unpack(r.play);
+    if (old) act((s) => { Object.assign(s, rules.merge(s, old)); return []; }); else send();
+  });
+  back();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') back(); });
+  addEventListener('pageshow', (e) => { if (e.persisted) { aboard(); listeners.forEach((f) => f()); back(); } });
+  addEventListener('storage', (e) => { if (e.key === 'knowtopia.play') listeners.forEach((f) => f()); });
+}

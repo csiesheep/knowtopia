@@ -1,15 +1,15 @@
-// 「全部的島」：排列。用手指或滑鼠拖，或按每座島下面的箭頭；每動一次就存起來。
+// 「我的」裡面排列島。用手指或滑鼠拖，或按每座島下面的箭頭；每動一次就存起來。
 import { ISLES } from 'virtual:data';
 import { $, $$ } from './dom.js';
-import { arrange, keyOf, save, saved, sort } from './order.js';
+import { arrange, keyOf, save, sort } from './order.js';
 
 const EDGE = 70; // 拖到畫面上下這麼近的地方就跟著捲
 const still = matchMedia('(prefers-reduced-motion:reduce)');
 
-export default function isles() {
-  const box = $('[data-ordered]'), start = $('[data-arrange]'), reset = $('[data-reset]'), how = $('[data-how]'), said = $('[data-moved]');
+/** sorted：排過一次之後要做的事。 */
+export default function isles(sorted) {
+  const box = $('[data-ordered]'), reset = $('[data-reset]'), said = $('[data-moved]');
   const spots = () => [...box.children], usual = arrange(spots().map(keyOf), ISLES.map((i) => i.slug));
-  const on = () => start.getAttribute('aria-pressed') === 'true';
   let drag;
 
   /** 換位置，每座島從原來的地方滑過去。from：島現在在畫面上的位置。 */
@@ -23,7 +23,7 @@ export default function isles() {
   const where = () => new Map(spots().map((x) => [x, x.getBoundingClientRect()]));
   function show() {
     const all = spots();
-    reset.hidden = !on() || all.every((x, i) => keyOf(x) === usual[i]);
+    reset.hidden = all.every((x, i) => keyOf(x) === usual[i]);
     all.forEach((x, i) => { const [back, next] = $$('[data-move]', x); back.disabled = !i; next.disabled = i === all.length - 1; });
   }
   function put(spot, to, from = where()) {
@@ -31,20 +31,13 @@ export default function isles() {
     box.insertBefore(spot, rest[to] || null);
     save(spots().map(keyOf)); slide(from); show();
     said.textContent = `${spot.dataset.name}排到第 ${to + 1} 個。`;
+    sorted?.();
   }
 
-  start.addEventListener('click', () => {
-    const now = !on();
-    start.setAttribute('aria-pressed', String(now)); start.textContent = now ? '完成' : '排列';
-    box.classList.toggle('arranging', now); how.hidden = !now; said.textContent = '';
-    for (const a of $$('.isle', box)) if (now) a.tabIndex = -1; else a.removeAttribute('tabindex');
-    show();
-  });
-  reset.addEventListener('click', () => { const from = where(); save([]); sort(usual); slide(from); show(); said.textContent = '排回原本的順序了。'; start.focus(); });
+  reset.addEventListener('click', () => { const from = where(); save([]); sort(usual); slide(from); show(); said.textContent = '排回原本的順序了。'; $('[data-move]:not(:disabled)', box).focus({ preventScroll: true }); });
   box.addEventListener('click', (e) => {
-    if (!on()) return;
     const button = e.target.closest('[data-move]');
-    if (!button) { e.preventDefault(); e.stopPropagation(); return; } // 排列的時候，點島不會離開這一頁，也不算點過
+    if (!button) return;
     const spot = button.closest('li');
     put(spot, spots().indexOf(spot) + Number(button.dataset.move));
     (button.disabled ? $('[data-move]:not(:disabled)', spot) : button)?.focus({ preventScroll: true }); // 搬動之後位置會跑掉
@@ -79,7 +72,7 @@ export default function isles() {
     if (keep && moved && to !== from) put(spot, to, seen); else slide(seen);
   }
   box.addEventListener('pointerdown', (e) => {
-    const spot = on() && !drag && e.isPrimary && e.button === 0 && !e.target.closest('button') && e.target.closest('li');
+    const spot = !drag && e.isPrimary && e.button === 0 && !e.target.closest('button') && e.target.closest('li');
     if (!spot) return;
     const all = spots(), at = all.map((x) => { const r = x.getBoundingClientRect(); return { left: r.left, top: r.top + scrollY }; }), from = all.indexOf(spot);
     drag = { spot, all, at, from, to: from, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY + scrollY, moved: false };
@@ -89,5 +82,5 @@ export default function isles() {
   document.addEventListener('pointermove', (e) => { if (drag?.id === e.pointerId) { Object.assign(drag, { x: e.clientX, y: e.clientY, moved: true }); follow(); } });
   document.addEventListener('pointerup', (e) => { if (drag?.id === e.pointerId) drop(true); });
   document.addEventListener('pointercancel', (e) => { if (drag?.id === e.pointerId) drop(false); });
-  if (saved().length) show();
+  show();
 }

@@ -1,6 +1,7 @@
 // 每一頁的內容。a 是建置時算好的檔名與插圖；a.view(s) 是整理過、卡片用的站。
 import { ISLES, SUBS, TAGS, elsewhere, isleOf, live, nextSites, withTag } from '../shared/data.js';
 import { BOOKMARK, OUT, card, row } from '../shared/card.js';
+import { PETS, STICKERS, isleSticker } from '../shared/play.js';
 import { WHYS } from '../shared/words.js';
 import { NAME, ORIGIN, esc, layout, searchForm } from './html.js';
 
@@ -58,17 +59,15 @@ ${ask(a)}`,
 }
 
 const ARROW = (d) => `<svg aria-hidden="true" focusable="false" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-/** 全部的島：有站的可以自己排順序；還沒有站的，點了去推薦第一個站。 */
+/** 全部的島。還沒有站的，點了去推薦第一個站。 */
 export function isleMap(a) {
   return layout(a, {
     page: 'isles', path: '/isles/', title: `全部的島｜${NAME}`,
-    desc: `${NAME}的 ${ISLES.length} 座島：${ISLES.map((i) => i.name).join('、')}。可以自己排順序，還沒有站的島等你推薦。`,
+    desc: `${NAME}的 ${ISLES.length} 座島：${ISLES.map((i) => i.name).join('、')}。還沒有站的島，等你推薦第一個。`,
     sea: `<main id="main" class="wrap chart">
-<div class="bar"><h1>全部的島</h1><button type="button" class="line needs-js" data-reset hidden>排回原本的</button><button type="button" class="line needs-js" data-arrange aria-pressed="false">排列</button></div>
-<p class="how" data-how hidden>拖動島，或按箭頭。順序只存在這台裝置。</p>
-<p class="vh" role="status" data-moved></p>
+<div class="bar"><h1>全部的島</h1><a class="needs-js" href="/my/#isles">換順序</a></div>
 <ul class="spots" data-ordered>
-${isles.map((i) => `<li data-key="${i.slug}" data-name="${i.name}"><a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}">${a.art[i.slug]}<span class="d">${i.name}</span><small>${withTag(i.name).length} 個站</small></a><div class="shift"><button type="button" data-move="-1" aria-label="${i.name}往前移">${ARROW('M9 2L3 8L9 14')}</button><button type="button" data-move="1" aria-label="${i.name}往後移">${ARROW('M3 2L9 8L3 14')}</button></div></li>`).join('\n')}
+${isles.map((i) => `<li data-key="${i.slug}"><a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}">${a.art[i.slug]}<span class="d">${i.name}</span><small>${withTag(i.name).length} 個站</small></a></li>`).join('\n')}
 </ul><script src="${a.first}"></script>
 ${waiting.length ? `<h2>還沒有站的島</h2>
 <p>點一座島，推薦它的第一個站。</p>
@@ -143,13 +142,27 @@ ${next.length ? `<h2 class="sub">下一站</h2>\n<ul class="next">${next.map((x)
   });
 }
 
-export function bookmarks(a) {
+const sticker = (a, x) => `<li data-sticker="${x.id}"><img src="${a.play['sticker-' + x.id]}" alt="" width="112" height="116" loading="lazy"><b>${x.name}</b><small>${x.how}</small></li>`;
+/** 我的：上面是小動物，下面四個分頁。內容都在這台裝置，所以整頁靠瀏覽器程式。 */
+export function my(a) {
   return layout(a, {
-    page: 'bookmarks', path: '/bookmarks/', title: `書籤｜${NAME}`, desc: '你存下來的知識網站。可以匯出成檔案或代碼，換手機、換電腦再匯入。', noindex: true,
-    body: `<main id="main" class="narrow inner">
-<h1 tabindex="-1">書籤</h1>
-<noscript><p>書籤需要打開瀏覽器的 JavaScript 才能用。</p></noscript>
-<div class="needs-js">
+    page: 'my', path: '/my/', title: `我的｜${NAME}`, desc: '你的書籤、看過的站、貼紙、島的順序，還有你養的小動物。都只存在這台裝置。', noindex: true,
+    sea: `<div class="wrap den">
+<h1>我的</h1>
+<noscript><p>這一頁需要打開瀏覽器的 JavaScript 才能用。</p></noscript>
+<section class="nest needs-js" data-nest aria-label="小動物" hidden>
+<div class="perch"><p class="bubble" role="status" data-bubble hidden></p><img class="ground" src="${a.play.home}" alt="" width="212" height="136"><button type="button" class="pal" data-pal><img alt="" width="120" height="120"></button></div>
+<div class="care"><h2 class="typed" data-pet-name></h2><p data-pet-state></p><p class="meter" data-meter aria-hidden="true"></p>
+<div class="do"><button type="button" class="big sunny" data-feed>餵小魚<span class="b" data-fish></span></button><a class="big white" href="/" data-get></a></div>
+<form data-name hidden><label for="petname">幫牠取個名字</label><div class="row"><input id="petname" type="text" maxlength="8" autocomplete="off"><button type="submit" class="line">好</button></div></form>
+<button type="button" class="plain" data-rename>改名字</button></div>
+</section>
+<section class="eggs needs-js" data-eggs hidden><h2>挑一顆蛋</h2><p>裡面是誰？去逛島，牠就會孵出來、慢慢長大。</p><div class="clutch">${Object.keys(PETS).map((k, i) => `<button type="button" data-egg="${k}" aria-label="第 ${i + 1} 顆蛋"><img src="${a.play['egg-' + k]}" alt="" width="120" height="120"></button>`).join('')}</div></section>
+<section class="crew needs-js" data-crew hidden><h2 class="vh">養過的小動物</h2><ul data-crew-list></ul></section>
+</div>`,
+    body: `<main id="main" class="narrow inner needs-js">
+<div class="chips" data-tabs>${[['marks', '書籤'], ['seen', '看過的'], ['stickers', '貼紙'], ['isles', '島的順序']].map(([k, v]) => `<a class="chip" href="#${k}">${v}</a>`).join('')}</div>
+<section id="marks" data-tab="marks" aria-label="書籤">
 <p class="hint" data-inapp hidden></p>
 <div class="kept">
 <ul class="saved" data-list></ul>
@@ -177,7 +190,27 @@ export function bookmarks(a) {
 <div data-done hidden><p class="d done" tabindex="-1" data-added></p><ul class="can" data-detail></ul><div class="two"><button type="button" class="big ink" data-ok>好</button><button type="button" class="big hollow" data-undo>復原這次匯入</button></div></div>
 </div>
 </section>
-</div>
+</section>
+<section id="seen" data-tab="seen" aria-label="看過的" hidden>
+<div data-seen></div>
+<p class="empty" data-seen-none hidden>還沒有。打開過的站會排在這裡，忘了名字也找得到。</p>
+<div class="wipe"><p role="status" data-seen-said></p><button type="button" class="plain" data-seen-undo hidden>復原</button><button type="button" class="plain" data-seen-clear>清掉看過的</button></div>
+</section>
+<section id="stickers" data-tab="stickers" aria-label="貼紙" hidden>
+<p data-sticker-count></p>
+<h2 class="sub">島的貼紙</h2>
+<ul class="album">${isles.map((i) => sticker(a, isleSticker(i))).join('')}</ul>
+<h2 class="sub">別的貼紙</h2>
+<ul class="album">${STICKERS.map((x) => sticker(a, x)).join('')}</ul>
+</section>
+<section id="isles" data-tab="isles" aria-label="島的順序" hidden>
+<div class="pond"><p>拖動島，或按箭頭。首頁會照這個順序排。</p>
+<p class="vh" role="status" data-moved></p>
+<ul class="spots arranging" data-ordered>
+${isles.map((i) => `<li data-key="${i.slug}" data-name="${i.name}"><div class="isle"><img class="art" src="${a.isles[i.slug]}" alt="" width="200" height="150" draggable="false"><span class="d">${i.name}</span></div><div class="shift"><button type="button" data-move="-1" aria-label="${i.name}往前移">${ARROW('M9 2L3 8L9 14')}</button><button type="button" data-move="1" aria-label="${i.name}往後移">${ARROW('M3 2L9 8L3 14')}</button></div></li>`).join('\n')}
+</ul><script src="${a.first}"></script>
+<button type="button" class="line" data-reset hidden>排回原本的</button></div>
+</section>
 </main>`,
   });
 }

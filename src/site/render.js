@@ -16,7 +16,7 @@ export function render(a) {
   for (const t of TAGS) if (withTag(t.name).length) out.set(`tag/${t.slug}/index.html`, pages.tag(a, t));
   for (const s of live) out.set(`site/${s.id}/index.html`, pages.site(a, s));
   out.set('isles/index.html', pages.isleMap(a));
-  out.set('bookmarks/index.html', pages.bookmarks(a));
+  out.set('my/index.html', pages.my(a));
   out.set('recommend/index.html', pages.recommend(a));
   out.set('404.html', pages.notFound(a));
   return out;
