@@ -6,7 +6,7 @@ export const ORIGIN = 'https://knowtopia.csiesheep.com';
 export const NAME = '知識烏托邦';
 
 const LENS = '<svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l5 5"/></svg>';
-const WAVE = '<svg class="wave" aria-hidden="true" focusable="false" viewBox="0 0 1200 20" preserveAspectRatio="none"><path d="M0 12C100 0 200 0 300 10S500 20 600 10S800 0 900 10S1100 20 1200 8V20H0Z" fill="#fff"/></svg>';
+const WAVE = '<svg class="wave" aria-hidden="true" focusable="false" viewBox="0 0 1200 20" preserveAspectRatio="none"><path d="M0 4C120 14 260 14 400 6S700 -2 840 6S1080 14 1200 4V20H0Z" fill="#8fdbe8" opacity=".55"/><path d="M0 12C100 0 200 0 300 10S500 20 600 10S800 0 900 10S1100 20 1200 8V20H0Z" fill="#fff"/></svg>';
 
 export const searchForm = `<form class="find" action="/" role="search"><label for="q" class="vh">找一個站</label>${LENS}<input id="q" name="q" type="search" placeholder="找站名、分類、作者" autocomplete="off" enterkeyhint="search" maxlength="60"></form>`;
 

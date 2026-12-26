@@ -12,10 +12,11 @@ const subsIn = (isle) => SUBS.filter((t) => live.some((s) => s.tags[0] === isle.
 const isles = ISLES.filter((i) => withTag(i.name).length);
 const cards = (a, list, { level = 3, first = 0, attrs = '', cls = '' } = {}) => `<div class="cards${cls}"${attrs}>\n${list.map((s, i) => card(a.view(s), a.slugs, { level, eager: i < first })).join('\n')}\n</div>`;
 
-const ROUTE = '<svg class="route" aria-hidden="true" focusable="false" viewBox="0 0 1160 56" preserveAspectRatio="none"><path d="M0 30C90 0 130 6 190 14S330 52 390 40S520 4 580 14S720 52 780 40S900 6 970 14S1070 44 1112 34" fill="none" stroke="#8fdbe8" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 10"/></svg><svg class="boat" aria-hidden="true" focusable="false" width="44" height="44" viewBox="0 0 44 44"><path d="M20 0V28H2Z" fill="#fff"/><path d="M24 6V28H38Z" fill="#ffcf3f"/><path d="M0 32H44L36 44H9Z" fill="#c9312a"/></svg>';
+const ROUTE = '<svg class="route" aria-hidden="true" focusable="false" viewBox="0 0 1160 56" preserveAspectRatio="none"><path d="M0 30C90 0 130 6 190 14S330 52 390 40S520 4 580 14S720 52 780 40S900 6 970 14S1070 44 1112 34" fill="none" stroke="#8fdbe8" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 10"/></svg>';
+const BOAT = '<svg class="boat" aria-hidden="true" focusable="false" width="44" height="44" viewBox="0 0 44 44"><path d="M20 0V28H2Z" fill="#fff"/><path d="M24 6V28H38Z" fill="#ffcf3f"/><path d="M0 32H44L36 44H9Z" fill="#c9312a"/></svg>';
 /** 首頁和島的頁面共用的上半部：標題、搜尋、一排島。lit：亮著的島；沒有就全部一樣亮。 */
 const shore = (a, slogan, lit = [], now = 'page') => `<div class="wrap hero">${slogan}${searchForm}</div>
-<nav class="wrap shore" aria-label="分類" data-browse>${ROUTE}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ' many' : ''}">
+<nav class="wrap shore" aria-label="分類" data-browse>${lit.length ? '' : ROUTE}${BOAT}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ' many' : ''}">
 ${isles.map((i) => `<a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}"${lit.includes(i) ? ` aria-current="${now}"` : ''}><img src="${a.isles[i.slug]}" alt="" width="200" height="150"><span class="d">${i.name}</span></a>`).join('\n')}
 </div></nav>
 `;
@@ -44,6 +45,7 @@ ${more ? `<button type="button" class="line unfold" data-unfold>看全部 ${live
 ${FOUND}
 </main>
 <div class="sun"><div class="wrap ask">
+<img src="${a.next}" alt="" width="200" height="150" loading="lazy">
 <div><h2>你也做了一個，<wbr>或看過一個好的？</h2><p>貼上網址就好，不用註冊。</p></div>
 <a class="big ink" href="/recommend/">推薦一個站</a>
 </div></div>`,
@@ -85,10 +87,10 @@ export function site(a, s) {
   const isle = isleOf(s), v = a.view(s), next = nextSites(s);
   return layout(a, {
     page: 'site', path: `/site/${s.id}/`, title: `${s.name}｜${NAME}`, desc: s.line + (s.can ? s.can.join('；') + '。' : ''), image: a.share[s.id],
+    sea: `<div class="wrap"><a class="back" href="/tag/${isle.slug}/"><svg aria-hidden="true" focusable="false" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2L3 8L9 14"/></svg><img src="${a.isles[isle.slug]}" alt="" width="200" height="150">回${isle.name}島</a></div>`,
     body: `<main id="main" class="wrap list" data-id="${s.id}" data-name="${esc(s.name)}">
-<a class="back" href="/tag/${isle.slug}/"><svg aria-hidden="true" focusable="false" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2L3 8L9 14"/></svg>回${isle.name}島</a>
-<div class="intro">
-<img class="cover" src="${v.wide}" alt="「${esc(s.name)}」的畫面" width="960" height="600">
+<div class="intro i-${isle.slug}">
+<img class="cover going" src="${v.wide}" alt="「${esc(s.name)}」的畫面" width="960" height="600">
 <div>
 <h1>${esc(s.name)}</h1>
 <p class="lead">${esc(s.line)}</p>
@@ -123,7 +125,7 @@ export function bookmarks(a) {
 <p class="hint" data-inapp hidden></p>
 <div class="kept">
 <ul class="saved" data-list></ul>
-<div data-empty hidden><p class="lead">還沒有書籤。看到喜歡的站，按一下書籤圖示就會收在這裡。</p><a class="big sunny" href="/">去逛逛</a></div>
+<div class="none" data-empty hidden><img src="${a.next}" alt="" width="200" height="150"><p class="lead">還沒有書籤。看到喜歡的站，按一下書籤圖示就會收在這裡。</p><a class="big sunny" href="/">去逛逛</a></div>
 <div class="undo" data-undo-bar hidden><span role="status" data-undo-said></span><button type="button" data-undo-drop>復原</button></div>
 </div>
 <section class="box">
@@ -175,5 +177,5 @@ export function recommend(a) {
 
 export const notFound = (a) => layout(a, {
   page: 'lost', path: '/404', title: `找不到這一頁｜${NAME}`, desc: '這個網址沒有東西。', noindex: true,
-  body: `<main id="main" class="narrow inner lost">${a.next}<h1>這裡沒有島</h1><p>網址可能打錯了，或這個站已經下架。</p><a class="big ink" href="/">回首頁</a></main>`,
+  body: `<main id="main" class="narrow inner lost"><img src="${a.next}" alt="" width="200" height="150"><h1>這裡沒有島</h1><p>網址可能打錯了，或這個站已經下架。</p><a class="big ink" href="/">回首頁</a></main>`,
 });

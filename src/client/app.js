@@ -1,5 +1,5 @@
 import bookmarks from './bookmarks.js';
-import { $ } from './dom.js';
+import { $, $$ } from './dom.js';
 import './ga.js';
 import home from './home.js';
 import recommend from './recommend.js';
@@ -18,6 +18,13 @@ for (const type of ['click', 'auxclick']) {
     went.add(id); track('out', id);
   });
 }
+// 換頁時，點的那張封面會移到介紹頁的位置（樣式 .going；不支援的瀏覽器就直接換頁）
+document.addEventListener('click', (e) => {
+  const to = e.target.closest('a[href^="/site/"]')?.closest('.card,.row-site')?.querySelector('img');
+  if (!to) return;
+  for (const x of $$('.going')) x.classList.remove('going');
+  to.classList.add('going');
+});
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-isle]:not([aria-current])'); if (a) track('isle', a.dataset.isle); });
 // 島多到要左右滑的時候，讓亮著的那座出現在畫面上
 const isles = $('.isles.many'), lit = isles && $('[aria-current]', isles);

@@ -16,6 +16,9 @@ export function paint(root = document) {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-save]');
-  if (b && store.toggle(b.dataset.save)) track('save', b.dataset.save);
+  if (!b) return;
+  const on = store.toggle(b.dataset.save);
+  b.classList.toggle('pop', on); // 收進來時跳一下
+  if (on) track('save', b.dataset.save);
 });
 store.onChange(() => paint());

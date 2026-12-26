@@ -25,7 +25,8 @@ async function run([name, options, fn, start = () => serve({ worker })]) {
   const context = await browser.newContext({ locale: 'zh-TW', timezoneId: 'Asia/Taipei', acceptDownloads: true, ...options });
   const page = await context.newPage(), errors = [];
   page.setDefaultTimeout(5000);
-  page.on('pageerror', (e) => errors.push(e.message));
+  // 換頁動畫還沒開始就又換頁，Chromium 會取消它並丟這一句；頁面照樣換過去，網頁自己也攔不到
+  page.on('pageerror', (e) => { if (!/^Transition was aborted because of invalid state\. ViewTransition opt-in disabled$/.test(e.message)) errors.push(e.message); });
   page.on('console', (m) => { if (m.type() === 'error' && !options.expectErrors) errors.push(m.text()); });
   try {
     await fn({ page, context, site, go: (p) => page.goto(site.url + p), text: (s) => page.locator(s).innerText(), events: async () => { await page.waitForTimeout(450); return site.db.rows('SELECT t, k, ref, dev FROM events'); } });
@@ -335,6 +336,14 @@ check('推薦：空的、已收錄的、斷線', { ...DESK, expectErrors: true }
 check('自己測試時不記統計', DESK, async ({ page, go, events }) => {
   await go('/?internal=1'); await page.click('[data-save=usanp]'); await go('/site/fortune/');
   assert.deepEqual(await events(), []);
+});
+check('會動的都只動一次、5 秒內停；要求少動畫的人看不到', DESK, async ({ page, go }) => {
+  const moving = () => page.evaluate(() => document.getAnimations().map((a) => { const t = a.effect.getComputedTiming(); return [t.iterations, t.endTime <= 5000]; }));
+  await go('/');
+  const now = await moving();
+  assert.ok(now.length > 0 && now.every(([times, short]) => times === 1 && short), JSON.stringify(now));
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload();
+  assert.deepEqual(await moving(), []);
 });
 check('只用鍵盤也能操作', DESK, async ({ page, go }) => {
   await go('/');

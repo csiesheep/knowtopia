@@ -39,7 +39,8 @@ export function track(t, k) {
   if (internal) return;
   queue.push(k ? { t, k } : { t });
   clearTimeout(timer);
-  timer = setTimeout(flush, 300);
+  // 打開網站、點島之後常常馬上離開這一頁，等一下再送偶爾會掉
+  if (t === 'out' || t === 'isle') flush(true); else timer = setTimeout(flush, 300);
 }
 addEventListener('pagehide', () => flush(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });

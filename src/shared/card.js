@@ -8,7 +8,7 @@ export const OUT = '<svg aria-hidden="true" focusable="false" width="14" height=
 /** 直接到作者的網站。data-out 會記一次「點出去」。 */
 export const openLink = (s) => `<a class="open" href="${esc(s.url)}" target="_blank" rel="noopener" data-out="${s.id}" aria-label="打開「${esc(s.name)}」，開新分頁">打開${OUT}</a>`;
 
-export const card = (s, slugs, { eager = false, level = 3 } = {}) => `<article class="card" data-site="${s.id}">
+export const card = (s, slugs, { eager = false, level = 3 } = {}) => `<article class="card i-${s.isle}" data-site="${s.id}">
 <picture><source media="(max-width:700px)" srcset="${s.tall}" width="432" height="540"><img src="${s.wide}" alt="" width="960" height="600"${eager ? '' : ' loading="lazy"'} decoding="async"></picture>
 <div class="card-text">
 <div class="card-top"><h${level}><a class="card-link" href="/site/${s.id}/">${esc(s.name)}</a></h${level}><button type="button" class="save" data-save="${s.id}" aria-pressed="false" aria-label="加書籤：${esc(s.name)}">${BOOKMARK}</button></div>
