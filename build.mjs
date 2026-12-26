@@ -50,6 +50,7 @@ const fontUrl = asset('dist/assets', 'huninn.woff2', font);
 const a = {
   shots, isles: svg, font: fontUrl,
   css: asset('dist/assets', 'site.css', await css(read('src/site/styles.css').replace('FONT', fontUrl) + tagColors)),
+  noscript: asset('dist/assets', 'noscript.css', await css(read('src/site/noscript.css'))),
   js: asset('dist/assets', 'site.js', await bundle('src/client/app.js')),
   icon: asset('dist/assets', 'icon.svg', read('assets/icon.svg')),
   touch: asset('dist/assets', 'touch.png', await sharp(Buffer.from(read('assets/icon.svg').replace(' rx="14"', '')), { density: 300 }).resize(180, 180).png().toBuffer()),
