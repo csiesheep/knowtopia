@@ -1,0 +1,17 @@
+{
+  "name": "knowtopia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test tests/*.test.js",
+    "check:page": "node build.mjs && node tests/page.mjs",
+    "check:workers": "node build.mjs && node tests/workers.mjs",
+    "deploy": "npm test && npm run check:page && npm run check:workers && npx wrangler@4 deploy && npx wrangler@4 deploy -c admin/wrangler.jsonc"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "sharp": "^0.34.4"
+  }
+}

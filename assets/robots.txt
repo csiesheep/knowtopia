@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://knowtopia.csiesheep.com/sitemap.xml
+Sitemap: https://knowtopia.csiesheep.com/fortune/sitemap.xml
+Sitemap: https://knowtopia.csiesheep.com/usanp/sitemap.xml
+Sitemap: https://knowtopia.csiesheep.com/3dwiki/sitemap.xml
