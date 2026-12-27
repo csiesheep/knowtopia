@@ -1,6 +1,6 @@
 // 兩個 Worker 在真的執行環境（workerd）加本機 D1 上跑一遍。tests/d1.mjs 是一般的 SQLite，有些 D1 的限制只有這裡看得到。
 // 用法：npm run check:workers 。每日檢查那一步會真的連到收錄的站各一次。
-import { execFile, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
@@ -8,6 +8,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import assert from 'node:assert/strict';
 import { AUD, EMAIL, signer } from './jwt.mjs';
+import { NPX } from '../tools/npx.mjs';
 
 const cwd = path.join(import.meta.dirname, '..'), state = mkdtempSync(path.join(tmpdir(), 'knowtopia-')), run = promisify(execFile);
 const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' };
@@ -17,7 +18,7 @@ await new Promise((ok) => certs.listen(0, ok));
 const TEAM = `http://localhost:${certs.address().port}`;
 
 function dev(name, port, args) {
-  const p = spawn('npx', ['wrangler@4', 'dev', '--port', port, '--inspector-port', port + 100, '--persist-to', state, ...args], { cwd, env, detached: true });
+  const p = spawn(NPX[0], [...NPX.slice(1), 'wrangler@4', 'dev', '--port', port, '--inspector-port', port + 100, '--persist-to', state, ...args], { cwd, env, detached: process.platform !== 'win32', windowsHide: true });
   logs[name] = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { logs[name] += d; });
   kids.push(p);
   return `http://localhost:${port}`;
@@ -26,10 +27,10 @@ async function up(url) {
   for (let i = 0; i < 120; i++) { try { return await fetch(url); } catch { await new Promise((r) => setTimeout(r, 300)); } }
   throw new Error('起不來 ' + url);
 }
-function stop() { for (const k of kids.splice(0)) { try { process.kill(-k.pid, 'SIGTERM'); } catch { /* 已經停了 */ } } }
+function stop() { for (const k of kids.splice(0)) { try { if (process.platform === 'win32') execFileSync('taskkill', ['/pid', String(k.pid), '/T', '/F'], { stdio: 'ignore' }); else process.kill(-k.pid, 'SIGTERM'); } catch { /* 已經停了 */ } } }
 
 try {
-  await run('npx', ['wrangler@4', 'd1', 'migrations', 'apply', 'knowtopia', '--local', '--persist-to', state], { cwd, env });
+  await run(NPX[0], [...NPX.slice(1), 'wrangler@4', 'd1', 'migrations', 'apply', 'knowtopia', '--local', '--persist-to', state], { cwd, env });
   const A = dev('公開', 8821, []);
   await up(A); // 一個一個起來：同時打開同一個本機資料庫，忙的時候會鎖住
   const B = dev('管理', 8822, ['-c', 'admin/wrangler.jsonc', '--test-scheduled', '--var', `ACCESS_AUD:${AUD}`, '--var', `ACCESS_TEAM:${TEAM}`, '--var', `OWNER_EMAIL:${EMAIL}`]);
@@ -64,6 +65,7 @@ try {
   assert.equal((await post('reports', { site: 'usanp', act: 'fix', note: '改字' })).reports[0].act, 'fix');
   await post('broken', { site: 'usanp', act: 'none' });
   await ask('GET', B + '/__scheduled?cron=*');
+  for (let i = 0; i < 40 && !logs['管理'].includes('"usanp":'); i++) await new Promise((r) => setTimeout(r, 250)); // 紀錄可能晚一點才印出來（Windows）
   assert.match(logs['管理'], /"usanp":/, '每日檢查有跑完');
   // 更新工具
   stop(); await new Promise((r) => setTimeout(r, 1500));
@@ -71,7 +73,7 @@ try {
   const q = JSON.parse(await queue());
   assert.deepEqual([q.要上架.length, q.要上架[0].main, q.要上架[0].notes, q.回報.length, q.回報[0].act_note], [1, '科普', '橋怎麼蓋', 1, '改字']);
   // 印出來之後又改按下架：--done 不可以把它當作做完
-  const sql = (command) => run('npx', ['wrangler@4', 'd1', 'execute', 'knowtopia', '--local', '--persist-to', state, '--command', command], { cwd, env });
+  const sql = (command) => run(NPX[0], [...NPX.slice(1), 'wrangler@4', 'd1', 'execute', 'knowtopia', '--local', '--persist-to', state, '--command', command], { cwd, env });
   await sql("UPDATE reports SET act = 'off', acted_at = acted_at + 1");
   assert.match(await queue('--done'), /這些按了上架，但網站資料裡沒有[^]*example\.com\/bridges/);
   assert.equal(JSON.parse(await queue()).回報[0].act, 'off');
@@ -81,4 +83,4 @@ try {
 } catch (e) {
   console.log(String(e.stack || e)); for (const [n, l] of Object.entries(logs)) console.log(`--- ${n}\n` + l.split('\n').filter((x) => /rror/.test(x)).slice(0, 10).join('\n'));
   process.exitCode = 1;
-} finally { stop(); certs.close(); rmSync(state, { recursive: true, force: true }); }
+} finally { stop(); certs.close(); rmSync(state, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); }

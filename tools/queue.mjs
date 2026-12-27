@@ -8,10 +8,11 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { SITES } from '../src/shared/data.js';
 import { normUrl } from '../src/shared/url.js';
+import { NPX } from './npx.mjs';
 
 const local = process.env.LOCAL; // 測試用：本機 D1 的資料夾
 const root = path.join(import.meta.dirname, '..'), file = path.join(local || root, '.queue.json');
-const sql = (command) => JSON.parse(execFileSync('npx', ['wrangler@4', 'd1', 'execute', 'knowtopia', ...(local ? ['--local', '--persist-to', local] : ['--remote']), '--json', '--command', command], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }))[0].results;
+const sql = (command) => JSON.parse(execFileSync(NPX[0], [...NPX.slice(1), 'wrangler@4', 'd1', 'execute', 'knowtopia', ...(local ? ['--local', '--persist-to', local] : ['--remote']), '--json', '--command', command], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }))[0].results;
 /** 決定按下去的時間也要一樣，後來改按別的就不算做完。 */
 const which = (list) => list.map(([site, at]) => { if (!/^[a-z0-9-]+$/.test(site) || !Number.isInteger(at)) throw new Error('奇怪的資料 ' + site); return `(site = '${site}' AND acted_at = ${at})`; }).join(' OR ');
 const known = new Map(SITES.flatMap((s) => [s.url, ...(s.oldUrls || [])].map((u) => [normUrl(u), s])));

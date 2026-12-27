@@ -8,7 +8,7 @@ import { facts } from '../src/site/pages.js';
 import { cover } from '../tools/shot.mjs';
 
 const dist = path.join(import.meta.dirname, '../dist');
-const files = readdirSync(dist, { recursive: true }).filter((f) => f.endsWith('.html'));
+const files = readdirSync(dist, { recursive: true }).map((f) => f.replaceAll(path.sep, '/')).filter((f) => f.endsWith('.html'));
 const html = Object.fromEntries(files.map((f) => [f, readFileSync(path.join(dist, f), 'utf8')]));
 const there = (url) => { const p = url.split(/[?#]/)[0]; return existsSync(path.join(dist, p.endsWith('/') ? p + 'index.html' : p)); };
 
