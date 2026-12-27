@@ -79,7 +79,7 @@ const a = {
   ...await site(),
   first: asset('dist/assets', 'first.js', await bundle('src/client/first.js', 'iife')),
   icon: asset('dist/assets', 'icon.svg', read('assets/icon.svg')),
-  touch: asset('dist/assets', 'touch.png', await sharp(Buffer.from(read('assets/icon.svg').replace(' rx="14"', '')), { density: 300 }).resize(180, 180).png().toBuffer()),
+  touch: asset('dist/assets', 'touch.png', await sharp(Buffer.from(read('assets/icon.svg').replace(' rx="15"', '')), { density: 300 }).resize(180, 180).png().toBuffer()),
   og: asset('dist/assets', 'og.jpg', readFileSync(at('assets/og.jpg'))),
 };
 const pages = render(a);
@@ -97,10 +97,11 @@ const missing = [...displayChars([...pages.values(), adminHtml])].filter((c) => 
 if (missing.length) stop('標題字型少了這些字，請執行 node tools/font.mjs：', [missing.join('')]);
 
 put('dist/sitemap.xml', sitemap(share));
-// 搜尋結果旁邊的小圖示，和不認得 SVG 圖示的瀏覽器用：一個只裝一張 48×48 PNG 的 .ico
-const dot = await sharp(Buffer.from(read('assets/icon.svg')), { density: 300 }).resize(48, 48).png().toBuffer(), ico = Buffer.alloc(22);
-ico.writeUInt16LE(1, 2); ico.writeUInt16LE(1, 4); ico[6] = 48; ico[7] = 48; ico.writeUInt16LE(1, 10); ico.writeUInt16LE(32, 12); ico.writeUInt32LE(dot.length, 14); ico.writeUInt32LE(22, 18);
-put('dist/favicon.ico', Buffer.concat([ico, dot]));
+// 搜尋結果旁邊的小圖示，和不認得 SVG 圖示的瀏覽器用：16、32、48 三種大小的 PNG 裝成一個 .ico
+const sizes = [16, 32, 48], dots = await Promise.all(sizes.map((s) => sharp(Buffer.from(read('assets/icon.svg')), { density: 300 }).resize(s, s).png().toBuffer())), ico = Buffer.alloc(6 + 16 * sizes.length);
+ico.writeUInt16LE(1, 2); ico.writeUInt16LE(sizes.length, 4);
+sizes.forEach((s, i) => { const o = 6 + 16 * i; ico[o] = ico[o + 1] = s; ico.writeUInt16LE(1, o + 4); ico.writeUInt16LE(32, o + 6); ico.writeUInt32LE(dots[i].length, o + 8); ico.writeUInt32LE(ico.length + dots.slice(0, i).reduce((n, d) => n + d.length, 0), o + 12); });
+put('dist/favicon.ico', Buffer.concat([ico, ...dots]));
 copyFileSync(at('assets/robots.txt'), at('dist/robots.txt'));
 copyFileSync(at('assets/_headers'), at('dist/_headers'));
 copyFileSync(at('assets/_redirects'), at('dist/_redirects'));

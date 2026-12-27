@@ -63,7 +63,9 @@ test('搜尋引擎讀的：標題有別人會搜的詞、說明不重複、結�
     for (const x of s.more) assert.ok(h.includes(x), s.id); for (const [name, to] of s.start || []) assert.ok(h.includes(`href="${startUrl(s, to).replace(/&/g, '&amp;')}"`), name);
     const { width, height } = await sharp(path.join(dist, new URL(h.match(/og:image" content="([^"]+)"/)[1]).pathname)).metadata(); assert.ok(h.includes(`og:image:width" content="${width}"`) && h.includes(`og:image:height" content="${height}"`), s.id);
   }
-  const ico = readFileSync(path.join(dist, 'favicon.ico')); assert.equal(ico.readUInt16LE(2), 1); assert.equal((await sharp(ico.subarray(22)).metadata()).width, 48);
+  const ico = readFileSync(path.join(dist, 'favicon.ico')); assert.equal(ico.readUInt16LE(2), 1); assert.equal(ico.readUInt16LE(4), 3);
+  for (const [i, s] of [16, 32, 48].entries()) { const o = 6 + 16 * i, from = ico.readUInt32LE(o + 12); assert.equal(ico[o], s); assert.equal((await sharp(ico.subarray(from, from + ico.readUInt32LE(o + 8))).metadata()).width, s); }
+  const touch = readdirSync(path.join(dist, 'assets')).find((f) => f.startsWith('touch-')); assert.ok(touch); assert.ok((await sharp(path.join(dist, 'assets', touch)).stats()).isOpaque, '主畫面圖示的四個角不能透明');
   const map = readFileSync(path.join(dist, 'sitemap.xml'), 'utf8'); for (const [, img] of map.matchAll(/<image:loc>([^<]+)/g)) assert.ok(there(new URL(img).pathname), img); assert.equal((map.match(/<image:loc>/g) || []).length, live.length);
 });
 test('robots.txt 列出同一個網域的四份 sitemap', () => {
