@@ -75,4 +75,4 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 - 零件要寫清楚轉動的中心（`transform-origin`），不然會繞著左上角飛走。
 - svg 裡的 id 在每座島之間不能重複，因為它們會出現在同一頁。
 - 島的順序是每個人自己排的（`src/client/order.js`），只存在那台裝置。`first.js` 趁畫面出來之前先排好，才不會閃一下。
-- 首頁預設大島，每個人可以自己換成小島；關動畫、關小動物也是（`src/client/look.js`），寫成 `<html>` 的 `look-big`、`look-calm`、`look-nopets`。JS 要動東西之前看 `still.matches`，它兩種「不要動」都算。
+- 首頁在手機和平板預設大島（手機左右滑），電腦預設小島，每個人可以自己換；關動畫、關小動物也是（`src/client/look.js`），寫成 `<html>` 的 `look-big`、`look-calm`、`look-nopets`。JS 要動東西之前看 `still.matches`，它兩種「不要動」都算。
