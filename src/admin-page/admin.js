@@ -82,11 +82,11 @@ function recItem(r) {
   const reason = reasons();
   li.append(
     h('div', { class: 'row', role: 'group', 'aria-label': '主標籤' }, h('span', {}, '哪座島'), ...ISLES.map((i) => pick('radio', i.name, i.name === guess)), main),
-    h('div', { class: 'row', role: 'group', 'aria-label': '細分標籤' }, h('span', {}, '細分'), ...subNames.map((n) => pick('checkbox', n, r.tags.includes(n))), sub),
+    h('div', { class: 'row', role: 'group', 'aria-label': '細分標籤' }, h('span', {}, '細分'), ...subNames.map((n) => pick('checkbox', n, n !== guess && r.tags.includes(n))), sub),
     h('div', { class: 'row' }, button('上架', () => {
       const isle = main.value.trim() || $('input[type=radio]:checked', li)?.value;
       if (!isle) return say(`先選「${r.url_norm}」要放在哪座島。`);
-      const subs = [...new Set([...$$('input[type=checkbox]:checked', li).map((x) => x.value), ...sub.value.split(/[、,，\s]+/).filter(Boolean)])], long = [isle, ...subs].find((x) => [...x].length > TAG_MAX);
+      const subs = [...new Set([...$$('input[type=checkbox]:checked', li).map((x) => x.value), ...sub.value.split(/[、,，\s]+/).filter(Boolean)])].filter((x) => x !== isle), long = [isle, ...subs].find((x) => [...x].length > TAG_MAX);
       if (long) return say(`「${long}」太長了，標籤最多 ${TAG_MAX} 個字。`);
       if (subs.length > SUBS_MAX) return say(`細分標籤最多 ${SUBS_MAX} 個。`);
       return send({ act: 'approve', main: isle, subs });

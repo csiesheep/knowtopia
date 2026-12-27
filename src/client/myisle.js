@@ -194,7 +194,7 @@ export default function myisle() {
       $('[data-tray-say]').textContent = '點一顆蛋，先看看裡面是誰。';
       shelf.replaceChildren(...wait(s).map((k) => card({ 'data-id': k, 'data-egg': k, 'aria-pressed': String(now?.k === k) }, art('egg-' + k), PETS[k], now?.k === k && '現在這顆')));
     } else if (mode === 'fix') {
-      const have = Object.keys(THINGS).filter((id) => s.have[id] && !s.gifts.includes(id)), out = (id) => s.home.put.some((x) => x[0] === id), lack = Object.keys(THINGS).filter((id) => !s.have[id]);
+      const have = Object.keys(THINGS).filter((id) => s.have[id] && !s.gifts.includes(id)), out = (id) => s.home.put.some((x) => x[0] === id), lack = Object.keys(THINGS).filter((id) => !s.have[id] && (!THINGS[id][1] || SITES.some((x) => !x.off && x.isle === THINGS[id][1]))); // 還沒開放的島，東西先不說
       const full = rules.full(s), n = `擺了 ${s.home.put.length}/${ROOM} 樣。`;
       $('[data-tray-say]').textContent = hold ? `${THINGS[hold][0]}要跟哪一樣換？點島上的東西。` : picked ? name : n + (have.every(out) ? '點島上的東西，再點要放的地方。用拖的也可以。' : full ? '點一樣新的，就能跟島上的換。' : '點一樣東西，把它擺到島上。');
       shelf.replaceChildren(...have.filter((id) => !out(id)).map((id) => card({ 'data-id': id, 'data-take': id, 'aria-pressed': full && String(hold === id) }, art('t-' + id), THINGS[id][0])),

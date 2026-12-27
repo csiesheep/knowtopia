@@ -238,6 +238,7 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 
 /* 大島（原本就是）：首頁的島鋪滿第一個畫面，一高一低；設定可以換成小島。島的頁面還是一排，站才不會被推到下面 */
 .look-big [data-page=home] :is(.isles,.many){flex-wrap:wrap;justify-content:center;gap:10px 5%;max-width:980px;margin:6px auto 0;padding:0;overflow:visible;pointer-events:auto}.look-big [data-page=home] .isle{flex:0 0 28%;font-size:25px}.look-big [data-page=home] .isle:nth-child(even){margin-top:34px}.look-big .route{display:none}
+.look-big [data-page=home] .fuller{gap:4px 3%;max-width:1000px}.look-big [data-page=home] .fuller .isle{flex-basis:22%}.look-big [data-page=home] .packed{gap:2px 2%;max-width:1160px}.look-big [data-page=home] .packed .isle{flex-basis:15%;font-size:20px}.look-big [data-page=home] :is(.fuller,.packed) .isle:nth-child(even){margin-top:22px}
 .look-big [data-page=home] .cruise{left:0;right:0;top:auto;bottom:0}
 /* 設定關掉動畫、關掉小動物 */
 .look-calm *,.look-calm *::before,.look-calm *::after{animation:none!important;transition:none!important}.look-calm{scroll-behavior:auto}.look-calm::view-transition-group(*),.look-calm::view-transition-old(*),.look-calm::view-transition-new(*){animation:none!important}
@@ -247,7 +248,7 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 @media(hover:hover){.card:hover{box-shadow:0 0 0 2px var(--edge),0 10px 24px rgba(16,35,58,.14);transform:translateY(-3px)}.card:hover img{transform:scale(1.04)}.card:hover .card-link{color:var(--link)}.card:hover .open,.card .open:hover{background:var(--link);color:#fff}}
 @media(min-width:701px){.logo{width:270px}.top{padding-top:14px}.slogan{font-size:18px}.motto a{font-size:16px}}
 @media(min-width:1001px){.hero{grid-template-columns:minmax(0,1fr) 420px;align-items:center;gap:12px 40px;padding-top:4px}.motto{gap:22px}.slogan{margin:0}
-.many{flex-wrap:wrap;justify-content:center;gap:6px 14px;max-width:1160px}.many .isle{flex:0 0 calc((100% - (var(--c) - 1)*14px)/var(--c))}.c6{--c:6}.c7{--c:7}.c8{--c:8}.c5{--c:5}.c9{--c:9}.c10{--c:10}}
+.many{flex-wrap:wrap;justify-content:center;gap:6px 14px;max-width:1160px}.many .isle{flex:0 0 calc((100% - (var(--c) - 1)*14px)/var(--c))}.c6{--c:6}.c7{--c:7}.c8{--c:8}.c5{--c:5}.c9{--c:9}.c10{--c:10}.c11{--c:11}.c12{--c:12}}
 @media(max-width:1000px){.two-up{gap:0 28px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{gap:20px 28px}.intro h1{font-size:32px}.next{grid-template-columns:minmax(0,1fr)}
 .many{overflow:auto hidden;scrollbar-width:none;margin:-26px -20px 0;padding:26px 20px 0;pointer-events:none}.many .isle{flex:0 0 calc((100% - 80px)/5.5);pointer-events:auto}}
 @media(max-width:700px){
@@ -262,6 +263,7 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 .trips{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.trips a{padding:10px 6px 8px}
 .finding .motto{display:none}
 .look-big [data-page=home] :is(.isles,.many){gap:6px 4%;margin:2px 0 0}.look-big [data-page=home] .isle{flex:0 0 47%;font-size:21px}.look-big [data-page=home] .isle:last-child:nth-child(odd){margin-top:-18px}
+.look-big [data-page=home] .fuller{gap:4px 2%}.look-big [data-page=home] .fuller .isle{flex-basis:31%;font-size:18px}.look-big [data-page=home] .packed{gap:2px 1%}.look-big [data-page=home] .packed .isle{flex-basis:24%;font-size:15px}.look-big [data-page=home] :is(.fuller,.packed) .isle{margin-top:0}.look-big [data-page=home] :is(.fuller,.packed) .isle:nth-child(even){margin-top:16px}
 .cards{grid-template-columns:minmax(0,1fr);gap:12px}
 .card{display:grid;grid-template-columns:116px minmax(0,1fr)}.card picture,.card img{height:100%}.card img{aspect-ratio:auto}
 .intro,.two-up,.what ul{grid-template-columns:minmax(0,1fr)}.intro h1{font-size:28px}.what{margin-top:32px}

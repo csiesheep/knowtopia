@@ -8,7 +8,8 @@ import { NAME, ORIGIN, SITE, esc, layout, searchForm, trail } from './html.js';
 export const FOLD = 12; // 新上架先顯示幾個
 const FILTER_MIN = 4;   // 站少於這個數，標籤頁不顯示篩選
 const ONE_ROW = 5;      // 島超過這個數，手機改成左右滑，電腦排得更密
-const WIDE_ROW = 8;     // 島超過這個數，電腦排成兩列
+const WIDE_ROW = 8;     // 島超過這個數，電腦排成兩列；大島也多排一欄。島的頁面盡量維持一列，站才不會被推到下面
+const PACKED = 12;      // 島超過這個數，大島再多排一欄，手機第一個畫面才放得下
 
 const subsIn = (isle) => SUBS.filter((t) => live.some((s) => s.tags[0] === isle.name && s.tags.includes(t.name)));
 /** 一座島：下面是散開的水波和過來的浪，上面是沖上沙灘的水和水花。 */
@@ -23,7 +24,7 @@ const BOAT = '<svg class="boat" aria-hidden="true" focusable="false" viewBox="0 
     島直接畫在頁面裡，選中的時候零件才動得起來。小船在首頁來回開，選了島就停在那座島旁邊。
     a.first 是很小的一支程式，趁畫面還沒出來先照這個人排過的順序排好。 */
 const shore = (a, lit = [], now = 'page') => `<div class="wrap hero"><div class="motto"><p class="slogan d">${SLOGAN}</p><a href="/isles/">全部的島</a></div>${searchForm}</div>
-<nav class="wrap shore" aria-label="分類" data-browse>${lit.length ? '' : `${ROUTE}<div class="cruise"><div class="tide">${BOAT}</div></div>`}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ` many c${isles.length > WIDE_ROW ? Math.ceil(isles.length / 2) : isles.length}` : ''}" data-ordered>
+<nav class="wrap shore" aria-label="分類" data-browse>${lit.length ? '' : `${ROUTE}<div class="cruise"><div class="tide">${BOAT}</div></div>`}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ` many c${isles.length > (lit.length ? PACKED : WIDE_ROW) ? Math.ceil(isles.length / 2) : isles.length}${isles.length > PACKED ? ' packed' : isles.length > WIDE_ROW ? ' fuller' : ''}` : ''}" data-ordered>
 ${isles.map((i) => `<a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}"${lit.includes(i) ? ` aria-current="${now}"` : ''}>${afloat(a, i.slug)}<span class="d">${i.name}</span>${i === lit[0] ? BOAT : ''}</a>`).join('\n')}
 </div><script src="${a.first}"></script></nav>
 `;

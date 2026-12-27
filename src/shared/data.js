@@ -8,8 +8,12 @@ export const TAGS = [...ISLES, ...SUBS];
 export const tagOf = (name) => TAGS.find((t) => t.name === name);
 export const isleOf = (site) => ISLES.find((i) => i.name === site.tags[0]);
 const isleAt = (s) => ISLES.findIndex((i) => i.name === s.tags[0]);
-/** 上架中的，新到舊；同一天照島的順序，同一座島照檔案裡的順序。 */
-export const inOrder = (sites) => sites.filter((s) => !s.off).sort((a, b) => (a.added < b.added ? 1 : a.added > b.added ? -1 : isleAt(a) - isleAt(b)));
+/** 上架中的，新到舊；同一天的照島的順序一座島輪流出一個，才不會連著好幾個都是同一座島。同一座島照檔案裡的順序。 */
+export function inOrder(sites) {
+  const seen = {}, turn = new Map();
+  const on = sites.filter((s) => !s.off); for (const s of on) { const k = s.added + s.tags[0]; turn.set(s, seen[k] = (seen[k] ?? -1) + 1); }
+  return on.sort((a, b) => (a.added < b.added ? 1 : a.added > b.added ? -1 : turn.get(a) - turn.get(b) || isleAt(a) - isleAt(b)));
+}
 export const live = inOrder(SITES);
 export const withTag = (name) => live.filter((s) => s.tags.includes(name));
 /** 別座島的站：從這座島的下一座開始，一座輪流拿一個。 */

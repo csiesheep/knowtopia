@@ -33,14 +33,14 @@ test('同一個網域的兩頁是兩個站', () => {
   assert.equal(find('https://vowel-forest-oscar.royalmatch64.chatgpt.site/chinese/strokes/?lesson=1'), 'stroke-dino');
 });
 test('第一個標籤是島，其他是細分', () => {
-  assert.deepEqual(withTag('中文').map((s) => s.id), ['stroke-dino', 'little-poet']);
+  assert.deepEqual(withTag('中文').map((s) => s.id), ['kids-chinese', 'hanzi-practice', 'learning-island', 'stroke-dino', 'little-poet']);
   assert.deepEqual(withTag('唐詩').map((s) => s.id), ['little-poet']);
   assert.ok(live.every(isleOf));
 });
-test('島的順序是中文、英文、科普、旅遊、算命；同一天上架的站照島排', () => {
+test('島的順序是中文、英文、科普、旅遊、算命；同一天上架的站照島輪流排', () => {
   assert.deepEqual(ISLES.slice(0, 5).map((i) => i.name), ['中文', '英文', '科普', '旅遊', '算命']);
   const s = (id, isle, added = '2026-12-26') => ({ id, tags: [isle], added });
-  assert.deepEqual(inOrder([s('a', '算命'), s('b', '中文'), s('c', '中文'), s('d', '算命', '2026-12-27'), { ...s('e', '英文'), off: true }]).map((x) => x.id), ['d', 'b', 'c', 'a']);
+  assert.deepEqual(inOrder([s('a', '算命'), s('b', '中文'), s('c', '中文'), s('d', '算命', '2026-12-27'), { ...s('e', '英文'), off: true }]).map((x) => x.id), ['d', 'b', 'a', 'c']);
 });
 test('下一站：同一座島的先，不夠再從後面的島各拿一個，不會有自己', () => {
   const s = (id, isle) => ({ id, tags: [isle] });
