@@ -36,7 +36,6 @@ const adopt = async (page, k) => { await tap(page, `[data-egg=${k}]`); await pag
 /** 首頁上的島：有站的才出現。MORE 是最早那五座以外，後來才加的。 */
 const HOME = ISLES.filter((i) => live.some((x) => x.tags[0] === i.name)).map((i) => i.name), MORE = HOME.slice(5);
 const CLOSED = Object.keys(THINGS).filter((id) => THINGS[id][1] && !ISLES.some((i) => i.slug === THINGS[id][1] && HOME.includes(i.name))); // 還沒開放的島的裝飾
-const COLS = HOME.length > 12 ? 4 : HOME.length > 8 ? 3 : 2, BIG_ISLE = { 2: 150, 3: 105, 4: 80 }[COLS]; // 大島在手機上一排幾座、每座至少多寬
 const FULL = { got: { boat: '2026-12-26', lens: '2026-12-26', sun: '2026-12-26' }, have: Object.fromEntries('palm flowers lantern bus rocket tent cat pond castle pavilion lamp'.split(' ').map((x) => [x, '2026-12-26'])), gifts: ['lamp'], fish: 3, days: 3, day: '2026-12-26', today: 2, found: 1, egg: 1, pets: [{ k: 'fox', n: '我是船長小寶貝喔', f: 15, t: 1, h: 'captain', d: ['2026-12-24', '2026-12-25', '2026-12-26'] }, { k: 'owl', n: '', f: 7, t: 2, h: 'flower', d: ['2026-12-26', '2026-12-26', ''] }], home: { n: '我們的快樂小島嶼', g: 'candy', put: [['palm', 24, 34, 0], ['pavilion', 50, 14, 0], ['bus', 80, 40, 1], ['castle', 14, 48, 0], ['pond', 60, 70, 0], ['cat', 40, 54, 0]] } };
 async function run([name, options, fn, start = () => serve({ worker })]) {
   if (only && !name.includes(only)) return;
@@ -71,9 +70,10 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) {
     }
   });
 }
-check('首頁預設大島：手機第一個畫面看得到每座島，下面露出「新上架」；JS 沒開也一樣', { ...PHONE, javaScriptEnabled: false }, async ({ page, go }) => {
+check('首頁預設大島：手機第一個畫面有 4 座完整的島，其他的左右滑就看得到，下面露出「新上架」；JS 沒開也一樣', { ...PHONE, javaScriptEnabled: false }, async ({ page, go }) => {
   await go('/'); const all = await page.locator('.isle').all(), boxes = await Promise.all(all.map((x) => x.boundingBox())); assert.equal(boxes.length, HOME.length);
-  assert.ok(boxes.every((b) => b.width > BIG_ISLE && b.x >= 0 && b.x + b.width <= 390 && b.y + b.height < 844), JSON.stringify(boxes)); const h = await page.locator('h2:has-text("新上架")').first().boundingBox(); assert.ok(h.y + h.height < 844, `新上架在 ${h.y}`);
+  assert.ok(boxes.every((b) => b.width > 150 && b.x >= 0 && b.y + b.height < 844), JSON.stringify(boxes)); const whole = async () => (await page.$$eval('.isle', (a) => a.map((x) => [x.innerText.trim(), x.getBoundingClientRect()]).filter(([, r]) => r.left >= 0 && r.right <= 390).map(([n]) => n)));
+  assert.deepEqual(await whole(), HOME.slice(0, 4)); assert.ok(boxes.some((b) => b.x < 370 && b.x + b.width > 390), '右邊露出下一座，看得出來可以滑'); await page.$eval('.isles', (x) => { x.scrollLeft = 9999; }); assert.ok((await whole()).includes(HOME.at(-1)), '滑到最後一座'); assert.equal(await page.evaluate(() => scrollX), 0); const h = await page.locator('h2:has-text("新上架")').first().boundingBox(); assert.ok(h.y + h.height < 844, `新上架在 ${h.y}`);
 });
 check('手機選小島，首頁第一個畫面就有 3 個完整的站，最新的在前', PHONE, async ({ page, go }) => {
   await small(page); await go('/');
@@ -472,7 +472,7 @@ check('挑蛋：先看孵出來是誰、左右換著看；還沒孵的可以換�
 check('設定：大島小島馬上換、畫面出來前就換好；島的頁面還是一排；排順序的連結直接到那裡', PHONE, async ({ page, go }) => {
   await go('/my/#settings'); assert.ok(await page.locator('[name=size][value=big]').isChecked(), '沒設過就是大島');
   await page.route(/\/assets\/site-.*\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' })); // 主要的程式還沒載入
-  await go('/'); const big = await page.$$eval('.isle', (all) => all.map((x) => x.getBoundingClientRect())); assert.ok(big.every((r) => r.width > BIG_ISLE && r.height > BIG_ISLE * 0.85), '每座島都很大'); assert.equal(new Set(big.slice(0, COLS * 2).map((r) => Math.round(r.left))).size, COLS, '一排排好'); assert.ok(big.at(-1).bottom < 844, '第一個畫面看得完');
+  await go('/'); const big = await page.$$eval('.isle', (all) => all.map((x) => x.getBoundingClientRect())); assert.ok(big.every((r) => r.width > 150 && r.height > 130 && r.bottom < 844), '每座島都很大'); assert.equal(new Set(big.map((r) => Math.round(r.left))).size, Math.ceil(HOME.length / 2), '排兩排，往右滑');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390); if (shots) await page.screenshot({ path: `${shots}/大島.png` });
   await go('/tag/chinese/'); assert.ok(await page.$$eval('.isle', (all) => all.every((x) => x.getBoundingClientRect().width < 90)));
   await page.unroute(/\/assets\/site-.*\.js/); await go('/my/#settings'); assert.ok(await page.locator('[name=size][value=big]').isChecked()); await page.check('[name=size][value=""]'); await go('/'); assert.ok(await page.$$eval('.isle', (all) => all.every((x) => x.getBoundingClientRect().width < 90)));

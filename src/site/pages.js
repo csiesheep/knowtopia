@@ -9,7 +9,7 @@ export const FOLD = 12; // 新上架先顯示幾個
 const FILTER_MIN = 4;   // 站少於這個數，標籤頁不顯示篩選
 const ONE_ROW = 5;      // 島超過這個數，手機改成左右滑，電腦排得更密
 const WIDE_ROW = 8;     // 島超過這個數，大島多排一欄
-const PACKED = 12;      // 島超過這個數，大島再多排一欄，手機第一個畫面才放得下；小島在電腦排成兩列
+const PACKED = 12;      // 島超過這個數，大島再多排一欄；小島在電腦排成兩列
 
 const subsIn = (isle) => SUBS.filter((t) => live.some((s) => s.tags[0] === isle.name && s.tags.includes(t.name)));
 /** 一座島：下面是散開的水波和過來的浪，上面是沖上沙灘的水和水花。 */
