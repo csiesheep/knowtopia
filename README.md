@@ -1,6 +1,6 @@
 # 知識烏托邦
 
-https://knowtopia.csiesheep.com/ ，收集網友和自己做的知識網站。設計在 `docs/superpowers/specs/2026-12-26-knowtopia-hub-design.md`，介面的更新在 `2026-12-26-knowtopia-polish-design.md`。
+https://knowtopia.csiesheep.com/ ，收集網友和自己做的知識網站。
 
 管理頁（統計、推薦、回報、打不開的站）：https://hub-monitor.csiesheep.com/knowtopia/ ，用遊戲間統計的登入，只有站主進得去。
 

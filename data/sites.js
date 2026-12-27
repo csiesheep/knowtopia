@@ -1,4 +1,4 @@
-// 收錄的站，一個網址一筆。欄位的意思在 docs/superpowers/specs/2026-12-26-knowtopia-hub-design.md。
+// 收錄的站，一個網址一筆。欄位的檢查在 src/shared/data.js。
 // id 上線後不改（書籤靠它）。下架時加 off: true，資料留著。事實要打開網站確認過才寫。
 // key 是別人會搜的說法，接在站名後面當網頁標題。more 是介紹頁的兩段話。start 是這個站裡面值得先看的頁：[名字, 網址]，網址從 url 算起。
 // 改了介紹就寫 updated，搜尋引擎才知道要重看。
