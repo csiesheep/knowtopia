@@ -99,12 +99,12 @@ test('回報：下架留在清單等更新，不用處理就消失，有新的�
 });
 test('連續兩天打不開才列；擋機器人不算；恢復就清掉', async () => {
   const { db, go } = setup();
-  const reply = { usanp: 404, fortune: 403, '3dwiki': 503, 'stroke-dino': 200, 'vowel-forest': 429, 'little-poet': 0 };
-  const calls = [], fake = async (u) => { const s = SITES.find((x) => x.url === u); calls.push(s.id); if (!reply[s.id]) throw new Error('dns'); return new Response('x', { status: reply[s.id] }); };
-  const day = (n) => checkLinks(db, SITES, { fetch: fake, now: T + n * DAY });
+  const reply = { usanp: 404, fortune: 403, '3dwiki': 503, 'stroke-dino': 200, 'vowel-forest': 429, 'little-poet': 0 }, sites = SITES.filter((x) => x.id in reply);
+  const calls = [], fake = async (u) => { const s = sites.find((x) => x.url === u); calls.push(s.id); if (!reply[s.id]) throw new Error('dns'); return new Response('x', { status: reply[s.id] }); };
+  const day = (n) => checkLinks(db, sites, { fetch: fake, now: T + n * DAY });
   assert.deepEqual(await day(0), { usanp: '404', fortune: null, '3dwiki': '503', 'vowel-forest': null, 'stroke-dino': null, 'little-poet': 'unreachable' });
   await day(0);
-  assert.equal(calls.length, SITES.length, '同一天不重查，也不會多算一天');
+  assert.equal(calls.length, sites.length, '同一天不重查，也不會多算一天');
   assert.deepEqual((await go('GET', 'todo')).broken, []);
   await day(1);
   assert.deepEqual((await go('GET', 'todo')).broken.map((b) => [b.site, b.days, b.code]), [['usanp', 2, '404'], ['3dwiki', 2, '503'], ['little-poet', 2, 'unreachable']]);

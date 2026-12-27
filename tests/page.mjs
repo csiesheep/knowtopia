@@ -32,6 +32,8 @@ const offline = (context) => context.route(/^https:/, (r) => r.fulfill({ content
 const at = (page, t) => page.clock.setFixedTime(new Date(`2026-12-${t}:00+08:00`)), sunny = (page) => at(page, '26T08:00'), CALM = { reducedMotion: 'reduce' };
 const tap = (page, sel) => page.locator(sel).dispatchEvent('click'); // 一直在動的東西，等不到它停下來
 const adopt = async (page, k) => { await tap(page, `[data-egg=${k}]`); await page.click('[data-peek-ok]'); await page.waitForSelector('[data-peek]', { state: 'hidden' }); };
+/** 首頁上的島：有站的才出現。MORE 是最早那五座以外，後來才加的。 */
+const HOME = ISLES.filter((i) => live.some((x) => x.tags[0] === i.name)).map((i) => i.name), MORE = HOME.slice(5);
 const FULL = { got: { boat: '2026-12-26', lens: '2026-12-26', sun: '2026-12-26' }, have: Object.fromEntries('palm flowers lantern bus rocket tent cat pond castle pavilion lamp'.split(' ').map((x) => [x, '2026-12-26'])), gifts: ['lamp'], fish: 3, days: 3, day: '2026-12-26', today: 2, found: 1, egg: 1, pets: [{ k: 'fox', n: '我是船長小寶貝喔', f: 15, t: 1, h: 'captain', d: ['2026-12-24', '2026-12-25', '2026-12-26'] }, { k: 'owl', n: '', f: 7, t: 2, h: 'flower', d: ['2026-12-26', '2026-12-26', ''] }], home: { n: '我們的快樂小島嶼', g: 'candy', put: [['palm', 24, 34, 0], ['pavilion', 50, 14, 0], ['bus', 80, 40, 1], ['castle', 14, 48, 0], ['pond', 60, 70, 0], ['cat', 40, 54, 0]] } };
 async function run([name, options, fn, start = () => serve({ worker })]) {
   if (only && !name.includes(only)) return;
@@ -66,14 +68,14 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) {
   });
 }
 check('首頁預設大島：手機第一個畫面看得到每座島，下面露出「新上架」；JS 沒開也一樣', { ...PHONE, javaScriptEnabled: false }, async ({ page, go }) => {
-  await go('/'); const all = await page.locator('.isle').all(), boxes = await Promise.all(all.map((x) => x.boundingBox())); assert.equal(boxes.length, 5);
+  await go('/'); const all = await page.locator('.isle').all(), boxes = await Promise.all(all.map((x) => x.boundingBox())); assert.equal(boxes.length, HOME.length);
   assert.ok(boxes.every((b) => b.width > 150 && b.x >= 0 && b.x + b.width <= 390 && b.y + b.height < 844), JSON.stringify(boxes)); const h = await page.locator('h2:has-text("新上架")').first().boundingBox(); assert.ok(h.y + h.height < 844, `新上架在 ${h.y}`);
 });
 check('手機選小島，首頁第一個畫面就有 3 個完整的站，最新的在前', PHONE, async ({ page, go }) => {
   await small(page); await go('/');
   const fits = await page.evaluate(() => [...document.querySelectorAll('.card')].filter((c) => c.getBoundingClientRect().bottom <= innerHeight).map((c) => c.dataset.site));
   assert.deepEqual(fits.slice(0, 3), live.slice(0, 3).map((s) => s.id));
-  assert.deepEqual(await page.locator('.isle').allInnerTexts(), ['中文', '英文', '科普', '旅遊', '算命']);
+  assert.deepEqual(await page.locator('.isle').allInnerTexts(), HOME);
 });
 check('窄手機（320、360）和平板也沒有橫向捲動', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }, async ({ page, go }) => {
   await go('/'); await page.evaluate(() => localStorage.setItem('knowtopia.saved', JSON.stringify(['usanp', 'fortune'])));
@@ -458,7 +460,7 @@ check('挑蛋：先看孵出來是誰、左右換著看；還沒孵的可以換�
 check('設定：大島小島馬上換、畫面出來前就換好；島的頁面還是一排；排順序的連結直接到那裡', PHONE, async ({ page, go }) => {
   await go('/my/#settings'); assert.ok(await page.locator('[name=size][value=big]').isChecked(), '沒設過就是大島');
   await page.route(/\/assets\/site-.*\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' })); // 主要的程式還沒載入
-  await go('/'); const big = await page.$$eval('.isle', (all) => all.map((x) => x.getBoundingClientRect())); assert.ok(big.every((r) => r.width > 150 && r.height > 130), '每座島都很大'); assert.equal(new Set(big.map((r) => Math.round(r.left))).size, 3, '兩排，最後一座在中間'); assert.ok(big.at(-1).bottom < 844, '第一個畫面看得完');
+  await go('/'); const big = await page.$$eval('.isle', (all) => all.map((x) => x.getBoundingClientRect())); assert.ok(big.every((r) => r.width > 150 && r.height > 130), '每座島都很大'); assert.equal(new Set(big.map((r) => Math.round(r.left))).size, HOME.length % 2 ? 3 : 2, '兩排，單數的時候最後一座在中間'); assert.ok(big.at(-1).bottom < 844, '第一個畫面看得完');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390); if (shots) await page.screenshot({ path: `${shots}/大島.png` });
   await go('/tag/chinese/'); assert.ok(await page.$$eval('.isle', (all) => all.every((x) => x.getBoundingClientRect().width < 90)));
   await page.unroute(/\/assets\/site-.*\.js/); await go('/my/#settings'); assert.ok(await page.locator('[name=size][value=big]').isChecked()); await page.check('[name=size][value=""]'); await go('/'); assert.ok(await page.$$eval('.isle', (all) => all.every((x) => x.getBoundingClientRect().width < 90)));
@@ -481,12 +483,12 @@ check('島的順序：用滑鼠拖著排，首頁和島的頁面都照新的順�
   assert.equal(await page.locator('.isle').count(), ISLES.length);
   await page.click('text=換順序'); await page.waitForURL('**/my/#isles'); await page.waitForSelector('.pond', { state: 'visible' }); await page.waitForTimeout(600); // 等換頁動畫放完，動畫中滑鼠碰不到頁面
   const mid = async (name) => { const r = await page.locator(`li[data-name=${name}] .art`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-  await page.locator('.pond').scrollIntoViewIfNeeded(); await page.evaluate(() => scrollTo({ top: 1e4, behavior: 'instant' }));
+  await page.evaluate(() => document.querySelector('.pond').scrollIntoView({ block: 'center', behavior: 'instant' })); // 島多了會排成兩排，要整塊都看得到
   await page.mouse.move(...await mid('算命')); await page.mouse.down(); await page.mouse.move(...await mid('英文'), { steps: 5 }); await page.mouse.up();
-  assert.deepEqual(await order(page), ['中文', '算命', '英文', '科普', '旅遊']);
+  assert.deepEqual(await order(page), ['中文', '算命', '英文', '科普', '旅遊', ...MORE]);
   assert.equal(await text('[data-moved]'), '算命排到第 2 個。');
   await page.mouse.move(...await mid('中文')); await page.mouse.down(); await page.mouse.move(...await mid('旅遊'), { steps: 5 }); await page.mouse.up();
-  const now = ['算命', '英文', '科普', '旅遊', '中文'];
+  const now = ['算命', '英文', '科普', '旅遊', '中文', ...MORE];
   assert.deepEqual(await order(page), now);
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('.spots li')].every((x) => !x.style.translate)), '放手後沒有東西停在半路');
   await page.goBack(); await page.waitForURL('**/isles/'); await page.goBack(); await page.waitForURL(/\/$/); assert.deepEqual(await order(page), now, '按上一頁回來也是新的');
@@ -503,9 +505,9 @@ check('島的順序：用手指拖，拖的時候頁面不跟著捲', PHONE, asy
   await touch('touchStart', a);
   for (let i = 1; i <= 8; i++) await touch('touchMove', { x: a.x + (b.x - a.x) * i / 8, y: a.y + (b.y - a.y) * i / 8 });
   await touch('touchEnd');
-  assert.deepEqual(await order(page), ['中文', '英文', '旅遊', '科普', '算命']);
+  assert.deepEqual(await order(page), ['中文', '英文', '旅遊', '科普', '算命', ...MORE]);
   assert.equal(await page.evaluate(() => scrollY), at);
-  await page.reload(); assert.deepEqual(await page.locator('.spots .d').allTextContents(), ['中文', '英文', '旅遊', '科普', '算命']);
+  await page.reload(); assert.deepEqual(await page.locator('.spots .d').allTextContents(), ['中文', '英文', '旅遊', '科普', '算命', ...MORE]);
 });
 check('島的順序：只用鍵盤也能排，可以排回原本的', DESK, async ({ page, go, text }) => {
   await arranging(go, page); assert.ok(!(await page.locator('[data-reset]').isVisible()), '沒排過就沒有「排回原本的」');
@@ -516,11 +518,11 @@ check('島的順序：只用鍵盤也能排，可以排回原本的', DESK, asyn
   assert.equal(await text('[data-moved]'), '科普排到第 1 個。');
   assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), '科普往後移', '到了最前面，換到還能按的那個');
   await page.click('[data-reset]');
-  assert.deepEqual(await order(page), ['中文', '英文', '科普', '旅遊', '算命']);
+  assert.deepEqual(await order(page), HOME);
   assert.ok(!(await page.locator('[data-reset]').isVisible()));
-  await go('/'); assert.deepEqual(await order(page), ['中文', '英文', '科普', '旅遊', '算命']);
+  await go('/'); assert.deepEqual(await order(page), HOME);
   // 存的東西壞了，或裡面有已經不在的島，照樣能用；新的島接在後面
-  for (const [bad, want] of [['{', '中文'], ['["nope","fortune"]', '算命'], ['5', '中文']]) { await page.evaluate((x) => localStorage.setItem('knowtopia.isles', x), bad); await page.reload(); assert.equal((await order(page))[0], want); assert.equal((await order(page)).length, 5); }
+  for (const [bad, want] of [['{', '中文'], ['["nope","fortune"]', '算命'], ['5', '中文']]) { await page.evaluate((x) => localStorage.setItem('knowtopia.isles', x), bad); await page.reload(); assert.equal((await order(page))[0], want); assert.equal((await order(page)).length, HOME.length); }
 });
 check('小動物：挑蛋、逛島孵出來、取名字、打開禮物、坐上船', { ...PHONE, ...CALM }, async ({ page, context, go, text }) => {
   await sunny(page); await offline(context); await go('/my/');
@@ -634,7 +636,7 @@ check('小動物：審查找到的：換了一天會重算、看一眼的時間�
 check('佈置：選了東西，點空的地方就搬過去；只剩一座島有禮物會說', DESK, async ({ page, go, text }) => {
   await sunny(page); await go('/my/'); await adopt(page, 'seal'); const { left, top, width, height } = await page.$eval('[data-field]', (x) => x.getBoundingClientRect().toJSON());
   await page.click('[data-fix]'); await page.click('[data-thing=palm]'); await page.mouse.click(left + width * 0.6, top + height * 0.6); assert.deepEqual((await saved(page, 'play')).home.put.find((x) => x[0] === 'palm').slice(1, 3), [60, 60]); assert.match(await page.getAttribute('[data-thing=palm]', 'aria-label'), /方向鍵/);
-  await change(page, "for (const id of 'flowers lantern brush pavilion blocks booth bus scope planet rocket sign tent balloon moon crystal parasol lamp swing pond castle mushroom fire snowman'.split(' ')) s.have[id] = '2026-12-26';"); await page.reload(); assert.match(await text('[data-trip-say]'), /就有小魚。算命島還有禮物。/);
+  await change(page, "for (const id of 'flowers lantern brush pavilion blocks booth bus scope planet rocket sign tent balloon moon crystal hoop trophy dumbbell parasol lamp swing pond castle mushroom fire snowman'.split(' ')) s.have[id] = '2026-12-26';"); await page.reload(); assert.match(await text('[data-trip-say]'), /就有小魚。算命島還有禮物。/);
   await change(page, "s.have.cat = '2026-12-26';"); await page.reload(); assert.match(await text('[data-trip-say]'), /都收集到了/);
 });
 const play = (page, x, cheered = '{"fox":"captain","owl":"big","cat":"big"}') => page.evaluate(([s, c]) => { localStorage.setItem('knowtopia.play', s); localStorage.setItem('knowtopia.cheered', c); }, [JSON.stringify({ ...FULL, ...x }), cheered]);
