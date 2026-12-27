@@ -85,6 +85,10 @@ check('新上架超過 12 個先收起來，按一下才全部出現', { ...PHON
   await go('/'); const n = () => page.locator('[data-cards] .card:visible').count();
   assert.equal(await n(), Math.min(live.length, 12)); if (live.length > 12) { await page.click('[data-unfold]'); assert.equal(await n(), live.length); assert.ok(await page.locator('[data-unfold]').isHidden()); }
 });
+check('電腦：大島比小島大很多，第一個畫面看得到每座島', DESK, async ({ page, go }) => {
+  const at = () => page.$$eval('.isle', (all) => all.map((x) => x.getBoundingClientRect()).map((r) => [r.width, r.bottom])); await go('/'); const big = await at(); assert.ok(big.every((b) => b[1] < 800), `最下面 ${Math.max(...big.map((b) => b[1]))}`);
+  await page.evaluate(() => localStorage.setItem('knowtopia.big', '')); await page.reload(); assert.ok((await at())[0][0] * 1.4 < big[0][0], '小島真的比較小');
+});
 check('窄手機（320、360）和平板也沒有橫向捲動', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }, async ({ page, go }) => {
   await go('/'); await page.evaluate(() => localStorage.setItem('knowtopia.saved', JSON.stringify(['usanp', 'fortune'])));
   for (const width of [320, 360, 701, 768, 1000]) {
