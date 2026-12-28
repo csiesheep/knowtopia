@@ -938,6 +938,13 @@ check('管理頁：還沒有資料時說得清楚', DESK, async ({ page, go, tex
   assert.match(await text('main'), /還沒有人來/); await page.waitForSelector('[data-recs] .none');
   assert.match(await text('.todo'), /沒有新的推薦[^]*沒有回報/);
 }, asOwner);
+check('管理頁：重新整理回到最上面，按過「等你處理」也一樣', PHONE, async ({ page, go, site, text }) => {
+  seed(site.db); await go('/knowtopia/'); await page.waitForSelector('.nums .d'); await page.waitForSelector('[data-left]:visible');
+  const y = () => page.evaluate(() => Math.round(scrollY)), again = async () => { await page.reload(); await page.waitForSelector('.nums .d'); await page.waitForSelector('[data-left]:visible'); await page.waitForTimeout(500); };
+  await page.evaluate(() => scrollTo({ top: 2500, behavior: 'instant' })); assert.ok(await y() > 2000); await again(); assert.equal(await y(), 0);
+  await page.click('[data-left]'); await page.waitForTimeout(900); assert.ok(await y() > 2000, '跳到等你處理'); await page.goBack(); await page.waitForTimeout(200); assert.equal(await y(), 0, '上一頁也回到最上面');
+  await page.click('[data-left]'); await page.waitForTimeout(900); await again(); assert.deepEqual([await y(), await page.evaluate(() => location.hash)], [0, '']);
+}, asOwner);
 check('管理頁：沒登入就拿不到資料', { ...DESK, expectErrors: true }, async ({ page, go, text }) => {
   await go('/knowtopia/'); await page.waitForSelector('[data-wrong]:visible');
   assert.match(await text('[data-wrong]'), /登入過期/); assert.equal(await page.locator('.nums .d').count(), 0);

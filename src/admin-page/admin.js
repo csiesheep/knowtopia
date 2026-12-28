@@ -217,5 +217,10 @@ function list(t) {
   const todo = n.recs + n.reports + n.broken; $('[data-left]').hidden = !todo; $('[data-left]').textContent = `等你處理 ${todo} 件`;
   $('[data-counts]').replaceChildren(...[['recs', '推薦等你看'], ['reports', '回報等你看'], ['broken', '打不開的站']].map(([k, v]) => h('a', { href: '#' + k }, h('span', { class: 'd' }, n[k]), h('b', {}, v))));
 }
+// 重新整理就回到最上面：不要瀏覽器記住的位置，也不要停在網址的 #todo
+history.scrollRestoration = 'manual';
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+scrollTo({ top: 0, behavior: 'instant' });
+addEventListener('popstate', () => { if (!location.hash) scrollTo({ top: 0, behavior: 'instant' }); }); // 按「等你處理」再按上一頁
 load('today');
 guard(async () => list(await call('todo')));
