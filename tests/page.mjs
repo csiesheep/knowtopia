@@ -156,7 +156,7 @@ check('點島進島的頁面：那座島亮著，可以換島、看細分、搜�
   await page.click('.chip:has-text("全部")');
   assert.equal(await mine.count(), withTag('中文').length);
   await page.fill('#q', '地圖');
-  assert.deepEqual(await sites(page), ['taiwan-atlas', 'usanp', 'banban-studio', 'math-atlas'], '在島上也能找全部的站');
+  assert.deepEqual(await sites(page), ['taiwan-atlas', 'usanp', 'banban-studio'], '在島上也能找全部的站');
   await page.click('[data-clear]');
   await page.click('.isle:has-text("中文")'); await page.waitForTimeout(200);
   await page.click('.isle:has-text("旅遊")'); await page.waitForURL('**/tag/travel/');

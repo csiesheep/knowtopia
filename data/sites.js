@@ -31,7 +31,7 @@ export const SITES = [
     crop: { wide: [160, 20, 960], tall: [348, 0, 576] },
   },
   {
-    id: 'moedict', name: '萌典', url: 'https://www.moedict.tw/',
+    id: 'moedict', off: true, name: '萌典', url: 'https://www.moedict.tw/',
     line: '打一個字，華語、台語、客語的解釋一次查到。',
     can: ['查注音、解釋、例句和筆順', '切換到台語或客語辭典', '點解釋裡的任何一個詞，繼續查下去'],
     key: '國語、台語、客語線上字典',
@@ -163,7 +163,7 @@ export const SITES = [
     crop: { wide: [60, 40, 1080], tall: [120, 60, 520] },
   },
   {
-    id: 'wdym-teacher', name: 'wdym, teacher?', url: 'https://wdymteacher.github.io/',
+    id: 'wdym-teacher', off: true, name: 'wdym, teacher?', url: 'https://wdymteacher.github.io/',
     line: '去超市買菜，順便學會 much 和 many。',
     can: ['在超市遊戲練 some、any、much、many', '練 go、went、gone 這類不規則動詞', '每天完成三個小任務'],
     key: '英文文法遊戲（A1 到 B1）',
@@ -177,7 +177,7 @@ export const SITES = [
     crop: { wide: [300, 160, 680], tall: [420, 180, 430] },
   },
   {
-    id: 'wonder-pond', name: 'Wonder Pond', url: 'https://wonderpond.github.io/',
+    id: 'wonder-pond', off: true, name: 'Wonder Pond', url: 'https://wonderpond.github.io/',
     line: '池塘裡的英文課堂小遊戲，一場大約一分鐘。',
     can: ['拼單字、認字、分名詞和動詞', '跟青蛙一起數數、跳荷葉', '下課前活動一下，或用計時器'],
     key: '國小英文課堂小遊戲',
@@ -257,7 +257,7 @@ export const SITES = [
     crop: { wide: [100, 30, 1080], tall: [352, 60, 528] },
   },
   {
-    id: 'math-brain', name: '數學腦開發中', url: 'https://wuzongzhan.github.io/',
+    id: 'math-brain', off: true, name: '數學腦開發中', url: 'https://wuzongzhan.github.io/',
     line: '同一題看兩三種解法，從小三練到高三。',
     can: ['照年級和段考範圍挑題目', '自己先算，再看不同的解法', '國小生到練功房，每天練 3 題'],
     key: '國小到高中的數學一題多解',
@@ -271,7 +271,7 @@ export const SITES = [
     crop: { wide: [10, 50, 1060], tall: [10, 110, 480] },
   },
   {
-    id: 'chiangren-math', name: '鏘仁老師的數學教室', url: 'https://chiangren-math.netlify.app/',
+    id: 'chiangren-math', off: true, name: '鏘仁老師的數學教室', url: 'https://chiangren-math.netlify.app/',
     line: '國中數學拖一拖、轉一轉，看懂再練。',
     can: ['照七上到九下的章節找教具', '看完觀念，馬上練習', '看段考最常考的題型怎麼解'],
     key: '國中數學互動教具和自學練習',
@@ -298,7 +298,7 @@ export const SITES = [
     crop: { wide: [100, 60, 1050], tall: [400, 100, 480] },
   },
   {
-    id: 'brick-kingdom', name: '積木王國', url: 'https://math-sub.gh.miniasp.com/',
+    id: 'brick-kingdom', off: true, name: '積木王國', url: 'https://math-sub.gh.miniasp.com/',
     line: '不夠減的時候，看 3D 積木怎麼拆開。',
     can: ['算四位數減法，一位一位填答案', '按「借 1」，看一根積木變成 10 個', '闖五關，連遇到 0 要連續借位也會'],
     key: '四位數減法和借位的積木遊戲',
@@ -353,7 +353,7 @@ export const SITES = [
     crop: { wide: [20, 20, 1120], tall: [730, 110, 470] },
   },
   {
-    id: 'math-atlas', name: 'Math Atlas', url: 'https://dancinglumberjack.github.io/math-atlas/',
+    id: 'math-atlas', off: true, name: 'Math Atlas', url: 'https://dancinglumberjack.github.io/math-atlas/',
     line: '拖一個點、改一個數字，看數學怎麼變。',
     can: ['拖動圖上的點，看答案怎麼跟著變', '從負數、分數一路看到高中數學', '玩冒險地圖，收集小夥伴'],
     key: '英文介面的數學互動課程',
@@ -420,7 +420,7 @@ export const SITES = [
     crop: { wide: [90, 60, 1056], tall: [110, 110, 488] },
   },
   {
-    id: 'water-states', name: '水的三態', url: 'https://water-states-sim.pgninja.com/',
+    id: 'water-states', off: true, name: '水的三態', url: 'https://water-states-sim.pgninja.com/',
     line: '把冰加熱，看水分子一個一個鬆開。',
     can: ['按加熱或冷卻，看分子越動越快', '看溫度在 0 度和 100 度停住', '對照旁邊的折線圖'],
     key: '固態、液態、氣態的分子動畫',
@@ -487,7 +487,7 @@ export const SITES = [
     crop: { wide: [40, 90, 1008], tall: [640, 320, 312] },
   },
   {
-    id: 'play-biology', name: '玩生物學生物', url: 'https://chihhsiangchien.github.io/',
+    id: 'play-biology', off: true, name: '玩生物學生物', url: 'https://chihhsiangchien.github.io/',
     line: '國中生物每一章都有得玩，從細胞到生態系。',
     can: ['照章節找遊戲和模擬', '把血液循環的順序排對', '寫會考和基測的生物題'],
     key: '國中生物互動遊戲',
@@ -501,7 +501,7 @@ export const SITES = [
     crop: { wide: [250, 20, 1000], tall: [440, 60, 520] },
   },
   {
-    id: 'senior-physics', name: '物理實驗室', url: 'https://senior-science.vercel.app/',
+    id: 'senior-physics', off: true, name: '物理實驗室', url: 'https://senior-science.vercel.app/',
     line: '先猜、再動手、看懂、練習，226 個物理實驗。',
     can: ['在畫面上直接拖，改變速度和力', '從器材盒拿東西，自己搭實驗', '闖關，把實驗台調到目標值'],
     key: '國中到高中物理互動實驗',
@@ -514,7 +514,7 @@ export const SITES = [
     crop: { wide: [30, 50, 1072], tall: [730, 190, 420] },
   },
   {
-    id: 'senior-chemistry', name: '化學實驗室', url: 'https://yu-0312.github.io/senior-chemistry/',
+    id: 'senior-chemistry', off: true, name: '化學實驗室', url: 'https://yu-0312.github.io/senior-chemistry/',
     line: '酸和鹼倒進燒杯，看 pH 值馬上變。',
     can: ['倒試劑，看顏色、溫度和沉澱', '照 12 個主題做 96 個實驗', '印出學習單'],
     key: '國中到高中化學互動實驗',
@@ -528,7 +528,7 @@ export const SITES = [
     crop: { wide: [300, 60, 976], tall: [870, 190, 360] },
   },
   {
-    id: 'senior-earth', name: '地科實驗室', url: 'https://yu-0312.github.io/senior-earth-science/',
+    id: 'senior-earth', off: true, name: '地科實驗室', url: 'https://yu-0312.github.io/senior-earth-science/',
     line: '推動板塊幾百萬年，看高山和海溝長出來。',
     can: ['選板塊往哪邊動，看地形怎麼變', '看地震、火山、天氣和海洋', '照 12 個主題做 96 個實驗'],
     key: '國中到高中地球科學實驗',
@@ -542,7 +542,7 @@ export const SITES = [
     crop: { wide: [300, 60, 976], tall: [870, 190, 360] },
   },
   {
-    id: 'jiangkepu', name: '講科普互動模擬', url: 'https://sim.momosoft.one/',
+    id: 'jiangkepu', off: true, name: '講科普互動模擬', url: 'https://sim.momosoft.one/',
     line: '看完科普影片，自己把裡面的模擬跑一次。',
     can: ['把三個朋友變成三顆星，看誰被甩出去', '闖移民火星的六道關卡', '估算銀河裡有多少外星文明'],
     key: '宇宙和太空的科普模擬',
@@ -621,7 +621,7 @@ export const SITES = [
     crop: { wide: [160, 110, 900], tall: [420, 190, 384] },
   },
   {
-    id: 'taiwan-quake', name: '台灣地震 3D 互動圖', url: 'https://studio-101.github.io/taiwan-earthquake-site/',
+    id: 'taiwan-quake', off: true, name: '台灣地震 3D 互動圖', url: 'https://studio-101.github.io/taiwan-earthquake-site/',
     line: '掀開台灣的地面，看地震藏在多深的地方。',
     can: ['從上面、東邊、南邊看震源', '按播放，看 35 年的地震慢慢累積', '只看規模 6 以上的大地震'],
     key: '台灣 1990 年以來的地震 3D 地圖',
