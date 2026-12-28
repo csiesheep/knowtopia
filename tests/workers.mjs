@@ -45,6 +45,13 @@ try {
   // 公開網站
   for (const [p, status] of [['/', 200], ['/site/usanp', 307], ['/site/usanp/', 200], ['/nope', 404], ['/robots.txt', 200], ['/api/nope', 404]]) assert.equal((await ask('GET', A + p)).status, status, p);
   assert.match((await ask('GET', A + '/')).headers.get('content-security-policy'), /default-src 'none'/);
+  // 找不到的不能記住（剛換版那幾秒，圖和程式可能還沒傳到）；找得到的可以記一年
+  for (const p of ['/shots/none.webp', '/assets/none.css', '/nope']) for (const how of ['GET', 'HEAD']) {
+    const r = await ask(how, A + p); assert.match(r.headers.get('content-security-policy'), /default-src 'none'/);
+    assert.deepEqual([r.status, r.headers.get('cache-control'), r.text.includes('找不到這一頁')], [404, 'no-store', how === 'GET'], `${how} ${p}`);
+  }
+  const shot = (await ask('GET', A + '/')).text.match(/\/shots\/[\w-]+\.webp/)[0];
+  for (const p of [shot, shot + '?m1']) { const r = await ask('GET', A + p); assert.deepEqual([r.status, r.headers.get('content-type'), /immutable/.test(r.headers.get('cache-control'))], [200, 'image/webp', true], p); }
   const rec = await ask('POST', A + '/api/recs', { url: 'https://example.com/bridges', note: '橋怎麼蓋', tags: ['科普'] });
   assert.equal(rec.status, 201);
   cookie = rec.headers.getSetCookie()[0].split(';')[0];

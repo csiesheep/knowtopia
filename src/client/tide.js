@@ -1,6 +1,7 @@
 // 大島和一排小島之間平滑地變。首頁和島的頁面，最上面多留一段（樣式 .rise::after，高 --rise）：捲到頂是兩排大島，往下捲過這一段，島跟著縮成一排；
 // 標題和搜尋框黏在上面不動。所以變大變小就是捲動，跟著手指走。首頁停在頂端；島的頁面一打開就停在縮好的地方，往上滑才變大。
 // 用小島的人、不要動畫的人、不支援 overflow:clip 的瀏覽器都沒有這一段，跟以前一樣。
+import { fresh } from './again.js';
 import { $, h } from './dom.js';
 import { still } from './look.js';
 
@@ -68,7 +69,7 @@ export default function tide() {
     if (!looks) measure();
     const now = looks, sharp = Math.min(2, devicePixelRatio || 1);
     const ships = await Promise.all(now.big.all.map(async ({ el, x, y, w, nx, ny, font, bx, by, bw }) => {
-      const img = new Image(); img.src = $(`[data-to="${el.dataset.isle}"] img`).src; await img.decode();
+      const img = new Image(), { src } = $(`[data-to="${el.dataset.isle}"] img`); img.src = src; await img.decode().catch(() => { img.src = fresh(src); return img.decode(); });
       const photo = h('canvas'); photo.width = Math.round(w * sharp); photo.height = Math.round(w * 0.75 * sharp); photo.getContext('2d').drawImage(img, 0, 0, photo.width, photo.height);
       const name = h('span', { class: 'd' }, el.textContent.trim()), foam = $('.wash', el).cloneNode(), boat = $('.boat', el)?.cloneNode(true), ship = h('i', { class: 'ship' }, photo, foam, name, boat);
       Object.assign(ship.style, { left: x + 'px', top: y + 'px', width: w + 'px' }); Object.assign(name.style, { left: nx + 'px', top: ny + 'px', fontSize: font + 'px' });

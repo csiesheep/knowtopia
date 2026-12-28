@@ -266,6 +266,12 @@ for (const [size, o] of [['手機', PHONE], ['電腦大島', DESK]]) check(`島�
   await at(d * 0.4); const [x, y] = await page.evaluate(() => { const r = [...document.querySelectorAll('.ship')].find((s) => s.innerText.trim() === '算命').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.45]; });
   await page.mouse.click(x, y); await page.waitForURL('**/tag/fortune/');
 });
+check('圖沒載到，自己再拿一次：卡片的直圖、介紹頁的橫圖、島的照片；手機記住了「沒有」也拿得回來', { ...PHONE, expectErrors: true }, async ({ page, go }) => {
+  await page.route((u) => (/\/shots\/.*\.webp$|\/isle-math-.*\.svg$/.test(u.pathname) && !u.search), (r) => r.fulfill({ status: 404, contentType: 'text/html', headers: { 'cache-control': 'public, max-age=31536000, immutable' }, body: '沒有' }));
+  const all = () => page.evaluate(() => [...document.images].filter((x) => x.checkVisibility() && x.src.includes('/shots/') && x.complete).map((x) => [x.naturalWidth, x.currentSrc]));
+  for (const p of ['/tag/math/', '/site/usanp/']) { await go(p); await page.waitForTimeout(900); const list = await all(); assert.ok(list.length > 0, p); for (const [w, src] of list) { assert.ok(w > 300, `${p} ${src} ${w}`); assert.match(src, /\.webp\?/); } }
+  await go('/tag/math/'); await page.waitForSelector('.fleet', { state: 'attached' });
+});
 check('首頁點一座大島：先縮成一排、移到中間，再換到那一頁，島的位置一模一樣；上一頁和「首頁」變回兩排大島', PHONE, async ({ page, go }) => {
   await go('/'); await page.waitForTimeout(700); const big = await isles(page), y = () => page.evaluate(() => scrollY); await page.evaluate(() => { addEventListener('pagehide', () => { sessionStorage.setItem('last', JSON.stringify([...document.querySelectorAll('.shore .isle')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }))); }); });
   await page.click('.isle:has-text("旅遊")'); await page.waitForURL('**/tag/travel/'); await page.waitForTimeout(900); // 等換頁動畫放完，動畫中滑鼠碰不到頁面

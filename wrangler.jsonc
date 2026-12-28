@@ -5,8 +5,9 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
-  // 只有 /api/* 會執行程式（計入每天的請求數），其他直接回檔案
-  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"], "not_found_handling": "404-page" },
+  // 只有 /api/* 和找不到的網址會執行程式（計入每天的請求數），其他直接回檔案。
+  // 找不到的不能交給 404-page：它會照 _headers 叫瀏覽器記住一年，剛換版那幾秒沒拿到的圖就一直是空的
+  "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": ["/api/*"], "not_found_handling": "none" },
   "routes": [{ "pattern": "knowtopia.csiesheep.com/*", "zone_name": "csiesheep.com" }],
   "d1_databases": [{ "binding": "DB", "database_name": "knowtopia", "database_id": "614a9201-8745-4a81-8624-aea72d60bf06", "migrations_dir": "migrations" }]
 }

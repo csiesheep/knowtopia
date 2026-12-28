@@ -15,9 +15,9 @@ function files(dir) {
     if (to) return new Response(null, { status: Number(to[2]), headers: { location: to[1] } });
     const at = path.join(root(dir), decodeURIComponent(pathname));
     if (!pathname.endsWith('/') && existsSync(at) && statSync(at).isDirectory()) return new Response(null, { status: 307, headers: { location: pathname + '/' } });
-    const f = pathname.endsWith('/') ? path.join(at, 'index.html') : at, lost = path.join(root(dir), '404.html');
-    const ok = existsSync(f);
-    return new Response(readFileSync(ok ? f : lost), { status: ok ? 200 : 404, headers: { 'content-type': TYPES[path.extname(ok ? f : lost)], 'content-security-policy': csp } });
+    const f = pathname.endsWith('/') ? path.join(at, 'index.html') : existsSync(at) ? at : at + '.html';
+    if (!existsSync(f)) return new Response(null, { status: 404 }); // 找不到的交給 Worker，跟線上一樣
+    return new Response(readFileSync(f), { headers: { 'content-type': TYPES[path.extname(f)], 'content-security-policy': csp } });
   };
 }
 
@@ -32,7 +32,8 @@ export async function serve({ worker, dir = 'dist', db = fakeD1(), env = {}, hea
     if (api) state.requests.push({ method: q.method, path: q.url, body: Buffer.concat(body).toString() });
     if (api && state.down) return q.socket.destroy();
     const request = new Request(url, { method: q.method, headers: { ...q.headers, ...headers }, body: body.length ? Buffer.concat(body) : undefined });
-    const res = api ? await worker.fetch(request, full, { waitUntil() {} }) : file(new URL(url).pathname);
+    let res = api ? null : file(new URL(url).pathname);
+    if (!res || res.status === 404) res = await worker.fetch(request, full, { waitUntil() {} });
     r.writeHead(res.status, Object.fromEntries(res.headers));
     r.end(Buffer.from(await res.arrayBuffer()));
   });
