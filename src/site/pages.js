@@ -125,7 +125,7 @@ ${FOUND}
 
 const langs = (list) => (list.length > 1 ? `有${list.slice(0, -1).join('、')}和${list.at(-1)}` : `${list[0]}介面`);
 /** 介紹頁的兩行字。 */
-export const facts = (s) => [`${s.cost}。${s.mobile ? '手機可以用' : '用電腦看比較好'}。`, `${s.author ? `${s.author}做的，` : ''}${langs(s.langs)}。`];
+export const facts = (s) => [`${s.cost}。${s.mobile ? '手機可以用' : '用電腦看比較好'}。`, `${s.author ? `${s.author}${/\w$/.test(s.author) ? ' ' : ''}做的，` : ''}${langs(s.langs)}。`];
 
 export function site(a, s) {
   const isle = isleOf(s), v = a.view(s), next = nextSites(s);

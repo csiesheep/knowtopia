@@ -8,7 +8,7 @@ export const ISLES = [
   { slug: 'travel', name: '旅遊', about: '帶你到處看看的站', intro: '還沒出門，先到當地的地圖上走一走。', color: '#9bd884' },
   { slug: 'fortune', name: '算命', about: '看命盤、算運勢的站', intro: '八字、紫微斗數、星盤，輸入生日就能看。僅供娛樂參考。', color: '#f7c62f' },
   { slug: 'math', name: '數學', about: '算數學、玩圖形的站', intro: '看時鐘、算一算、動手玩，數學一步一步就會。', color: '#a3daf6' },
-  { slug: 'history', name: '歷史', about: '回到以前看看的站', color: '#efd2a2' },
+  { slug: 'history', name: '歷史', about: '回到以前看看的站', intro: '拉時間軸、看老地圖，回到以前看看發生過什麼事。', color: '#efd2a2' },
   { slug: 'geography', name: '地理', about: '看地圖、認識世界的站', color: '#92ddcf' },
   { slug: 'nature', name: '自然', about: '看動物、植物和大自然的站', intro: '細胞、動物、星星和潮汐，自己動手看大自然怎麼運作。', color: '#86d0a4' },
   { slug: 'music', name: '音樂', about: '聽音樂、學樂器的站', color: '#f9bdd3' },

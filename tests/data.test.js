@@ -33,7 +33,7 @@ test('同一個網域的兩頁是兩個站', () => {
   assert.equal(find('https://vowel-forest-oscar.royalmatch64.chatgpt.site/chinese/strokes/?lesson=1'), 'stroke-dino');
 });
 test('第一個標籤是島，其他是細分', () => {
-  assert.deepEqual(withTag('中文').map((s) => s.id), ['kids-chinese', 'hanzi-practice', 'learning-island', 'stroke-dino', 'little-poet']);
+  assert.deepEqual(withTag('中文').map((s) => s.id), ['guoyu-island', 'kids-chinese', 'hanzi-practice', 'learning-island', 'stroke-dino', 'little-poet']);
   assert.deepEqual(withTag('唐詩').map((s) => s.id), ['little-poet']);
   assert.ok(live.every(isleOf));
 });
