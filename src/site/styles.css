@@ -239,7 +239,7 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 
 /* 大島（原本就是）：首頁的島鋪滿第一個畫面，一高一低；設定可以換成小島。島的頁面還是一排，站才不會被推到下面。手機上島多的時候排兩排，左右滑 */
 .look-big [data-page=home] :is(.isles,.many){flex-wrap:wrap;justify-content:center;gap:10px 5%;max-width:980px;margin:6px auto 0;padding:0;overflow:visible;pointer-events:auto}.look-big [data-page=home] .isle{flex:0 0 28%;font-size:25px}.look-big [data-page=home] .isle:nth-child(even){margin-top:34px}.look-big .route{display:none}
-.look-big [data-page=home] .fuller{gap:2px 3%;max-width:920px}.look-big [data-page=home] .fuller .isle{flex-basis:22%}.look-big [data-page=home] .packed{gap:2px 2%;max-width:1160px}.look-big [data-page=home] .packed .isle{flex-basis:15%;font-size:20px}.look-big [data-page=home] :is(.fuller,.packed) .isle:nth-child(even){margin-top:22px}
+.look-big [data-page=home] .fuller{gap:2px 3%;max-width:920px}.look-big [data-page=home] .fuller .isle{flex-basis:22%}.look-big [data-page=home] .packed{gap:0 2%;max-width:980px}.look-big [data-page=home] .packed .isle{flex-basis:18%;font-size:20px}.look-big [data-page=home] :is(.fuller,.packed) .isle:nth-child(even){margin-top:22px}
 .look-big [data-page=home] .cruise{left:0;right:0;top:auto;bottom:0}
 /* 設定關掉動畫、關掉小動物 */
 .look-calm *,.look-calm *::before,.look-calm *::after{animation:none!important;transition:none!important}.look-calm{scroll-behavior:auto}.look-calm::view-transition-group(*),.look-calm::view-transition-old(*),.look-calm::view-transition-new(*){animation:none!important}

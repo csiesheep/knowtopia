@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import assert from 'node:assert/strict';
 import { AUD, EMAIL, signer } from './jwt.mjs';
 import { NPX } from '../tools/npx.mjs';
+import { SITES } from '../src/shared/data.js';
 
 const cwd = path.join(import.meta.dirname, '..'), state = mkdtempSync(path.join(tmpdir(), 'knowtopia-')), run = promisify(execFile);
 const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' };
@@ -64,9 +65,10 @@ try {
   assert.equal((await post('recs', { url_norm: 'example.com/bridges', act: 'approve', main: '科普', subs: ['工程'] })).recs[0].state, 'approved');
   assert.equal((await post('reports', { site: 'usanp', act: 'fix', note: '改字' })).reports[0].act, 'fix');
   await post('broken', { site: 'usanp', act: 'none' });
+  const first = SITES.find((s) => !s.off).id; // 一次只查一批，從清單最前面開始
   await ask('GET', B + '/__scheduled?cron=*');
-  for (let i = 0; i < 40 && !logs['管理'].includes('"usanp":'); i++) await new Promise((r) => setTimeout(r, 250)); // 紀錄可能晚一點才印出來（Windows）
-  assert.match(logs['管理'], /"usanp":/, '每日檢查有跑完');
+  for (let i = 0; i < 40 && !logs['管理'].includes(`"${first}":`); i++) await new Promise((r) => setTimeout(r, 250)); // 紀錄可能晚一點才印出來（Windows）
+  assert.ok(logs['管理'].includes(`"${first}":`), '每日檢查有跑完');
   // 更新工具
   stop(); await new Promise((r) => setTimeout(r, 1500));
   const queue = async (...a) => (await run('node', ['tools/queue.mjs', ...a], { cwd, env: { ...env, LOCAL: state } })).stdout;

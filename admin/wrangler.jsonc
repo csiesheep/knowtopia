@@ -13,6 +13,6 @@
     { "pattern": "hub-monitor.csiesheep.com/knowtopia/*", "zone_name": "csiesheep.com" }
   ],
   // 台灣時間早上 6:10、6:20、6:30：一次查 25 個站，查過的會跳過
-  "triggers": { "crons": ["10,20,30 22 * * *"] },
+  "triggers": { "crons": ["10,20,30,40,50 22 * * *"] },
   "d1_databases": [{ "binding": "DB", "database_name": "knowtopia", "database_id": "614a9201-8745-4a81-8624-aea72d60bf06" }]
 }

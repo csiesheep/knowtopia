@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SITES } from '../src/shared/data.js';
 import { makeAdmin } from '../src/server/admin.js';
 import { KEEP_DAYS, PER_RUN, checkLinks } from '../src/server/check.js';
@@ -120,6 +121,10 @@ test('站很多時分批查，最久沒查的先查', async () => {
   const seen = [Object.keys(await go()), Object.keys(await go()), Object.keys(await go())];
   assert.deepEqual(seen.map((x) => x.length), [PER_RUN, PER_RUN, 10]);
   assert.equal(new Set(seen.flat()).size, 60);
+});
+test('每日檢查一天的次數，夠把上架的站都看一遍', () => {
+  const minutes = readFileSync(new URL('../admin/wrangler.jsonc', import.meta.url), 'utf8').match(/"crons": \["([\d,]+) \d+ \* \* \*"\]/)[1].split(',');
+  assert.ok(minutes.length * PER_RUN >= SITES.filter((s) => !s.off).length, `${minutes.length} 次 × ${PER_RUN} 個不夠，admin/wrangler.jsonc 的 crons 要加`);
 });
 test('太舊的事件會刪掉', async () => {
   const { db } = setup();

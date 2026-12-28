@@ -9,7 +9,7 @@ export const ISLES = [
   { slug: 'fortune', name: '算命', about: '看命盤、算運勢的站', intro: '八字、紫微斗數、星盤，輸入生日就能看。僅供娛樂參考。', color: '#f7c62f' },
   { slug: 'math', name: '數學', about: '算數學、玩圖形的站', intro: '看時鐘、算一算、動手玩，數學一步一步就會。', color: '#a3daf6' },
   { slug: 'history', name: '歷史', about: '回到以前看看的站', intro: '拉時間軸、看老地圖，回到以前看看發生過什麼事。', color: '#efd2a2' },
-  { slug: 'geography', name: '地理', about: '看地圖、認識世界的站', color: '#92ddcf' },
+  { slug: 'geography', name: '地理', about: '看地圖、認識世界的站', intro: '風往哪裡吹、地震藏在多深，轉一轉地球就看得到。', color: '#92ddcf' },
   { slug: 'nature', name: '自然', about: '看動物、植物和大自然的站', intro: '細胞、動物、星星和潮汐，自己動手看大自然怎麼運作。', color: '#86d0a4' },
   { slug: 'music', name: '音樂', about: '聽音樂、學樂器的站', color: '#f9bdd3' },
   { slug: 'art', name: '美術', about: '畫畫、看畫的站', color: '#dcec9a' },
@@ -20,7 +20,7 @@ export const ISLES = [
   { slug: 'money', name: '理財', about: '學存錢、看懂錢的站', color: '#cadcee' },
   { slug: 'taiwanese', name: '台語', about: '學台語的站', intro: '聽發音、練拼音、學聲調，把台語說出來也寫出來。', color: '#ffc99a' },
   { slug: 'japanese', name: '日文', about: '學日文的站', color: '#fcd2dd' },
-  { slug: 'reading', name: '閱讀', about: '看書、讀故事的站', color: '#e2bd96' },
+  { slug: 'reading', name: '閱讀', about: '看書、讀故事的站', intro: '一頁一頁翻圖畫書，不想自己讀，也能按一下用聽的。', color: '#e2bd96' },
   { slug: 'puzzle', name: '益智', about: '動腦、解謎的站', color: '#f2bdef' },
   { slug: 'craft', name: '手作', about: '動手做東西的站', color: '#ebe4d8' },
 ];

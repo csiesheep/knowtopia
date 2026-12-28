@@ -20,7 +20,7 @@ test('作者和介紹也找得到', () => {
   assert.deepEqual(find('命書'), ['fortune']);
 });
 test('幾個詞都要符合', () => {
-  assert.deepEqual(find('中文 筆順').sort(), ['hanzi-practice', 'kids-chinese', 'stroke-dino']);
+  assert.deepEqual(find('中文 筆順').sort(), ['hanzi-practice', 'kids-chinese', 'moedict', 'stroke-dino']);
   assert.deepEqual(find('中文 公園'), []);
 });
 test('站名符合的排在標籤前面', () => {
