@@ -66,8 +66,8 @@ export default function myisle() {
     hush = setTimeout(() => { if (!bubble.matches(':hover,:focus-within')) bubble.hidden = true; }, 7000);
   }
   function face(one, mood, ms) {
-    const p = pet(state()), st = stage(p);
-    const name = `${p.k}-${st === 'baby' ? 'baby' : 'big'}`;
+    const p = pet(state()); if (!p) return; // 笑到一半，資料被清掉了
+    const st = stage(p), name = `${p.k}-${st === 'baby' ? 'baby' : 'big'}`;
     draw($('.me', one.el), st === 'egg' ? 'egg-' + p.k : name + (mood || (nightly() ? '-nap' : '')), st !== 'egg' && name + '-glad');
     clearTimeout(one.mood); one.mood = ms ? setTimeout(() => { one.mood = 0; face(one); }, ms) : 0;
   }
@@ -134,7 +134,7 @@ export default function myisle() {
       if (drag?.one !== one) at(one, x, y); one.el.style.width = THINGS[id][2] * near(y) + '%'; one.el.classList.toggle('flip', !!f); one.el.classList.toggle('chosen', picked === id); one.el.setAttribute('aria-label', THINGS[id][0] + (mode === 'fix' ? '，按方向鍵可以移動' : ''));
     }
     // 小動物
-    if (pal && pal.k !== last?.k) { clearTimeout(pal.trip); pal.el.remove(); pal = undefined; bubble.hidden = true; }
+    if (pal && pal.k !== last?.k) { clearTimeout(pal.trip); clearTimeout(pal.mood); pal.el.remove(); pal = undefined; bubble.hidden = true; }
     if (last) {
       const p = last, st = stage(p);
       if (!pal) { pal = { k: p.k, el: button('pal p-' + p.k, { 'data-pal': p.k }, '', '', h('img', { class: 'hat', alt: '', hidden: true, width: 120, height: 136 })) }; field.append(pal.el); at(pal, 50, 56); }

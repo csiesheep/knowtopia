@@ -643,8 +643,12 @@ check('小動物：審查找到的：換了一天會重算、看一眼的時間�
   await page.evaluate(() => localStorage.setItem('knowtopia.left', JSON.stringify({ at: Date.now(), isle: 'english' }))); await hide('hidden'); await later(20); await hide('visible'); assert.equal((await saved(page, 'play')).fish, 0, '20 秒還不算');
   await later(300); await hide('hidden'); await later(330); await hide('visible'); assert.equal((await saved(page, 'play')).fish, 0, '在我們這裡的時間不算'); await hide('hidden'); await later(345); await hide('visible'); assert.equal((await saved(page, 'play')).fish, 1, '20＋30＋15 秒');
   await go('/my/#marks'); await page.focus('.skip'); await page.keyboard.press('Enter'); await page.waitForTimeout(100); assert.ok(await page.locator('[data-empty]').isVisible());
-  await page.waitForTimeout(900); await page.evaluate(() => localStorage.clear()); await context.route('**/api/saved', async (r) => { if (r.request().method() === 'GET') await new Promise((ok) => setTimeout(ok, 700)); await r.continue(); });
-  await go('/my/#home'); await page.reload(); await adopt(page, 'dog'); await page.waitForTimeout(1300); assert.deepEqual(await here(page), ['dog']); assert.equal(await page.locator('[data-call=cat]').count(), 1); assert.deepEqual((await saved(page, 'play')).pets.map((x) => [x.k, x.n]), [['cat', '咪咪'], ['dog', '']]);
+  await page.waitForTimeout(900); await page.evaluate(() => localStorage.clear()); let give; const slow = new Promise((ok) => { give = ok; }); await context.route('**/api/saved', async (r) => { if (r.request().method() === 'GET') await slow; await r.continue().catch(() => {}); });
+  await go('/my/#home'); await page.reload(); await adopt(page, 'dog'); give(); await page.waitForSelector('[data-call=cat]', { state: 'attached' }); await page.waitForTimeout(600); assert.deepEqual(await here(page), ['dog']); assert.equal(await page.locator('[data-call=cat]').count(), 1); assert.deepEqual((await saved(page, 'play')).pets.map((x) => [x.k, x.n]), [['cat', '咪咪'], ['dog', '']]);
+});
+check('小動物：剛摸完，資料就被清掉，也不會出錯', PHONE, async ({ page, go }) => {
+  await sunny(page); await go('/my/'); await play(page, {}); await page.reload(); await page.waitForSelector('.pal.p-owl');
+  await page.evaluate(() => { document.querySelector('.pal').click(); localStorage.clear(); }); await page.waitForTimeout(1500); // 笑臉 1.3 秒後會換回來
 });
 check('佈置：選了東西，點空的地方就搬過去；只剩一座島有禮物會說', DESK, async ({ page, go, text }) => {
   await sunny(page); await go('/my/'); await adopt(page, 'seal'); const { left, top, width, height } = await page.$eval('[data-field]', (x) => x.getBoundingClientRect().toJSON());
