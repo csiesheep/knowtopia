@@ -73,7 +73,7 @@ export function makeAdmin({ db, sites, authed, now = Date.now, cached = (key, ma
     if (!(await authed(request))) return fail(401, 'unauthorized');
     try {
       if (request.method === 'GET' && what === 'stats') {
-        const range = url.searchParams.get('range') || '7d';
+        const range = url.searchParams.get('range') || 'today';
         if (!Object.hasOwn(RANGES, range)) return fail(400, 'bad_request');
         return json(200, await cached(`${url.origin}${BASE}_cache/${range}`, () => stats(db, { range, now: now() })));
       }

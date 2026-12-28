@@ -111,5 +111,5 @@ function list(t) {
   const n = { recs: left.length, reports: t.reports.filter((r) => !r.act).length, broken: t.broken.filter((r) => !r.act).length };
   $('[data-counts]').replaceChildren(...[['recs', '推薦等你看'], ['reports', '回報等你看'], ['broken', '打不開的站']].map(([k, v]) => h('a', { href: '#' + k }, h('span', { class: 'd' }, n[k]), h('b', {}, v))));
 }
-load('7d');
+load('today');
 guard(async () => list(await call('todo')));

@@ -863,7 +863,8 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`管理頁�
   await go('/knowtopia/');
   await page.waitForSelector('.nums .d'); await page.waitForSelector('[data-recs] h3');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), o.viewport.width);
-  assert.match(await text('.nums'), /扣掉 7 個疑似機器人|扣掉 \d+ 個疑似機器人/);
+  assert.deepEqual(await page.locator('.ranges [aria-pressed=true]').allInnerTexts(), ['今天'], '一打開是今天');
+  await page.click('[data-range="7d"]'); await page.waitForFunction(() => /扣掉 \d+ 個疑似機器人/.test(document.querySelector('.nums').textContent));
   assert.equal(await page.locator('.days button').count(), 14);
   if (shots) await page.screenshot({ path: `${shots}/管理_${size}.png`, fullPage: true });
   assert.equal(await page.locator('[data-recs] img').count(), 0, '陌生人寫的字只當文字');
