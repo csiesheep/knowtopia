@@ -13,6 +13,7 @@ import * as play from './play.js';
 import recommend from './recommend.js';
 import { paint } from './save.js';
 import settings from './settings.js';
+import { mine } from './track.js';
 
 const sites = new Map(SITES.map((s) => [s.id, s]));
 
@@ -66,6 +67,7 @@ function stickers() {
 }
 
 export default function my() {
+  mine('open');
   const island = myisle();
   bookmarks(); seen(); stickers(); settings(); isles(() => play.earn('map'));
   tabs(island, { '#recommend': recommend });

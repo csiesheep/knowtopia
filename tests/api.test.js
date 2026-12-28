@@ -9,7 +9,7 @@ import { fakeD1 } from './d1.mjs';
 const O = 'https://knowtopia.csiesheep.com', T0 = Date.UTC(2026, 11, 26, 4);
 function setup(sites = SITES, over) {
   const db = fakeD1(), clock = { t: T0 };
-  const api = makeApi({ db, sites, isles: ISLES.map((i) => i.slug), tagNames: TAGS.map((t) => t.name), now: () => clock.t, over });
+  const api = makeApi({ db, sites, isles: ISLES.map((i) => i.slug), slugs: TAGS.map((t) => t.slug), tagNames: TAGS.map((t) => t.name), now: () => clock.t, over });
   const person = () => {
     const jar = {};
     return async (method, path, body, headers = {}) => {
@@ -137,6 +137,14 @@ test('事件：不認得的略過，日期用台灣時間', async () => {
   assert.deepEqual(db.rows('SELECT t, k, ref, dev, day FROM events'), [
     { t: 'visit', k: null, ref: 'threads', dev: 'desktop', day: '2026-12-27' }, { t: 'view', k: 'usanp', ref: null, dev: 'desktop', day: '2026-12-27' },
     { t: 'isle', k: 'travel', ref: null, dev: 'desktop', day: '2026-12-27' }, { t: 'miss', k: '量子', ref: null, dev: 'desktop', day: '2026-12-27' }]);
+});
+test('進站記下從哪一頁、哪篇貼文；我的島只記做了哪一種事', async () => {
+  const { db, person } = setup(), go = person();
+  const page = (k) => ({ t: 'visit', k });
+  await go('POST', '/api/events', { events: [page('home'), page('my'), page('tag:english'), page('site:usanp'), page('site:nope'), page('tag:nope'), page('<b>'), page({}), page()] });
+  assert.deepEqual(db.rows('SELECT k FROM events').map((r) => r.k), ['home', 'my', 'tag:english', 'site:usanp', 'other', 'other', 'other', null, null]);
+  await go('POST', '/api/events', { events: [{ t: 'src', k: 'threads-1228' }, { t: 'src', k: 'Bad Tag' }, { t: 'src' }, { t: 'src', k: 'x'.repeat(33) }, { t: 'mine', k: 'pet' }, { t: 'mine', k: '小白' }] });
+  assert.deepEqual(db.rows("SELECT t, k FROM events WHERE t <> 'visit'"), [{ t: 'src', k: 'threads-1228' }, { t: 'mine', k: 'pet' }]);
 });
 test('一天的事件超過上限就不再存，隔天重新算', async () => {
   const { db, clock, person } = setup(), go = person(), send = () => go('POST', '/api/events', { events: [{ t: 'visit' }] });

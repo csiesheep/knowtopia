@@ -57,7 +57,7 @@ try {
   cookie = rec.headers.getSetCookie()[0].split(';')[0];
   assert.equal((await ask('GET', A + '/api/recs')).data.recs[0].state, 'pending');
   assert.equal((await ask('POST', A + '/api/reports', { site: 'usanp', why: 'wrong', note: '字打錯' })).status, 201);
-  assert.equal((await ask('POST', A + '/api/events', { dev: 'mobile', ref: 'threads', events: [{ t: 'visit' }, { t: 'view', k: 'usanp' }, { t: 'out', k: 'usanp' }, { t: 'miss', k: '數學' }] })).status, 204);
+  assert.equal((await ask('POST', A + '/api/events', { dev: 'mobile', ref: 'threads', events: [{ t: 'visit', k: 'home' }, { t: 'src', k: 'threads-1228' }, { t: 'mine', k: 'pet' }, { t: 'view', k: 'usanp' }, { t: 'out', k: 'usanp' }, { t: 'miss', k: '數學' }] })).status, 204);
   assert.equal((await ask('PUT', A + '/api/saved', { ids: ['usanp', 'fortune'] })).status, 204);
   // 管理頁
   const jwt = { 'cf-access-jwt-assertion': await me.sign({ iss: TEAM }) }, api = B + '/knowtopia/api/';
@@ -66,7 +66,8 @@ try {
   for (const range of ['today', '7d', '30d']) {
     const s = await ask('GET', `${api}stats?range=${range}`, undefined, jwt);
     assert.equal(s.status, 200, s.text);
-    assert.deepEqual([s.data.people, s.data.outPeople, s.data.outs, s.data.refs, s.data.misses], [1, 1, 1, { threads: 1 }, [{ k: '數學', n: 1 }]]);
+    assert.deepEqual([s.data.people, s.data.fresh, s.data.open, s.data.outs, s.data.misses], [1, 1, 1, 1, [{ k: '數學', n: 1 }]]);
+    assert.deepEqual([s.data.refs, s.data.pages, s.data.srcs, s.data.mine, s.data.line.now.at(-1)], [[{ ref: 'threads', dev: 'mobile', n: 1, open: 1, was: null }], [{ k: 'home', n: 1, open: 1 }], [{ k: 'threads-1228', n: 1, open: 1 }], { pet: 1 }, 1]);
   }
   const post = async (what, body) => { const r = await ask('POST', api + what, body, jwt); assert.equal(r.status, 200, r.text); return r.data; };
   assert.equal((await post('recs', { url_norm: 'example.com/bridges', act: 'approve', main: '科普', subs: ['工程'] })).recs[0].state, 'approved');

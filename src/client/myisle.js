@@ -9,6 +9,7 @@ import * as log from './log.js';
 import { still } from './look.js';
 import { LIT, moonArt, postcard } from './photo.js';
 import { act, art, draw, onChange, state, today } from './play.js';
+import { mine } from './track.js';
 import { ANY, BY_PET, BY_TRAIT, BY_WEATHER, CATCH, ISLE_NAMES, PET_NAMES, STORY, WEATHER, YUM, pick } from './talk.js';
 
 const siteName = new Map(SITES.map((s) => [s.id, s.name]));
@@ -263,7 +264,7 @@ export default function myisle() {
     }
     if (on('go-fix')) return enter('fix');
     const one = pal;
-    if (on('pal')) { if (one.busy) return; clearTimeout(one.trip); one.el.classList.remove('walking'); if (one.egg) once(one.el, 'tapped'); else { happy(one, 'poked'); hearts(one); } return talk(one); }
+    if (on('pal')) { mine('pet'); if (one.busy) return; clearTimeout(one.trip); one.el.classList.remove('walking'); if (one.egg) once(one.el, 'tapped'); else { happy(one, 'poked'); hearts(one); } return talk(one); }
     if (on('thing')) { const id = on('thing').dataset.thing, t = things.get(id); once(t.el, 'tapped'); if (!one || one.egg) return; if (nightly()) return say(one, THINGS[id][3]); return walk(one, t.x + (one.x < t.x ? -13 : 13), t.y + 3, () => say(one, THINGS[id][3])); }
     if (!one || one.egg) return;
     const [x, y] = point(e); if (!onLand(x, y)) return;
@@ -292,7 +293,7 @@ export default function myisle() {
     mode = ''; picked = hold = ''; bubble.hidden = true; act(rules.adopt, looked, today()); show();
     peek.addEventListener('close', () => { once(pal.el, 'landed', 950); pal.el.focus({ preventScroll: true }); if (pal.egg) say(pal, '好暖。帶我去逛島吧。'); field.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); }, { once: true });
   });
-  toss.addEventListener('click', () => { kick(pal.x < 50 ? 58 + Math.random() * 26 : 16 + Math.random() * 26, 26 + Math.random() * 40); });
+  toss.addEventListener('click', () => { mine('pet'); kick(pal.x < 50 ? 58 + Math.random() * 26 : 16 + Math.random() * 26, 26 + Math.random() * 40); });
   eat.addEventListener('click', () => {
     if (!pal || pal.busy) return; // 正在孵出來就等一下
     const news = act(rules.feed, today()), one = pal; if (!news.some((n) => n.ate)) return;

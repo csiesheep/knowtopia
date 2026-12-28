@@ -20,7 +20,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith('/api/')) return lost(request, env);
-    if (forEnv !== env) { api = makeApi({ db: env.DB, sites: SITES, isles: ISLES.map((i) => i.slug), tagNames: TAGS.map((t) => t.name), over }); forEnv = env; }
+    if (forEnv !== env) { api = makeApi({ db: env.DB, sites: SITES, isles: ISLES.map((i) => i.slug), slugs: TAGS.map((t) => t.slug), tagNames: TAGS.map((t) => t.name), over }); forEnv = env; }
     if (request.method !== 'GET' && LIMITS[pathname] && await tooMany(request.headers.get('cf-connecting-ip'), pathname, LIMITS[pathname])) return fail(429, 'slow_down');
     return api(request);
   },

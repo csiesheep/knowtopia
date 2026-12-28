@@ -10,14 +10,14 @@ export const ALL_RECS_PER_DAY = 300; // 全站；防止有人換裝置代號一�
 export const PER_IP = { recs: 20, reports: 20, events: 3000 };
 export const EVENTS_PER_DAY = 15000; // 全站；D1 每天能寫的列數是整個帳號共用的
 const BATCH = 20, Q_MAX = 40, YEAR = 400 * 86400;
-const KINDS = ['visit', 'view', 'out', 'save', 'isle', 'miss'];
+const KINDS = ['visit', 'view', 'out', 'save', 'isle', 'miss', 'src', 'mine'], MINE = ['open', 'pet', 'decor'];
 const REFS = ['threads', 'google', 'direct', 'line', 'other'];
 
 const cookies = (request) => Object.fromEntries((request.headers.get('cookie') || '').split(/;\s*/).map((p) => { const i = p.indexOf('='); return [p.slice(0, i), p.slice(i + 1)]; }));
 const setCookie = (name, value, age = YEAR) => ({ 'set-cookie': `${name}=${value}; Max-Age=${age}; Path=/api/; HttpOnly; Secure; SameSite=Lax` });
 
-/** sites：全部的站（含下架的）；isles：島的 slug；tagNames：可以選的標籤；over(request, 種類, 幾筆)：這個 IP 今天超過了沒。 */
-export function makeApi({ db, sites, isles, tagNames, now = Date.now, over = async () => false }) {
+/** sites：全部的站（含下架的）；isles：島的 slug；slugs：島和標籤的 slug；tagNames：可以選的標籤；over(request, 種類, 幾筆)：這個 IP 今天超過了沒。 */
+export function makeApi({ db, sites, isles, slugs = isles, tagNames, now = Date.now, over = async () => false }) {
   const live = new Map(sites.filter((s) => !s.off).map((s) => [s.id, s]));
   const byUrl = new Map(sites.flatMap((s) => [s.url, ...(s.oldUrls || [])].map((u) => [normUrl(u), s])));
   const run = (sql, ...args) => db.prepare(sql).bind(...args);
@@ -101,11 +101,19 @@ export function makeApi({ db, sites, isles, tagNames, now = Date.now, over = asy
     return json(201, { ok: true }, d.cookie);
   }
 
+  /** 從哪一頁進來。沒有這一頁的（打錯網址）是 other；舊版的程式沒有送，記成空的。 */
+  function landing(k) {
+    if (typeof k !== 'string') return null;
+    const [kind, name] = k.split(':');
+    return k === 'home' || k === 'my' || (kind === 'tag' && slugs.includes(name)) || (kind === 'site' && live.has(name)) ? k : 'other';
+  }
   function cleanEvent(e, ref) {
     if (!e || !KINDS.includes(e.t)) return null;
-    if (e.t === 'visit') return { t: 'visit', k: null, ref: REFS.includes(ref) ? ref : 'other' };
+    if (e.t === 'visit') return { t: 'visit', k: landing(e.k), ref: REFS.includes(ref) ? ref : 'other' };
     if (e.t === 'isle') return isles.includes(e.k) ? { t: e.t, k: e.k, ref: null } : null;
     if (e.t === 'miss') { const q = clean(e.k)?.toLowerCase(); return q ? { t: e.t, k: [...q].slice(0, Q_MAX).join(''), ref: null } : null; }
+    if (e.t === 'src') return typeof e.k === 'string' && /^[a-z0-9_-]{1,32}$/.test(e.k) ? { t: e.t, k: e.k, ref: null } : null;
+    if (e.t === 'mine') return MINE.includes(e.k) ? { t: e.t, k: e.k, ref: null } : null;
     return live.has(e.k) ? { t: e.t, k: e.k, ref: null } : null;
   }
   async function postEvents(request) {

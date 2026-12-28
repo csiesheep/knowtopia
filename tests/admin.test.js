@@ -132,34 +132,57 @@ test('太舊的事件會刪掉', async () => {
   await checkLinks(db, [], { now: T });
   assert.equal(db.rows('SELECT COUNT(*) AS n FROM events')[0].n, 2);
 });
+/** 記一筆：u 誰、back 幾天前、h 台灣時間幾點、t 做什麼。 */
+const logger = (db, base = T) => (u, back, h, t, k = null, dev = 'mobile', ref = t === 'visit' ? 'direct' : null) => {
+  const day = twDay(base - back * DAY);
+  db.rows('INSERT INTO events (u,t,k,ref,dev,day,at) VALUES (?,?,?,?,?,?,?)', u, t, k, ref, dev, day, Date.parse(day + 'T00:00:00+08:00') + h * 3600e3);
+};
 test('統計的每個數字，跟手算的一樣', async () => {
-  const { db, go } = setup();
-  const e = (u, back, t, k = null, dev = 'mobile', ref = t === 'visit' ? 'direct' : null) => db.rows('INSERT INTO events (u,t,k,ref,dev,day,at) VALUES (?,?,?,?,?,?,1)', u, t, k, ref, dev, twDay(T - back * DAY));
-  // 甲：今天從 Threads 來，看兩個站、點出去一個、加書籤；五天前也來過（從 LINE）
-  e('a', 5, 'visit', null, 'mobile', 'line'); e('a', 0, 'visit', null, 'mobile', 'threads'); e('a', 0, 'view', 'usanp'); e('a', 0, 'out', 'usanp'); e('a', 0, 'view', 'fortune'); e('a', 0, 'save', 'usanp'); e('a', 0, 'isle', 'travel');
-  // 乙：昨天，電腦直接來，搜了沒有
-  // 也從卡片直接打開兩個站，沒看介紹
-  e('b', 1, 'visit', null, 'desktop'); e('b', 1, 'out', 'usanp', 'desktop'); e('b', 1, 'out', '3dwiki', 'desktop'); e('b', 1, 'miss', '量子', 'desktop'); e('b', 1, 'miss', '量子', 'desktop');
+  const { db, go } = setup(), e = logger(db); // 現在是 12/26 中午 12 點
+  // 甲：今天早上從 Threads 的貼文來，看兩個站、點出去一個、加書籤；五天前也來過（從 LINE）
+  e('a', 5, 9, 'visit', null, 'mobile', 'line'); e('a', 0, 8, 'visit', 'site:usanp', 'mobile', 'threads'); e('a', 0, 8, 'src', 'threads-1226'); e('a', 0, 8, 'view', 'usanp'); e('a', 0, 8, 'out', 'usanp'); e('a', 0, 8, 'view', 'fortune'); e('a', 0, 8, 'save', 'usanp'); e('a', 0, 8, 'isle', 'travel'); e('a', 0, 9, 'isle', 'travel');
+  // 乙：昨天早上，電腦直接來，搜了沒有，也從卡片直接打開兩個站，沒看介紹；今天又來，照顧小動物
+  e('b', 1, 10, 'visit', 'home', 'desktop'); e('b', 1, 10, 'out', 'usanp', 'desktop'); e('b', 1, 10, 'out', '3dwiki', 'desktop'); e('b', 1, 10, 'miss', '量子', 'desktop'); e('b', 1, 10, 'miss', '量子', 'desktop');
+  e('b', 0, 10, 'visit', 'my', 'desktop'); e('b', 0, 10, 'mine', 'open', 'desktop'); e('b', 0, 10, 'mine', 'pet', 'desktop');
   // 丙：十天前來過，今天沒有
-  e('c', 10, 'visit', null, 'mobile', 'google'); e('c', 10, 'out', 'usanp');
-  // 丁、戊：疑似機器人（電腦、直接、什麼都沒做；只看一頁介紹）
-  e('d', 0, 'visit', null, 'desktop'); e('e', 2, 'visit', null, 'desktop'); e('e', 2, 'view', 'usanp', 'desktop');
-  // 己：電腦直接來，看了兩頁介紹，是人
-  e('f', 0, 'visit', null, 'desktop'); e('f', 0, 'view', 'usanp', 'desktop'); e('f', 0, 'view', '3dwiki', 'desktop');
+  e('c', 10, 9, 'visit', null, 'mobile', 'google'); e('c', 10, 9, 'out', 'usanp');
+  // 丁、戊：疑似機器人（電腦、直接、什麼都沒做；只看一頁介紹、打開「我的」）
+  e('d', 0, 1, 'visit', null, 'desktop'); e('d', 0, 1, 'mine', 'open', 'desktop'); e('e', 2, 1, 'visit', null, 'desktop'); e('e', 2, 1, 'view', 'usanp', 'desktop');
+  // 己：電腦直接來，看了兩頁介紹，是人。庚：昨天晚上才來，今天中午還不能拿來比
+  e('f', 0, 11, 'visit', 'home', 'desktop'); e('f', 0, 11, 'view', 'usanp', 'desktop'); e('f', 0, 11, 'view', '3dwiki', 'desktop');
+  e('g', 1, 20, 'visit', null, 'mobile', 'google');
+  const day = await stats(db, { range: 'today', now: T });
+  assert.deepEqual([day.people, day.fresh, day.open, day.two, day.outs, day.bots], [3, 1, 1, 0, 1, 1]);
+  assert.deepEqual(day.was, { people: 1, fresh: 1, open: 1, two: 1, outs: 2 }, '跟昨天同一時間比：晚上才來的庚不算');
+  assert.deepEqual(day.back, { base: 2, back: 1 }, '昨天第一次來的乙、庚，今天乙回來了');
+  assert.deepEqual([day.line.cells, day.line.at, day.line.now], [24, 12, [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 3, 3]]);
+  assert.deepEqual([day.line.was[9], day.line.was[10], day.line.was[20], day.line.was[23]], [0, 1, 2, 2], '昨天畫一整天');
+  assert.deepEqual(day.refs, [{ ref: 'direct', dev: 'desktop', n: 2, open: 0, was: 1 }, { ref: 'threads', dev: 'mobile', n: 1, open: 1, was: 0 }]);
+  assert.deepEqual(day.pages, [{ k: 'home', n: 1, open: 0 }, { k: 'my', n: 1, open: 0 }, { k: 'site:usanp', n: 1, open: 1 }]);
+  assert.deepEqual([day.srcs, day.mine], [[{ k: 'threads-1226', n: 1, open: 1 }], { open: 1, pet: 1 }]);
+  assert.deepEqual(day.isles, [{ k: 'travel', n: 1 }], '同一個人點兩次算一個人');
   const w = await stats(db, { range: '7d', now: T });
-  assert.deepEqual([w.people, w.bots, w.outPeople, w.outs, w.saves], [3, 2, 2, 3, 1]);
-  assert.deepEqual(w.refs, { line: 1, direct: 2 }, '一個人只算第一次的來源');
+  assert.deepEqual([w.people, w.fresh, w.open, w.two, w.outs, w.bots], [4, 4, 2, 1, 3, 2]);
+  assert.deepEqual([w.was, w.line.was], [null, null], '前 7 天只有一半有紀錄，不比');
+  assert.deepEqual(w.back, { base: 3, back: 1 });
+  assert.deepEqual([w.line.now, w.line.at], [[0, 1, 1, 1, 1, 3, 4], 6.5]);
+  assert.deepEqual(w.refs.map((r) => [r.ref, r.dev, r.n, r.open, r.was]), [['direct', 'desktop', 2, 1, null], ['google', 'mobile', 1, 0, null], ['line', 'mobile', 1, 1, null]], '一個人只算第一次的來源');
   assert.deepEqual(w.sites, { usanp: { view: 2, out: 2, save: 1, seen: 2, went: 1 }, fortune: { view: 1, out: 0, save: 0, seen: 1, went: 0 }, '3dwiki': { view: 1, out: 1, save: 0, seen: 1, went: 0 } }, '沒看介紹就點出去的，算進點出去，不算進比例');
-  assert.deepEqual([w.isles, w.misses], [[{ k: 'travel', n: 1 }], [{ k: '量子', n: 1 }]]);
-  assert.deepEqual(w.daily.map((d) => d.n), [0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 2]);
+  assert.deepEqual(w.misses, [{ k: '量子', n: 1 }]);
+  assert.deepEqual(w.daily.map((d) => d.n), [0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 2, 3]);
   assert.deepEqual([w.daily[0].day, w.daily[13].day], ['2026-12-13', '2026-12-26']);
-  const today = await stats(db, { range: 'today', now: T });
-  assert.deepEqual([today.people, today.bots, today.refs], [2, 1, { threads: 1, direct: 1 }]);
   const month = await go('GET', 'stats?range=30d');
-  assert.deepEqual([month.people, month.outs, Object.values(month.refs).reduce((x, y) => x + y)], [4, 4, 4]);
+  assert.deepEqual([month.people, month.outs, month.refs.reduce((n, r) => n + r.n, 0), month.daily.length], [5, 4, 5, 30]);
   assert.equal((await go('GET', 'stats?range=toString')).status, 400);
+});
+test('7 天跟前 7 天比，只算到同一個時刻', async () => {
+  const { db } = setup(), e = logger(db);
+  e('old', 13, 0, 'visit'); e('x', 7, 11, 'visit'); e('late', 7, 13, 'visit'); e('x', 0, 9, 'visit'); e('new', 3, 9, 'visit');
+  const w = await stats(db, { range: '7d', now: T });
+  assert.deepEqual([w.people, w.fresh, w.was.people, w.was.fresh], [2, 1, 2, 2], '剛好 7 天前中午以後才來的不算');
+  assert.deepEqual([w.line.was.length, w.line.was.at(-1)], [7, 3], '圖上畫完整的前 7 天');
 });
 test('還沒有任何資料時，統計是零', async () => {
   const w = await stats(fakeD1(), { range: '7d', now: T });
-  assert.deepEqual([w.people, w.bots, w.outs, w.refs, w.sites, w.daily.length], [0, 0, 0, {}, {}, 14]);
+  assert.deepEqual([w.people, w.bots, w.outs, w.was, w.back, w.refs, w.sites, w.mine, w.daily.length], [0, 0, 0, null, { base: 0, back: 0 }, [], {}, {}, 14]);
 });

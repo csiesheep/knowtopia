@@ -29,6 +29,8 @@ node tests/serve.mjs   # 在 http://localhost:8787 打開看，資料庫在記�
 
 自己看線上版時網址加 `?internal=1`，那個分頁就不計入統計。
 
+貼到 Threads 之類的地方時，網址後面加 `?src=名字`（小寫英文、數字、`-`、`_`，最多 32 個字），統計頁的「哪篇貼文帶人來」會分開算，例如 `https://knowtopia.csiesheep.com/?src=threads-1228`。
+
 ## 上線
 
 ```bash

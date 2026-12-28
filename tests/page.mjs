@@ -139,7 +139,7 @@ check('搜尋：找不到時請人推薦、給 3 個站看，只記一次', DESK
   assert.deepEqual(await sites(page), newest.slice(0, 3));
   assert.ok(await page.locator('[data-none] a').isVisible());
   await page.fill('#q', ''); await page.fill('#q', '量子力學'); await page.waitForTimeout(1200);
-  assert.deepEqual(await events(), [{ t: 'visit', k: null, ref: 'direct', dev: 'desktop' }, { t: 'miss', k: '量子力學', ref: null, dev: 'desktop' }]);
+  assert.deepEqual(await events(), [{ t: 'visit', k: 'home', ref: 'direct', dev: 'desktop' }, { t: 'miss', k: '量子力學', ref: null, dev: 'desktop' }]);
 });
 check('點島進島的頁面：那座島亮著，可以換島、看細分、搜尋', PHONE, async ({ page, go, text, events }) => {
   await go('/');
@@ -160,7 +160,7 @@ check('點島進島的頁面：那座島亮著，可以換島、看細分、搜�
   await page.click('[data-clear]');
   await page.click('.isle:has-text("中文")'); await page.waitForTimeout(200);
   await page.click('.isle:has-text("旅遊")'); await page.waitForURL('**/tag/travel/');
-  assert.deepEqual((await events()).map((e) => [e.t, e.k]), [['visit', null], ['isle', 'chinese'], ['isle', 'travel']], '再按一次亮著的島不算');
+  assert.deepEqual((await events()).map((e) => [e.t, e.k]), [['visit', 'home'], ['isle', 'chinese'], ['isle', 'travel']], '再按一次亮著的島不算');
   await go('/tag/tang-poetry/');
   assert.deepEqual([await text('h1'), await text('.isle[aria-current]'), await text('.chip[aria-current]')], ['唐詩', '中文', '唐詩']);
   await page.click('.chip:has-text("全部")'); await page.waitForURL('**/tag/chinese/');
@@ -338,7 +338,7 @@ check('介紹頁：打開、分享、回報', DESK, async ({ page, context, go, 
   const [tab] = await Promise.all([context.waitForEvent('page'), page.click('.go [data-out]')]);
   assert.equal(tab.url(), 'https://knowtopia.csiesheep.com/usanp/'); await tab.close();
   const [tab2] = await Promise.all([context.waitForEvent('page'), page.click('.go [data-out]')]); await tab2.close();
-  assert.deepEqual((await events()).map((e) => [e.t, e.k]), [['visit', null], ['view', 'usanp'], ['out', 'usanp']]);
+  assert.deepEqual((await events()).map((e) => [e.t, e.k]), [['visit', 'site:usanp'], ['view', 'usanp'], ['out', 'usanp']]);
   await page.evaluate(() => { navigator.share = undefined; });
   await page.click('[data-share]');
   await page.waitForFunction(() => document.querySelector('[data-said]').textContent.includes('已複製'));
@@ -518,6 +518,18 @@ check('Google Analytics：送造訪、打開了哪個站；留 utm，不送搜�
   await Promise.all([context.waitForEvent('page'), page.click('.chip >> text=第 2 課')]);
   assert.deepEqual((await layer()).filter((x) => x.startsWith('["event"')), ['["event","open_site",{"site":"stroke-dino"}]']);
   await page.goto(live + '/?internal=1'); await page.waitForTimeout(300); assert.deepEqual(await layer(), []);
+});
+check('記下從哪一頁、哪篇貼文進來；記號會從網址拿掉；照顧小動物、佈置島一天各記一次', DESK, async ({ page, go, events }) => {
+  await go('/tag/english/?src=Threads-1228&x=1#main');
+  assert.equal(await page.evaluate(() => location.pathname + location.search + location.hash), '/tag/english/?x=1#main');
+  const kinds = async () => (await events()).map((e) => [e.t, e.k]);
+  await page.waitForTimeout(600); assert.deepEqual(await kinds(), [['visit', 'tag:english'], ['src', 'threads-1228']]);
+  await go('/?src=threads-1228'); await go('/?src=<b>'); await page.waitForTimeout(600);
+  assert.equal((await kinds()).length, 2, '同一篇一天記一次，亂寫的不記');
+  await page.evaluate((s) => localStorage.setItem('knowtopia.play', s), JSON.stringify(FULL));
+  await go('/my/#home'); await page.click('[data-pal]'); await page.click('[data-pal]');
+  await page.click('[data-fix]'); await page.click('[data-ground=snow]'); await page.click('[data-ground=sand]'); await page.waitForTimeout(600);
+  assert.deepEqual((await kinds()).slice(2), [['mine', 'open'], ['mine', 'pet'], ['mine', 'decor']]);
 });
 check('自己測試時不記統計', DESK, async ({ page, go, events }) => {
   await go('/?internal=1'); await page.click('[data-save=usanp]'); await go('/site/fortune/');
@@ -850,8 +862,12 @@ globalThis.fetch = (u, o) => (String(u).startsWith(TEAM) ? Promise.resolve(Respo
 const asOwner = async () => serve({ worker: adminWorker, dir: 'dist-admin', env: { ...secrets }, headers: { 'cf-access-jwt-assertion': await me.sign() } });
 const seed = (db) => {
   const now = Date.now(), day = (n) => twDay(now - n * DAY);
-  const e = (u, n, t, k = null, ref = null, dev = 'mobile') => db.rows('INSERT INTO events (u,t,k,ref,dev,day,at) VALUES (?,?,?,?,?,?,1)', u, t, k, ref, dev, day(n));
-  for (let i = 0; i < 40; i++) { const u = 'p' + i, n = i % 13, s = live[i % live.length].id; e(u, n, 'visit', null, ['threads', 'google', 'direct', 'line'][i % 4]); e(u, n, 'isle', ['travel', 'chinese', 'fortune'][i % 3]); e(u, n, 'view', s); if (i % 2) e(u, n, 'out', s); if (i % 5 === 0) e(u, n, 'save', s); if (i % 8 === 0) e(u, n, 'miss', ['數學', '日文'][i % 16 ? 0 : 1]); }
+  const e = (u, n, t, k = null, ref = null, dev = 'mobile') => db.rows('INSERT INTO events (u,t,k,ref,dev,day,at) VALUES (?,?,?,?,?,?,?)', u, t, k, ref, dev, day(n), now - n * DAY - 1000);
+  for (let i = 0; i < 40; i++) {
+    const u = 'p' + i, n = i % 14, s = live[i % live.length].id;
+    e(u, n, 'visit', ['home', 'my', 'tag:math', 'site:' + s][i % 4], ['threads', 'google', 'direct', 'line'][i % 4]); e(u, n, 'isle', ['travel', 'chinese', 'fortune'][i % 3]); e(u, n, 'view', s);
+    if (i % 4 === 0) e(u, n, 'src', 'threads-1228'); if (i % 2) e(u, n, 'out', s); if (i % 5 === 0) e(u, n, 'save', s); if (i % 9 === 0) { e(u, n, 'miss', '量子力學'); e(u, n, 'mine', 'pet'); }
+  }
   for (let i = 0; i < 7; i++) e('b' + i, i, 'visit', null, 'direct', 'desktop');
   const rec = (id, u, url, note, tags, mine) => db.rows('INSERT INTO recs (id,u,url,url_norm,note,tags,mine,created_at) VALUES (?,?,?,?,?,?,?,?)', id, u, 'https://' + url, url, note, tags, mine, now - 1000);
   rec('1', 'a', 'example.com/bridges', '橋怎麼蓋 <img src=x onerror=alert(1)>', '["科普"]', 1); rec('2', 'b', 'example.com/bridges', null, '["美國"]', 0); rec('3', 'a', 'example.com/math', '算數學', '[]', 0);
@@ -866,6 +882,18 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`管理頁�
   assert.deepEqual(await page.locator('.ranges [aria-pressed=true]').allInnerTexts(), ['今天'], '一打開是今天');
   await page.click('[data-range="7d"]'); await page.waitForFunction(() => /扣掉 \d+ 個疑似機器人/.test(document.querySelector('.nums').textContent));
   assert.equal(await page.locator('.days button').count(), 14);
+  // 一天 3 個人左右，40 人分在 14 天：這 7 天 21 人，前 7 天 19 人
+  assert.equal(await page.locator('.nums .d').first().innerText(), '21');
+  assert.match(await text('.nums'), /比前 7 天多 2 人/); assert.match(await text('[data-line]'), /這 7 天 21[^]*前 7 天 19/);
+  await page.focus('[data-line]'); await page.keyboard.press('ArrowRight'); assert.match(await text('[data-line-said]'), /這 7 天 21，前 7 天 19/, '按左右鍵看每一格');
+  await page.locator('[data-line]').hover({ position: { x: 3, y: 60 } }); assert.match(await text('[data-line-said]'), /：這 7 天 3，/);
+  assert.match(await text('[data-refs]'), /Threads・手機/); assert.match(await text('[data-pages]'), /首頁[^]*數學島/); assert.match(await text('[data-srcs]'), /threads-1228/); assert.match(await text('[data-mine]'), /照顧小動物/);
+  assert.match(await text('[data-isles]'), /旅遊島\s*\d+ 人點，只有 1 站/); assert.match(await text('[data-misses]'), /量子力學/);
+  assert.equal(await text('[data-left]'), '等你處理 4 件');
+  const tab = page.locator('[data-tabs] button'); assert.match(await tab.nth(3).innerText(), /還沒人看 \d+/);
+  await tab.nth(1).click(); assert.match(await text('[data-tab-why]'), /沒打開/); assert.equal(await page.locator('[data-tabs] [aria-pressed=true]').innerText(), '看了沒打開');
+  await tab.nth(2).click(); assert.equal(await page.locator('[data-sites] tr').count(), 10); await page.click('[data-all]'); assert.equal(await page.locator('[data-sites] tr').count(), live.length, '看全部'); assert.match(await text('[data-sites]'), /上架/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), o.viewport.width);
   if (shots) await page.screenshot({ path: `${shots}/管理_${size}.png`, fullPage: true });
   assert.equal(await page.locator('[data-recs] img').count(), 0, '陌生人寫的字只當文字');
   assert.match(await text('[data-recs]'), /<img src=x/);

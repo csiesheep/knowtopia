@@ -6,6 +6,7 @@ import { $$, h, post } from './dom.js';
 import { dayOf, note } from './log.js';
 import { on } from './look.js';
 import * as store from './store.js';
+import { mine } from './track.js';
 
 const live = SITES.filter((s) => !s.off), isleOf = new Map(live.map((s) => [s.id, s.isle]));
 const open = ISLES.map((i) => i.slug).filter((i) => live.some((s) => s.isle === i));
@@ -30,11 +31,13 @@ export function draw(box, name, next) {
   if (next) load(next);
 }
 const listeners = [];
+const CARE = [rules.adopt, rules.feed, rules.wear, rules.rename], DECOR = [rules.place, rules.stow, rules.swap, rules.ground, rules.nameHome];
 
 export const state = () => rules.clean(json('play'));
 export const onChange = (f) => listeners.push(f);
 /** 做一個動作：每次都從最新的改起（可能同時開著別的分頁），存起來，再把發生的事說出來。 */
 export function act(rule, ...args) {
+  if (CARE.includes(rule)) mine('pet'); else if (DECOR.includes(rule)) mine('decor');
   const s = state(), was = JSON.stringify(s), news = [...rules.come(s, today()), ...rule(s, ...args)];
   if (JSON.stringify(s) !== was) { disk.put('play', JSON.stringify(s)); disk.put('play-dirty', '1'); backup(); listeners.forEach((f) => f()); }
   if (news.length) { disk.put('news', JSON.stringify([...(json('news') || []), ...news])); setTimeout(tell, 350); }

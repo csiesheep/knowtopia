@@ -45,7 +45,7 @@ const slim = [...live, ...SITES.filter((s) => s.off)].map(view);
 const virtual = {
   name: 'data', setup(b) {
     b.onResolve({ filter: /^virtual:data$/ }, () => ({ path: 'data', namespace: 'v' }));
-    b.onLoad({ filter: /.*/, namespace: 'v' }, () => ({ contents: `export const SITES=${JSON.stringify(slim)};export const T2S=${JSON.stringify(pairs.flat().join(''))};export const ISLES=${JSON.stringify(ISLES)};export const SLUGS=${JSON.stringify(slugs)};export const PLAY=${JSON.stringify(PLAY)};` }));
+    b.onLoad({ filter: /.*/, namespace: 'v' }, () => ({ contents: `export const SITES=${JSON.stringify(slim)};export const T2S=${JSON.stringify(pairs.flat().join(''))};export const ISLES=${JSON.stringify(ISLES)};export const SLUGS=${JSON.stringify(slugs)};export const PLAY=${JSON.stringify(PLAY)};export const ADDED=${JSON.stringify(Object.fromEntries(live.map((s) => [s.id, s.added])))};` }));
   },
 };
 const js = { bundle: true, minify: true, write: false, target: ['es2020', 'safari15'], charset: 'utf8', legalComments: 'none', plugins: [virtual] };

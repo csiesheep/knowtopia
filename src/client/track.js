@@ -1,4 +1,4 @@
-// 自己的統計：進站、看介紹、打開站、加書籤、點島、搜不到。送失敗就算了。
+// 自己的統計：進站（從哪一頁、哪篇貼文）、看介紹、打開站、加書籤、點島、搜不到、玩「我的島」。送失敗就算了。
 import * as disk from './disk.js';
 import { post } from './dom.js';
 
@@ -48,4 +48,18 @@ addEventListener('pagehide', () => flush(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(met); });
 
 const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-if (disk.get('day') !== today) { disk.put('day', today); track('visit'); }
+/** 從哪一頁進來：home、my、tag:哪座島或標籤、site:哪個站、other。 */
+const page = () => { const [, kind, name] = location.pathname.split('/'); return !kind ? 'home' : kind === 'my' ? 'my' : (kind === 'tag' || kind === 'site') && name ? `${kind}:${name}` : 'other'; };
+if (disk.get('day') !== today) { disk.put('day', today); track('visit', page()); }
+// 貼出去的網址後面加 ?src=名字，就知道是哪一篇帶人來的。記完就從網址拿掉，不然那個人再分享出去，會算到同一篇
+const asked = new URLSearchParams(location.search).get('src');
+if (asked !== null) {
+  const src = asked.toLowerCase(), key = `${today} ${src}`;
+  if (/^[a-z0-9_-]{1,32}$/.test(src) && !internal && disk.get('src') !== key) { disk.put('src', key); track('src', src); }
+  const url = new URL(location.href); url.searchParams.delete('src'); history.replaceState(history.state, '', url);
+}
+/** 玩「我的島」：open 打開「我的」、pet 照顧小動物、decor 佈置。一天各記一次；不記是哪一隻、叫什麼名字、擺了什麼。 */
+export function mine(k) {
+  if (internal || disk.get('did-' + k) === today) return;
+  disk.put('did-' + k, today); track('mine', k);
+}

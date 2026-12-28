@@ -75,7 +75,7 @@ export function makeAdmin({ db, sites, authed, now = Date.now, cached = (key, ma
       if (request.method === 'GET' && what === 'stats') {
         const range = url.searchParams.get('range') || 'today';
         if (!Object.hasOwn(RANGES, range)) return fail(400, 'bad_request');
-        return json(200, await cached(`${url.origin}${BASE}_cache/${range}`, () => stats(db, { range, now: now() })));
+        return json(200, await cached(`${url.origin}${BASE}_cache/2/${range}`, () => stats(db, { range, now: now() })));
       }
       if (request.method === 'GET' && what === 'todo') return json(200, await todo());
       if (request.method === 'POST' && ['recs', 'reports', 'broken'].includes(what)) {
