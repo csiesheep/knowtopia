@@ -58,7 +58,12 @@ if (asked !== null) {
   if (/^[a-z0-9_-]{1,32}$/.test(src) && !internal && disk.get('src') !== key) { disk.put('src', key); track('src', src); }
   const url = new URL(location.href); url.searchParams.delete('src'); history.replaceState(history.state, '', url);
 }
-/** 玩「我的島」：open 打開「我的」、pet 照顧小動物、decor 佈置。一天各記一次；不記是哪一隻、叫什麼名字、擺了什麼。 */
+/** 我的島現在的樣子（shared/play.js 的 sketch）。跟今天記過的一樣就不用再記。 */
+export function home(text) {
+  if (internal || !text || disk.get('did-home') === `${today} ${text}`) return;
+  disk.put('did-home', `${today} ${text}`); track('home', text);
+}
+/** 玩「我的島」：open 打開「我的」、egg 挑了蛋、hatch 孵出來、pet 照顧小動物、grow 養大了、decor 佈置、photo 拍明信片。一天各記一次，不記名字。 */
 export function mine(k) {
   if (internal || disk.get('did-' + k) === today) return;
   disk.put('did-' + k, today); track('mine', k);

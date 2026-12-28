@@ -1,7 +1,7 @@
 // 「我的」：我的島、書籤、看過的、貼紙、推薦、設定。只有這一頁會載入這個檔案。
 import { SITES } from 'virtual:data';
 import { BOOKMARK, row } from '../shared/card.js';
-import { HATS } from '../shared/play.js';
+import { HATS, sketch } from '../shared/play.js';
 import bookmarks from './bookmarks.js';
 import * as disk from './disk.js';
 import { $, $$ } from './dom.js';
@@ -13,7 +13,7 @@ import * as play from './play.js';
 import recommend from './recommend.js';
 import { paint } from './save.js';
 import settings from './settings.js';
-import { mine } from './track.js';
+import { home, mine } from './track.js';
 
 const sites = new Map(SITES.map((s) => [s.id, s]));
 
@@ -68,6 +68,9 @@ function stickers() {
 
 export default function my() {
   mine('open');
+  // 佈置到一半不用一直記，停下來再記
+  let timer; const look = () => home(sketch(play.state()));
+  look(); play.onChange(() => { clearTimeout(timer); timer = setTimeout(look, 2000); });
   const island = myisle();
   bookmarks(); seen(); stickers(); settings(); isles(() => play.earn('map'));
   tabs(island, { '#recommend': recommend });

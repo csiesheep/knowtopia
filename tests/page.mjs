@@ -527,9 +527,11 @@ check('記下從哪一頁、哪篇貼文進來；記號會從網址拿掉；照�
   await go('/?src=threads-1228'); await go('/?src=<b>'); await page.waitForTimeout(600);
   assert.equal((await kinds()).length, 2, '同一篇一天記一次，亂寫的不記');
   await page.evaluate((s) => localStorage.setItem('knowtopia.play', s), JSON.stringify(FULL));
-  await go('/my/#home'); await page.click('[data-pal]'); await page.click('[data-pal]');
+  await go('/my/#home'); await tap(page, '[data-pal]'); await tap(page, '[data-pal]');
   await page.click('[data-fix]'); await page.click('[data-ground=snow]'); await page.click('[data-ground=sand]'); await page.waitForTimeout(600);
-  assert.deepEqual((await kinds()).slice(2), [['mine', 'open'], ['mine', 'pet'], ['mine', 'decor']]);
+  assert.deepEqual((await kinds()).slice(2), [['mine', 'open'], ['home', 'p:fox+p:owl+s:big+t:pavilion+t:bus+t:castle+t:pond+t:cat'], ['mine', 'pet'], ['mine', 'decor']]);
+  await tap(page, '[data-thing=pond]'); await page.click('[data-stow]'); await page.waitForTimeout(2600); assert.match((await kinds()).at(-1)[1], /^p:fox\+p:owl\+s:big\+t:pavilion\+t:bus\+t:castle\+t:cat$/, '佈置完停下來才記，沒有名字');
+  assert.equal((await kinds()).length, 7); await page.reload(); await page.waitForTimeout(600); assert.equal((await kinds()).length, 7, '沒變就不再記');
 });
 check('自己測試時不記統計', DESK, async ({ page, go, events }) => {
   await go('/?internal=1'); await page.click('[data-save=usanp]'); await go('/site/fortune/');
@@ -799,14 +801,14 @@ check('天氣：下雨有葉子傘、雨停了有彩虹、下雪、晚上看得�
   await at(page, '26T12:30'); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); assert.equal(await page.getAttribute('.sea', 'data-weather'), 'rain', '回來的時候天氣換了'); assert.equal(await n('.moon'), 0);
 });
 check('拍照：現在的島變成一張明信片，可以存、可以分享，不會傳到伺服器', { ...PHONE }, async ({ page, go, text }) => {
-  const sent = []; page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url() + (r.postData() || '').length); });
+  const sent = []; page.on('request', (r) => { if (r.method() !== 'GET') sent.push(new URL(r.url()).pathname + ' ' + r.postData()); });
   await page.addInitScript(() => { navigator.canShare = () => true; navigator.share = async (x) => { window.shared = [x.files[0].name, x.files[0].type, x.files[0].size]; throw new DOMException('關掉', 'AbortError'); }; });
   await sunny(page); await go('/my/'); await play(page, { pets: [{ ...FULL.pets.find((p) => p.k === 'owl'), n: '咕<b>咕' }] }); await page.reload(); await page.waitForTimeout(700); sent.length = 0;
   await page.click('[data-shot]'); await page.waitForSelector('[data-photo][open]'); assert.equal(await page.getAttribute('[data-photo-card]', 'alt'), '明信片：咕<b>咕在我們的快樂小島嶼');
   const look = () => page.$eval('[data-photo-card]', async (img) => { await img.decode(); const c = document.createElement('canvas'); c.width = 1500; c.height = 1050; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return [img.naturalWidth, img.naturalHeight, ...[[10, 10], [60, 400], [750, 700]].map(([a, b]) => [...x.getImageData(a, b, 1, 1).data].slice(0, 3).join())]; });
   const [w, h, paper, sea, isle] = await look(); assert.deepEqual([w, h, paper], [1500, 1050, '255,255,255']); assert.notEqual(sea, paper); assert.notEqual(isle, sea); if (shots) await page.screenshot({ path: `${shots}/明信片.png` });
   await page.click('[data-photo-share]'); const [name, type, size] = await page.evaluate(() => window.shared); assert.deepEqual([name, type], ['我們的快樂小島嶼-2026-12-26.png', 'image/png']); assert.ok(size > 5e4);
-  const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-photo-save]')]); assert.equal(await page.getAttribute('[data-photo-save]', 'download'), name); assert.equal(statSync(await file.path()).size, size); assert.deepEqual(sent, []); await page.click('[data-photo] >> text=關掉');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('[data-photo-save]')]); assert.equal(await page.getAttribute('[data-photo-save]', 'download'), name); assert.equal(statSync(await file.path()).size, size); assert.deepEqual(sent, ['/api/events {"dev":"mobile","ref":"direct","events":[{"t":"mine","k":"photo"}]}'], '只記有人拍了，照片和名字沒有送出去'); await page.click('[data-photo] >> text=關掉');
   await page.reload(); await page.waitForTimeout(500); await page.route(/hat-|owl-big-glad/, (r) => r.abort()); await page.evaluate(() => { XMLSerializer.prototype.serializeToString = () => { throw new Error('x'); }; }); await page.click('[data-shot]'); await page.waitForSelector('[data-bubble]:not([hidden])'); assert.match(await text('[data-bubble]'), /再拍一次/); assert.ok(await page.locator('[data-shot]').isEnabled());
 });
 check('我的：記得上次看哪一頁；晚上小動物睡覺，還是可以佈置', DESK, async ({ page, go, text }) => {
@@ -866,7 +868,7 @@ const seed = (db) => {
   for (let i = 0; i < 40; i++) {
     const u = 'p' + i, n = i % 14, s = live[i % live.length].id;
     e(u, n, 'visit', ['home', 'my', 'tag:math', 'site:' + s][i % 4], ['threads', 'google', 'direct', 'line'][i % 4]); e(u, n, 'isle', ['travel', 'chinese', 'fortune'][i % 3]); e(u, n, 'view', s);
-    if (i % 4 === 0) e(u, n, 'src', 'threads-1228'); if (i % 2) e(u, n, 'out', s); if (i % 5 === 0) e(u, n, 'save', s); if (i % 9 === 0) { e(u, n, 'miss', '量子力學'); e(u, n, 'mine', 'pet'); }
+    if (i % 4 === 0) e(u, n, 'src', 'threads-1228'); if (i % 2) e(u, n, 'out', s); if (i % 5 === 0) e(u, n, 'save', s); if (i % 9 === 0) { e(u, n, 'miss', '量子力學'); e(u, n, 'mine', 'pet'); e(u, n, 'home', i % 4 ? 'p:fox+s:big+t:palm+t:tent' : 'p:fox+p:cat+s:baby+t:palm'); }
   }
   for (let i = 0; i < 7; i++) e('b' + i, i, 'visit', null, 'direct', 'desktop');
   const rec = (id, u, url, note, tags, mine) => db.rows('INSERT INTO recs (id,u,url,url_norm,note,tags,mine,created_at) VALUES (?,?,?,?,?,?,?,?)', id, u, 'https://' + url, url, note, tags, mine, now - 1000);
@@ -887,7 +889,7 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`管理頁�
   assert.match(await text('.nums'), /比前 7 天多 2 人/); assert.match(await text('[data-line]'), /這 7 天 21[^]*前 7 天 19/);
   await page.focus('[data-line]'); await page.keyboard.press('ArrowRight'); assert.match(await text('[data-line-said]'), /這 7 天 21，前 7 天 19/, '按左右鍵看每一格');
   await page.locator('[data-line]').hover({ position: { x: 3, y: 60 } }); assert.match(await text('[data-line-said]'), /：這 7 天 3，/);
-  assert.match(await text('[data-refs]'), /Threads・手機/); assert.match(await text('[data-pages]'), /首頁[^]*數學島/); assert.match(await text('[data-srcs]'), /threads-1228/); assert.match(await text('[data-mine]'), /照顧小動物/);
+  assert.match(await text('[data-refs]'), /Threads・手機/); assert.match(await text('[data-pages]'), /首頁[^]*數學島/); assert.match(await text('[data-srcs]'), /threads-1228/); assert.match(await text('[data-did]'), /照顧小動物\s*2/); assert.match(await text('[data-pets]'), /小狐狸\s*2\s*小貓\s*1/); assert.match(await text('[data-sizes]'), /蛋\s*0\s*寶寶\s*1\s*長大了\s*1/); assert.match(await text('[data-things]'), /^帳篷\s*1$/); assert.match(await text('[data-stay]'), /第一天有玩[^]*第一天沒玩/); assert.match(await text('[data-stay-why]'), /先別下結論/);
   assert.match(await text('[data-isles]'), /旅遊島\s*\d+ 人點，只有 1 站/); assert.match(await text('[data-misses]'), /量子力學/);
   assert.equal(await text('[data-left]'), '等你處理 4 件');
   const tab = page.locator('[data-tabs] button'); assert.match(await tab.nth(3).innerText(), /還沒人看 \d+/);

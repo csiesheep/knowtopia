@@ -69,7 +69,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<meta name="robots" cont
 ${sea}</div></div>${WAVE}
 </div>
 ${body}
-<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤、看過的清單和小動物只存在你的裝置。<br>我們用 Google Analytics 算有多少人來、哪個站被點了幾次，不會送出搜尋的字、書籤和小動物的名字。我們自己也算有幾個人玩小動物、佈置島，不記名字和樣子。</div></footer>
+<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤、看過的清單，還有小動物的名字，只存在你的裝置。<br>我們用 Google Analytics 算有多少人來、哪個站被點了幾次，不會送出搜尋的字、書籤和小動物的名字。我們自己也算大家養了哪種小動物、擺了什麼裝飾，不記名字。</div></footer>
 ${dock(a, lit)}
 </body>
 </html>

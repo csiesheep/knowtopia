@@ -315,7 +315,7 @@ export default function myisle() {
       const card = await postcard({ p, pal: { x: pal.x, y: pal.y, egg: pal.egg, left: pal.el.classList.contains('left') }, things: s.home.put.map(([id, x, y, f]) => [id, x, y, f, THINGS[id][2] * near(y)]), ground: s.home.g, light: light(now), weather: weather(now), turn: moon(now).turn, words: [`${name}在${here}`, `${y} 年 ${m} 月 ${d} 日，${WEATHER[weather(now)]}`, [String(y), `${m}.${d}`]] });
       const blob = await new Promise((ok) => card.toBlob(ok, 'image/png')), text = `${name}在${here}`; if (save.href) URL.revokeObjectURL(save.href);
       file = new File([blob], `${here}-${y}-${m}-${d}.png`, { type: 'image/png' }); save.href = URL.createObjectURL(file); save.download = file.name;
-      const img = $('[data-photo-card]'); img.src = card.toDataURL('image/png'); img.alt = `明信片：${text}`; share.hidden = !navigator.canShare?.({ files: [file] }); photo.showModal();
+      const img = $('[data-photo-card]'); img.src = card.toDataURL('image/png'); img.alt = `明信片：${text}`; share.hidden = !navigator.canShare?.({ files: [file] }); photo.showModal(); mine('photo');
     } catch { say(pal, '沒拍好，再拍一次看看。'); }
     camera.disabled = false; if (!photo.open) camera.focus({ preventScroll: true });
   });

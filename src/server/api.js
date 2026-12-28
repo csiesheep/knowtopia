@@ -1,5 +1,6 @@
 // 公開網站的 API。資料庫只存裝置代號的雜湊，不存 IP。
 import { normUrl, publicHost } from '../shared/url.js';
+import { isSketch } from '../shared/play.js';
 import { NOTE_MAX, WHYS } from '../shared/words.js';
 import { DAY, chars, clean, fail, json, randomHex, readJson, sameOrigin, sha256, twDay } from './http.js';
 
@@ -10,7 +11,7 @@ export const ALL_RECS_PER_DAY = 300; // 全站；防止有人換裝置代號一�
 export const PER_IP = { recs: 20, reports: 20, events: 3000 };
 export const EVENTS_PER_DAY = 15000; // 全站；D1 每天能寫的列數是整個帳號共用的
 const BATCH = 20, Q_MAX = 40, YEAR = 400 * 86400;
-const KINDS = ['visit', 'view', 'out', 'save', 'isle', 'miss', 'src', 'mine'], MINE = ['open', 'pet', 'decor'];
+const KINDS = ['visit', 'view', 'out', 'save', 'isle', 'miss', 'src', 'mine', 'home'], MINE = ['open', 'egg', 'hatch', 'pet', 'grow', 'decor', 'photo'];
 const REFS = ['threads', 'google', 'direct', 'line', 'other'];
 
 const cookies = (request) => Object.fromEntries((request.headers.get('cookie') || '').split(/;\s*/).map((p) => { const i = p.indexOf('='); return [p.slice(0, i), p.slice(i + 1)]; }));
@@ -113,6 +114,7 @@ export function makeApi({ db, sites, isles, slugs = isles, tagNames, now = Date.
     if (e.t === 'isle') return isles.includes(e.k) ? { t: e.t, k: e.k, ref: null } : null;
     if (e.t === 'miss') { const q = clean(e.k)?.toLowerCase(); return q ? { t: e.t, k: [...q].slice(0, Q_MAX).join(''), ref: null } : null; }
     if (e.t === 'src') return typeof e.k === 'string' && /^[a-z0-9_-]{1,32}$/.test(e.k) ? { t: e.t, k: e.k, ref: null } : null;
+    if (e.t === 'home') return isSketch(e.k) ? { t: e.t, k: e.k, ref: null } : null;
     if (e.t === 'mine') return MINE.includes(e.k) ? { t: e.t, k: e.k, ref: null } : null;
     return live.has(e.k) ? { t: e.t, k: e.k, ref: null } : null;
   }

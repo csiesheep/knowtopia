@@ -110,3 +110,10 @@ test('備份慢慢來：兩邊的小動物都留著，同一隻留長得比較�
   assert.deepEqual(both([], [one('fox', 0, false)]), [['fox', 0, 0]]); assert.deepEqual(both([one('fox', 1)], []), [['fox', 1, 1]]);
 });
 test('每隻小動物都有自己會說的話', () => { for (const k of Object.keys(p.PETS)) assert.ok(BY_PET[k]?.length > 1, k); assert.equal(Object.keys(BY_PET).length, Object.keys(p.PETS).length); });
+test('給統計用的那一行：沒有名字和位置，亂寫的認得出來', () => {
+  const s = p.blank(); assert.equal(p.sketch(s), '', '還沒挑蛋');
+  p.adopt(s, 'cat', D); assert.equal(p.sketch(s), 'p:cat+s:egg+t:palm'); p.back(s, away(1), D); p.rename(s, 'cat', '小白'); p.nameHome(s, '我家');
+  const line = p.sketch(s); assert.match(line, /^p:cat\+s:baby\+t:palm/); assert.ok(!/小白|我家|\d/.test(line)); assert.ok(p.isSketch(line));
+  const all = [...Object.keys(p.PETS).map((k) => 'p:' + k), 's:captain', ...Object.keys(p.THINGS).slice(0, p.ROOM).map((k) => 't:' + k)].join('+'); assert.ok(p.isSketch(all), '全部都養了也放得下：' + all.length);
+  for (const bad of ['', 'p:小白', 'p:cat+p:cat', 'x:cat', 'p:toString', 'p:cat:1', 'p:cat+', 5, null]) assert.ok(!p.isSketch(bad), String(bad));
+});

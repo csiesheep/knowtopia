@@ -266,6 +266,15 @@ export function unwrap(s, busy) {
   s.home.put.push([id, ...spot(s, busy), 0]);
   return [{ opened: id }];
 }
+/** 給統計用的一行：養過哪幾種、島上那隻多大、擺了什麼，例如 p:fox+s:baby+t:palm。沒有名字和位置。還沒挑蛋是空的。 */
+export const sketch = (s) => (s.pets.length ? [...s.pets.map((p) => 'p:' + p.k), 's:' + stage(pet(s)), ...s.home.put.map(([id]) => 't:' + id)].join('+') : '');
+const KNOWN = { p: PETS, s: { egg: 1, baby: 1, big: 1, captain: 1 }, t: THINGS };
+/** 別人送來的那一行，每一段都要認得。 */
+export function isSketch(text) {
+  if (typeof text !== 'string' || text.length > 400) return false;
+  const all = text.split('+');
+  return new Set(all).size === all.length && all.every((x) => { const [k, id, more] = x.split(':'); return more === undefined && Object.hasOwn(KNOWN, k) && Object.hasOwn(KNOWN[k], id); });
+}
 /** 日記：從每樣東西的日子排出來，新的在前面。 */
 export function diary(s) {
   const all = Object.entries(s.have).filter(([id]) => !s.gifts.includes(id)).map(([id, d]) => ({ d, thing: id, isle: THINGS[id][1] }));

@@ -159,7 +159,7 @@ test('統計的每個數字，跟手算的一樣', async () => {
   assert.deepEqual([day.line.was[9], day.line.was[10], day.line.was[20], day.line.was[23]], [0, 1, 2, 2], '昨天畫一整天');
   assert.deepEqual(day.refs, [{ ref: 'direct', dev: 'desktop', n: 2, open: 0, was: 1 }, { ref: 'threads', dev: 'mobile', n: 1, open: 1, was: 0 }]);
   assert.deepEqual(day.pages, [{ k: 'home', n: 1, open: 0 }, { k: 'my', n: 1, open: 0 }, { k: 'site:usanp', n: 1, open: 1 }]);
-  assert.deepEqual([day.srcs, day.mine], [[{ k: 'threads-1226', n: 1, open: 1 }], { open: 1, pet: 1 }]);
+  assert.deepEqual([day.srcs, day.mine.did], [[{ k: 'threads-1226', n: 1, open: 1 }], { open: 1, pet: 1 }]);
   assert.deepEqual(day.isles, [{ k: 'travel', n: 1 }], '同一個人點兩次算一個人');
   const w = await stats(db, { range: '7d', now: T });
   assert.deepEqual([w.people, w.fresh, w.open, w.two, w.outs, w.bots], [4, 4, 2, 1, 3, 2]);
@@ -182,7 +182,21 @@ test('7 天跟前 7 天比，只算到同一個時刻', async () => {
   assert.deepEqual([w.people, w.fresh, w.was.people, w.was.fresh], [2, 1, 2, 2], '剛好 7 天前中午以後才來的不算');
   assert.deepEqual([w.line.was.length, w.line.was.at(-1)], [7, 3], '圖上畫完整的前 7 天');
 });
+test('我的島：做了什麼、養了什麼、玩的人隔天會不會回來', async () => {
+  const { db } = setup(), e = logger(db);
+  e('z', 6, 9, 'visit'); e('z', 6, 9, 'mine', 'open'); // 六天前開始記，那天第一次來的不算進「會不會回來」
+  e('a', 3, 9, 'visit'); e('a', 3, 9, 'mine', 'egg'); e('a', 3, 9, 'home', 'p:fox+s:egg+t:palm'); e('a', 2, 9, 'mine', 'pet'); e('a', 2, 9, 'home', 'p:fox+s:baby+t:palm+t:tent');
+  e('b', 1, 9, 'visit'); e('b', 1, 9, 'mine', 'pet'); e('b', 1, 9, 'home', 'p:fox+p:cat+s:big+t:tent'); e('b', 0, 9, 'visit'); e('b', 0, 9, 'mine', 'pet'); e('b', 0, 9, 'mine', 'photo');
+  e('c', 1, 9, 'visit'); e('c', 1, 9, 'mine', 'open'); e('d', 1, 13, 'visit'); e('d', 1, 13, 'mine', 'pet'); // 打開「我的」不算玩；昨天下午的不能跟今天中午比
+  const w = (await stats(db, { range: '7d', now: T })).mine, day = (await stats(db, { range: 'today', now: T })).mine;
+  assert.deepEqual(w.did, { egg: 1, open: 2, pet: 3, photo: 1 });
+  assert.deepEqual(w.pets, [{ k: 'fox', n: 2 }, { k: 'cat', n: 1 }], '每個人只看最後一次的樣子');
+  assert.deepEqual([w.sizes.sort((a, b) => (a.k < b.k ? -1 : 1)), w.things], [[{ k: 'baby', n: 1 }, { k: 'big', n: 1 }], [{ k: 'tent', n: 2 }, { k: 'palm', n: 1 }]]);
+  assert.deepEqual(w.stay, { played: { base: 3, back: 2 }, not: { base: 1, back: 0 } });
+  assert.deepEqual([w.was, day.did, day.was], [null, { pet: 1, photo: 1 }, { open: 1, pet: 1 }]);
+  assert.deepEqual(day.stay, { played: { base: 2, back: 1 }, not: { base: 1, back: 0 } });
+});
 test('還沒有任何資料時，統計是零', async () => {
   const w = await stats(fakeD1(), { range: '7d', now: T });
-  assert.deepEqual([w.people, w.bots, w.outs, w.was, w.back, w.refs, w.sites, w.mine, w.daily.length], [0, 0, 0, null, { base: 0, back: 0 }, [], {}, {}, 14]);
+  assert.deepEqual([w.people, w.bots, w.outs, w.was, w.back, w.refs, w.sites, w.mine.did, w.mine.pets, w.daily.length], [0, 0, 0, null, { base: 0, back: 0 }, [], {}, {}, [], 14]);
 });

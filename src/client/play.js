@@ -40,6 +40,7 @@ export function act(rule, ...args) {
   if (CARE.includes(rule)) mine('pet'); else if (DECOR.includes(rule)) mine('decor');
   const s = state(), was = JSON.stringify(s), news = [...rules.come(s, today()), ...rule(s, ...args)];
   if (JSON.stringify(s) !== was) { disk.put('play', JSON.stringify(s)); disk.put('play-dirty', '1'); backup(); listeners.forEach((f) => f()); }
+  for (const n of news) { if (n.adopted) mine('egg'); if (n.hatched) mine('hatch'); if (n.grew) mine('grow'); }
   if (news.length) { disk.put('news', JSON.stringify([...(json('news') || []), ...news])); setTimeout(tell, 350); }
   return news;
 }

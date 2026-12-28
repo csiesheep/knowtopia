@@ -143,8 +143,8 @@ test('進站記下從哪一頁、哪篇貼文；我的島只記做了哪一種�
   const page = (k) => ({ t: 'visit', k });
   await go('POST', '/api/events', { events: [page('home'), page('my'), page('tag:english'), page('site:usanp'), page('site:nope'), page('tag:nope'), page('<b>'), page({}), page()] });
   assert.deepEqual(db.rows('SELECT k FROM events').map((r) => r.k), ['home', 'my', 'tag:english', 'site:usanp', 'other', 'other', 'other', null, null]);
-  await go('POST', '/api/events', { events: [{ t: 'src', k: 'threads-1228' }, { t: 'src', k: 'Bad Tag' }, { t: 'src' }, { t: 'src', k: 'x'.repeat(33) }, { t: 'mine', k: 'pet' }, { t: 'mine', k: '小白' }] });
-  assert.deepEqual(db.rows("SELECT t, k FROM events WHERE t <> 'visit'"), [{ t: 'src', k: 'threads-1228' }, { t: 'mine', k: 'pet' }]);
+  await go('POST', '/api/events', { events: [{ t: 'src', k: 'threads-1228' }, { t: 'src', k: 'Bad Tag' }, { t: 'src' }, { t: 'src', k: 'x'.repeat(33) }, { t: 'mine', k: 'pet' }, { t: 'mine', k: '小白' }, { t: 'home', k: 'p:fox+s:baby+t:tent' }, { t: 'home', k: 'p:fox+n:小白' }, { t: 'home', k: 'p:fox+p:fox' }, { t: 'home', k: 'p:constructor' }, { t: 'home', k: '' }, { t: 'home' }] });
+  assert.deepEqual(db.rows("SELECT t, k FROM events WHERE t <> 'visit'"), [{ t: 'src', k: 'threads-1228' }, { t: 'mine', k: 'pet' }, { t: 'home', k: 'p:fox+s:baby+t:tent' }]);
 });
 test('一天的事件超過上限就不再存，隔天重新算', async () => {
   const { db, clock, person } = setup(), go = person(), send = () => go('POST', '/api/events', { events: [{ t: 'visit' }] });

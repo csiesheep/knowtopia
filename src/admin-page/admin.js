@@ -1,5 +1,6 @@
 import { ADDED, ISLES, SITES, SLUGS } from 'virtual:data';
 import { $, $$, h } from '../client/dom.js';
+import { PETS, THINGS } from '../shared/play.js';
 import { REASONS, SUBS_MAX, TAG_MAX, WHYS } from '../shared/words.js';
 
 const API = '/knowtopia/api/';
@@ -89,9 +90,9 @@ function steps(s) {
 const pageName = (k) => { const [kind, id] = k.split(':'); return kind === 'home' ? '首頁' : kind === 'my' ? '我的' : kind === 'tag' ? (isleOf[id] ? `${isleOf[id]}島` : `標籤：${tagOf[id] || id}`) : kind === 'site' ? `介紹：${nameOf[id] || id}` : '其他（找不到的頁）'; };
 function people(s) {
   const top = (list) => Math.max(1, ...list.map((r) => r.n));
-  $('[data-than]').textContent = THAN[s.range];
+  for (const el of $$('[data-than]')) el.textContent = THAN[s.range];
   rows('[data-refs]', s.refs.map((r) => row(`${REFS[r.ref] || r.ref}・${DEVS[r.dev] || r.dev}`, barCell(r.n, top(s.refs)), r.n, r.was === null ? '－' : more(r.n - r.was), share(r.open, r.n))), '這段時間還沒有人來。', 5);
-  rows('[data-pages]', s.pages.map((r) => row(pageName(r.k), barCell(r.n, top(s.pages)), r.n, share(r.open, r.n))), '12/28 才開始記，還沒有資料。', 4);
+  rows('[data-pages]', s.pages.map((r) => row(pageName(r.k), r.n, share(r.open, r.n))), '12/28 才開始記，還沒有資料。', 3);
   rows('[data-srcs]', s.srcs.map((r) => row(r.k, r.n, share(r.open, r.n))), '還沒有人從加了記號的網址進來。', 3);
 }
 
@@ -127,12 +128,23 @@ function wanted(s) {
   const thin = s.isles.map((r) => ({ ...r, sites: live.filter((x) => x.tags.includes(isleOf[r.k])).length })).filter((r) => isleOf[r.k] && r.sites <= 3).slice(0, 5);
   $('[data-isles]').replaceChildren(...(thin.length ? thin.map((r) => item(`${isleOf[r.k]}島`, `${count(r.n)} 人點，只有 ${r.sites} 站`)) : [none('沒有。')]));
   $('[data-misses]').replaceChildren(...(s.misses.length ? s.misses.map((r) => item(r.k, `${count(r.n)} 人`)) : [none('沒有。')]));
-  const some = Object.keys(s.mine).length;
-  $('[data-mine]').replaceChildren(...(some ? [['open', '打開「我的」'], ['pet', '照顧小動物'], ['decor', '佈置島']].map(([k, v]) => item(v, `${count(s.mine[k] || 0)} 人`)) : [none('12/28 才開始記，還沒有資料。')]));
+}
+
+// ---- 我的島 ----
+const DID = { open: '打開「我的」', egg: '挑了蛋', hatch: '孵出小動物', pet: '照顧小動物', grow: '養大了', decor: '佈置島', photo: '拍明信片' }, SIZES = { egg: '蛋', baby: '寶寶', big: '長大了', captain: '船長' };
+function mine({ range, mine: m }) {
+  const bars = (sel, list, empty) => { const top = Math.max(1, ...list.map((r) => r[1])); $(sel).replaceChildren(...(list.length ? list.map(([name, n]) => h('li', {}, h('span', {}, name), sized(h('i'), 'width', n / top), h('b', {}, count(n)))) : [none(empty)])); };
+  rows('[data-did]', Object.entries(DID).map(([k, v]) => row(v, m.did[k] || 0, m.was ? more((m.did[k] || 0) - (m.was[k] || 0)) : '－')), '', 3);
+  bars('[data-pets]', m.pets.map((r) => [PETS[r.k] || r.k, r.n]), '還沒有人養。');
+  const sizes = Object.fromEntries(m.sizes.map((r) => [r.k, r.n])); bars('[data-sizes]', m.sizes.length ? Object.entries(SIZES).map(([k, v]) => [v, sizes[k] || 0]) : [], '還沒有人養。');
+  bars('[data-things]', m.things.filter((r) => r.k !== 'palm').slice(0, 8).map((r) => [THINGS[r.k]?.[0] || r.k, r.n]), '還沒有人擺。椰子樹一開始就有，不算。'); // 椰子樹一開始就在島上
+  const { played, not } = m.stay, one = (label, { base, back }) => h('li', {}, h('div', {}, h('span', {}, label), h('span', {}, h('b', { class: 'd' }, count(back)), ` 人回來，共 ${count(base)} 人`, base >= FEW && h('em', {}, pct(back, base)))), h('div', { class: 'track' }, sized(h('i'), 'width', base ? back / base : 0)));
+  $('[data-stay]').replaceChildren(...(played.base + not.base ? [one('第一天有玩', played), one('第一天沒玩', not)] : []));
+  $('[data-stay-why]').textContent = !(played.base + not.base) ? '還不能算：要有人在 12/29 以後第一次來，再等一天。' : (range === 'today' ? '昨天第一次來的人，今天有沒有回來。' : '這段時間第一次來的人，隔天有沒有回來。') + (Math.min(played.base, not.base) < FEW ? '人還太少，先別下結論。' : '本來就比較喜歡這個網站的人，也比較會去玩，所以不一定是小動物的功勞。');
 }
 function draw(s) {
   for (const el of $$('[data-for]')) el.hidden = el.dataset.for !== s.range;
-  numbers(s); trend(s); steps(s); people(s); daily(s); tabs(s); wanted(s);
+  numbers(s); trend(s); steps(s); people(s); daily(s); tabs(s); wanted(s); mine(s);
 }
 let asked = 0;
 function load(range) {
