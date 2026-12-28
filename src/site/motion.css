@@ -74,13 +74,17 @@
 .thing .tide{animation:mist 3s ease-in-out infinite alternate}.thing .beckon{animation:beckon 1.8s ease-in-out infinite}.thing .wave{animation:hi .8s ease-in-out infinite alternate}.thing .drift{animation:drift 3.6s ease-in-out infinite alternate}.thing .drift2{animation-delay:-2s}
 .thing .swim{animation:swim 6s ease-in-out infinite}.thing .puffy{transform-origin:80px 100px;animation:breathe 1.8s ease-in-out infinite alternate}.thing .spark{animation:spark 1.6s ease-out infinite}.thing .spark2{animation-delay:.7s}.gift .lid{animation:lift 2.4s ease-in-out infinite}
 
+/* 換島的抽屜 */
+.reef[open]{animation:up .28s cubic-bezier(.2,.9,.3,1)}.reef[open]::backdrop{animation:dim .28s}.reef.going-down{translate:0 100%;transition:translate .2s ease-in}.reef.going-down::backdrop{opacity:0;transition:opacity .2s}
+@keyframes up{from{translate:0 100%}}@keyframes dim{from{opacity:0}}
+
 /* 換頁：封面移到介紹頁，島留在原地變大變小，小船開到選的那座島 */
 @view-transition{navigation:auto}
 ::view-transition{pointer-events:none}
 .going{view-transition-name:cover}
 ::view-transition-old(cover),::view-transition-new(cover){height:100%;object-fit:cover}
 .boat{view-transition-name:boat}
-::view-transition-group(boat){z-index:1;animation-duration:.9s;animation-timing-function:cubic-bezier(.45,0,.2,1)}
+::view-transition-group(boat){z-index:1;animation-duration:.5s;animation-timing-function:cubic-bezier(.45,0,.2,1)}
 
 /* 選中的島。滑鼠移上去、鍵盤停在上面也算 */
 .isle:is([aria-current],:hover,:focus-visible){

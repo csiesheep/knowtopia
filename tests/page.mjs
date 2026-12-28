@@ -13,7 +13,7 @@ import { serve } from './serve.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch();
 const shots = process.env.SHOTS; if (shots) mkdirSync(shots, { recursive: true });
-const only = process.argv[2];
+const only = process.argv.slice(2); // 可以給好幾個名字
 let failed = 0;
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' };
 const DESK = { viewport: { width: 1280, height: 800 } };
@@ -38,7 +38,7 @@ const HOME = ISLES.filter((i) => live.some((x) => x.tags[0] === i.name)).map((i)
 const CLOSED = Object.keys(THINGS).filter((id) => THINGS[id][1] && !ISLES.some((i) => i.slug === THINGS[id][1] && HOME.includes(i.name))); // 還沒開放的島的裝飾
 const FULL = { got: { boat: '2026-12-26', lens: '2026-12-26', sun: '2026-12-26' }, have: Object.fromEntries('palm flowers lantern bus rocket tent cat pond castle pavilion lamp'.split(' ').map((x) => [x, '2026-12-26'])), gifts: ['lamp'], fish: 3, days: 3, day: '2026-12-26', today: 2, found: 1, egg: 1, pets: [{ k: 'fox', n: '我是船長小寶貝喔', f: 15, t: 1, h: 'captain', d: ['2026-12-24', '2026-12-25', '2026-12-26'] }, { k: 'owl', n: '', f: 7, t: 2, h: 'flower', d: ['2026-12-26', '2026-12-26', ''] }], home: { n: '我們的快樂小島嶼', g: 'candy', put: [['palm', 24, 34, 0], ['pavilion', 50, 14, 0], ['bus', 80, 40, 1], ['castle', 14, 48, 0], ['pond', 60, 70, 0], ['cat', 40, 54, 0]] } };
 async function run([name, options, fn, start = () => serve({ worker })]) {
-  if (only && !name.includes(only)) return;
+  if (only.length && !only.some((x) => name.includes(x))) return;
   const t0 = Date.now(), site = await start();
   const context = await browser.newContext({ locale: 'zh-TW', timezoneId: 'Asia/Taipei', acceptDownloads: true, ...options });
   if (!options.folded) await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.querySelector('[data-unfold]')?.click())); // 新上架超過 12 個會先收起來；檢查的時候全部打開
@@ -61,7 +61,7 @@ async function run([name, options, fn, start = () => serve({ worker })]) {
 
 for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) {
   check(`${size}：每一頁都沒有橫向捲動，按鈕夠大`, o, async ({ page, go }) => {
-    for (const p of ['/', '/tag/chinese/', '/tag/tang-poetry/', '/site/usanp/', '/my/', '/my/#marks', '/my/#recommend', '/my/#settings', '/isles/', '/404.html']) {
+    for (const p of ['/', '/tag/chinese/', '/tag/tang-poetry/', '/site/usanp/', '/my/', '/my/#marks', '/my/#recommend', '/my/#settings', '/404.html']) {
       await go(p);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), o.viewport.width, p);
       const small = await page.evaluate(() => [...document.querySelectorAll('button,nav a,.big,.pick,.chip,a.tag,.open,.plain,input:not([type=checkbox]):not([type=radio])')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 37).map((e) => e.outerHTML.slice(0, 80)));
@@ -94,7 +94,7 @@ check('窄手機（320、360）和平板也沒有橫向捲動', { viewport: { wi
   await go('/'); await page.evaluate(() => localStorage.setItem('knowtopia.saved', JSON.stringify(['usanp', 'fortune'])));
   for (const width of [320, 360, 701, 768, 1000]) {
     await page.setViewportSize({ width, height: 700 }); await go('/'); assert.ok((await page.locator('.top nav').boundingBox()).height < 50, `${width}：選單只有一行`);
-    for (const p of ['/', '/tag/chinese/', '/site/little-poet/', '/my/', '/isles/']) { await go(p); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width} ${p}`); }
+    for (const p of ['/', '/tag/chinese/', '/site/little-poet/', '/my/']) { await go(p); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${width} ${p}`); }
   }
 });
 const sites = (page) => page.locator('.card:visible').evaluateAll((all) => all.map((c) => c.dataset.site));
@@ -212,6 +212,55 @@ for (const [name, set] of [['大島', '1'], ['小島', '']]) check(`手機用手
     assert.equal(await page.evaluate(([x, h]) => document.elementFromPoint(x, h).id, [box.x + 200, box.y + box.height - 3]), 'q', `${path}：島的那一排不會蓋到搜尋框`);
   }
 });
+const reef = (page) => page.evaluate(() => document.querySelector('[data-reef]').open), isles = (page) => page.$$eval('.shore .isle', (all) => all.map((x) => { const r = x.getBoundingClientRect(); return { name: x.innerText.trim(), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width) }; }));
+/** 用手指上下拖。 */
+async function pull(page, from, to, ms = 14) {
+  const cdp = await page.context().newCDPSession(page), finger = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 195, y }] : [] }), step = to > from ? 16 : -16;
+  await finger('touchStart', from); for (let y = from + step; (to - y) * step >= 0; y += step) { await finger('touchMove', y); await page.waitForTimeout(ms); } await finger('touchEnd');
+}
+check('下面固定三個按鈕，每一頁都有；「換島」打開抽屜，點一座就去；點外面、按 Esc、往下拉都會關', PHONE, async ({ page, go, events }) => {
+  for (const [p, lit] of [['/', '首頁'], ['/tag/math/', null], ['/site/usanp/', null], ['/my/', '我的'], ['/404.html', null]]) {
+    await go(p); assert.deepEqual(await page.locator('.dock :is(a,button):visible').allInnerTexts(), ['首頁', '換島', '我的'], p);
+    const b = await page.locator('.dock').boundingBox(); assert.ok(Math.abs(b.y + b.height - 844) < 2, `${p} 貼著最下面`);
+    assert.deepEqual(await page.locator('.dock [aria-current]').allInnerTexts(), lit ? [lit] : [], p);
+    await page.evaluate(() => scrollTo(0, 99999)); const foot = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.foot .wrap')); return { y: r.getBoundingClientRect().top, height: r.getBoundingClientRect().height }; }); assert.ok(foot.y + foot.height <= b.y, `${p}：最下面的字沒有被按鈕擋住`);
+  }
+  await go('/tag/math/'); await page.click('[data-open-reef]'); await page.waitForTimeout(350); if (shots) await page.screenshot({ path: `${shots}/換島.png` });
+  assert.deepEqual(await page.locator('.reefs a').allInnerTexts(), HOME); assert.deepEqual(await page.locator('.reefs [aria-current]').allInnerTexts(), ['數學']);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300); assert.equal(await reef(page), false, 'Esc');
+  await page.click('[data-open-reef]'); await page.waitForTimeout(350); await page.touchscreen.tap(195, 60); await page.waitForTimeout(300); assert.equal(await reef(page), false, '點外面');
+  await page.click('[data-open-reef]'); await page.waitForTimeout(350); const y = await page.evaluate(() => scrollY), t = await page.locator('.reef').boundingBox(); await pull(page, t.y + 20, t.y + 190); await page.waitForTimeout(350); assert.equal(await reef(page), false, '往下拉'); assert.equal(await page.evaluate(() => scrollY), y, '後面的頁面沒有跟著捲');
+  await page.click('[data-open-reef]'); await page.waitForTimeout(350); await page.click('.reefs a:has-text("地理")'); await page.waitForURL('**/tag/geography/'); assert.deepEqual((await events()).filter((e) => e.t === 'isle').map((e) => e.k), ['geography']);
+});
+check('電腦：上面那排島捲走了，才出現「換島」', DESK, async ({ page, go }) => {
+  await go('/tag/math/'); await page.waitForTimeout(200); assert.equal(await page.locator('.dock:visible').count(), 0);
+  await page.evaluate(() => scrollTo(0, 900)); await page.waitForSelector('.dock button', { state: 'visible' }); assert.equal(await page.locator('.dock a:visible').count(), 0);
+  await page.click('.dock button'); assert.ok(await reef(page)); await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.evaluate(() => scrollTo(0, 0)); await page.waitForSelector('.dock', { state: 'hidden' });
+});
+for (const old of ['', '（沒有 scrollend 的瀏覽器）']) check(`島的頁面：往上滑到頂，那排小島跟著手指變成兩排大島，選中的還在畫面上；往下滑又縮回去${old}`, PHONE, async ({ page, go }) => {
+  if (old) await page.addInitScript(() => { delete window.onscrollend; });
+  await go('/tag/math/'); await page.waitForTimeout(150); const y = () => page.evaluate(() => scrollY), low = await isles(page), d = await y(); assert.ok(d > 150 && low.every((r) => r.w < 90), '一打開是一排小島');
+  assert.equal(low.find((r) => r.name === '數學').x + low[0].w / 2 | 0, 195 - 0 | 0, '選中的在正中間');
+  const hold = await page.context().newCDPSession(page), held = (type, y) => hold.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 195, y }] : [] }); await held('touchStart', 300); for (let at = 316; at <= 396; at += 16) { await held('touchMove', at); await page.waitForTimeout(14); } const half = await isles(page), paused = await y(); await page.waitForTimeout(500); if (!old) assert.equal(await y(), paused, '手指還按著，不會自己動'); await held('touchEnd'); assert.ok(half[0].w > low[0].w + 3 && half[0].w < 150, `手指拉到一半，島也變大一半 ${half[0].w}`); await page.waitForTimeout(900); assert.equal(await y(), 0, '放手會自己變完');
+  const big = await isles(page), math = big.find((r) => r.name === '數學'); assert.ok(big.every((r) => r.w > 150), '大島'); assert.equal(new Set(big.map((r) => r.x)).size, Math.ceil(HOME.length / 2), '兩排'); assert.ok(math.x >= 0 && math.x + math.w <= 390, `選中的看得到 ${math.x}`); if (shots) await page.screenshot({ path: `${shots}/島頁拉到頂.png` });
+  assert.ok(await page.$$eval('.shore .isle', (all) => all.every((x) => !x.style.transform)), '變完沒有東西停在半路');
+  await pull(page, 600, 480); await page.waitForTimeout(900); assert.equal(await y(), d); assert.deepEqual(await isles(page), low, '縮回一開始的樣子');
+  await page.fill('#q', '地圖'); assert.ok(await page.locator('[data-found] .card').first().isVisible()); const q = await page.locator('#q').boundingBox(); assert.ok(q.y > 0 && q.y < 200, `搜尋時搜尋框還在 ${q.y}`); await page.click('[data-clear]'); await page.waitForTimeout(200); assert.equal(await y(), d, '清掉搜尋，還是一排小島');
+});
+check('首頁點一座大島：先縮成一排、移到中間，再換到那一頁，島的位置一模一樣；上一頁和「首頁」變回兩排大島', PHONE, async ({ page, go }) => {
+  await go('/'); await page.waitForTimeout(700); const big = await isles(page), y = () => page.evaluate(() => scrollY); await page.evaluate(() => { addEventListener('pagehide', () => { sessionStorage.setItem('last', JSON.stringify([...document.querySelectorAll('.shore .isle')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }))); }); });
+  await page.click('.isle:has-text("旅遊")'); await page.waitForURL('**/tag/travel/'); await page.waitForTimeout(300);
+  const was = JSON.parse(await page.evaluate(() => sessionStorage.getItem('last'))), now = (await isles(page)).map((r) => [r.x, r.y, r.w]); assert.ok(was.every((a, i) => a.every((n, j) => Math.abs(n - now[i][j]) <= 2)), `換頁前 ${JSON.stringify(was[3])}，換頁後 ${JSON.stringify(now[3])}`);
+  await page.click('.isle:has-text("算命")'); await page.waitForURL('**/tag/fortune/'); await page.waitForTimeout(300); assert.ok(await y() > 150, '換到隔壁的島還是一排小島');
+  await page.click('.dock a:has-text("首頁")'); await page.waitForURL(/\d\/$/); await page.waitForTimeout(300); assert.equal(await y(), 0); assert.deepEqual(await isles(page), big);
+  await page.click('.isle:has-text("英文")'); await page.waitForURL('**/tag/english/'); await page.waitForTimeout(200); await page.goBack(); await page.waitForURL(/\d\/$/); await page.waitForTimeout(900); assert.deepEqual(await isles(page), big, '按上一頁也是兩排大島');
+  await page.evaluate(() => scrollTo(0, 1500)); await page.waitForTimeout(200); await page.click('.card-link >> nth=8'); await page.waitForURL('**/site/**'); await page.goBack(); await page.waitForTimeout(500); assert.ok(await y() > 1000, '看完一個站回來，還在原本的地方');
+});
+check('不要動畫、選小島的人：島不會變大變小，也沒有多一段空白', { ...PHONE, ...CALM }, async ({ page, go }) => {
+  await go('/tag/math/'); assert.deepEqual(await page.evaluate(() => [scrollY, document.documentElement.classList.contains('tidal')]), [0, false]); await go('/'); await page.click('.isle:has-text("英文")'); await page.waitForURL('**/tag/english/');
+  await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.evaluate(() => localStorage.setItem('knowtopia.big', '')); await go('/tag/math/'); assert.deepEqual(await page.evaluate(() => [scrollY, document.documentElement.classList.contains('tidal')]), [0, false]);
+});
+check('「全部的島」拿掉了：舊網址轉到首頁', DESK, async ({ page, go }) => { await go('/isles/'); assert.equal(new URL(page.url()).pathname, '/'); assert.equal(await page.locator('text=全部的島').count(), 0); await go('/tag/math/'); assert.equal(await page.locator('text=看全部').count(), 0); });
 check('大島和手機不出現左右箭頭', DESK, async ({ page, go }) => {
   await page.addInitScript(() => localStorage.setItem('knowtopia.big', '1')); await go('/');
   assert.equal(await page.locator('[data-slide]:visible').count(), 0);
@@ -469,14 +518,14 @@ check('海一直動，選中的島才有自己的動畫；捲走就停；要求�
   assert.ok(new Set(wide).size === 1, `選中的島一樣大 ${wide}`);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await go('/'); await page.evaluate((s) => { localStorage.setItem('knowtopia.play', s); localStorage.setItem('knowtopia.cheered', '{"fox":"captain","owl":"big"}'); }, JSON.stringify(FULL));
-  for (const p of ['/', '/tag/english/', '/isles/', '/my/']) {
+  for (const p of ['/', '/tag/english/', '/my/']) {
     await go(p); if (p !== '/my/') await page.hover('.isle:has-text("科普")');
     assert.deepEqual(await names(), [], p);
   }
   await go('/'); await page.click('.card [data-save=fortune]'); assert.deepEqual(await names(), [], '要求少動畫的人，收藏時也不跳');
 });
 check('浪打到島：每座島的浪、水花、水波和島的起伏是同一個時間；圖都載得到；不會把畫面撐寬', { ...PHONE, viewport: { width: 320, height: 640 } }, async ({ page, go }) => {
-  for (const [p, sel, ground] of [['/', '.isle', '.art'], ['/isles/', '.isle:has(.shoal)', '.art'], ['/my/', '[data-field]', '']]) {
+  for (const [p, sel, ground] of [['/', '.isle', '.art'], ['/my/', '[data-field]', '']]) {
     await go(p); await page.waitForTimeout(300);
     const all = await page.locator(sel).evaluateAll((isles, ground) => isles.map((x) => ({ n: x.querySelectorAll(':scope>.shoal').length, ok: [...x.querySelectorAll('.shoal')].every((i) => i.alt === '' && i.naturalWidth), at: [...new Set([...x.querySelectorAll(`:scope>.shoal${ground && ',:scope>' + ground}`)].map((i) => { const c = getComputedStyle(i); return c.animationDelay.split(',')[0] + ' ' + c.animationDuration.split(',')[0]; }))] })), ground);
     assert.ok(all.length, p); for (const x of all) { assert.equal(x.n, 4, p); assert.ok(x.ok, p + ' 浪的圖'); assert.equal(x.at.length, 1, `${p} ${x.at}`); }
@@ -507,12 +556,12 @@ check('設定：大島小島馬上換、畫面出來前就換好；島的頁面�
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390); if (shots) await page.screenshot({ path: `${shots}/大島.png` });
   await go('/tag/chinese/'); assert.ok(await page.$$eval('.isle', (all) => all.every((x) => x.getBoundingClientRect().width < 90)));
   await page.unroute(/\/assets\/site-.*\.js/); await go('/my/#settings'); assert.ok(await page.locator('[name=size][value=big]').isChecked()); await page.check('[name=size][value=""]'); await go('/'); assert.ok(await page.$$eval('.isle', (all) => all.every((x) => x.getBoundingClientRect().width < 90)));
-  await go('/isles/'); await page.click('text=換順序'); await page.waitForURL('**/my/#isles'); await page.waitForTimeout(500); const top = await page.$eval('#isles', (x) => x.getBoundingClientRect().top); assert.ok(top > -5 && top < 500, `直接看到排順序的地方 ${top}`);
+  await page.click('[data-open-reef]'); await page.click('text=換順序'); await page.waitForURL('**/my/#isles'); await page.waitForTimeout(500); const top = await page.$eval('#isles', (x) => x.getBoundingClientRect().top); assert.ok(top > -5 && top < 500, `直接看到排順序的地方 ${top}`);
 });
 check('設定：關掉動畫，什麼都不動；關掉小動物，不出現也不跳訊息，打開就回來', DESK, async ({ page, context, go, text }) => {
   await sunny(page); await offline(context); await go('/'); await page.evaluate((s) => { localStorage.setItem('knowtopia.play', s); localStorage.setItem('knowtopia.cheered', '{"fox":"captain","owl":"big"}'); }, JSON.stringify(FULL)); await go('/'); assert.equal(await page.locator('.boat.manned').count(), 1);
   await go('/my/#settings'); await page.click('[data-without=calm]'); const moving = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => a.animationName || a.transitionProperty));
-  for (const p of ['/', '/tag/english/', '/isles/', '/my/#home', '/my/#settings']) { await go(p); await page.waitForTimeout(150); assert.deepEqual(await moving(), [], p); }
+  for (const p of ['/', '/tag/english/', '/my/#home', '/my/#settings']) { await go(p); await page.waitForTimeout(150); assert.deepEqual(await moving(), [], p); }
   await go('/my/#home'); await page.click('[data-ball]'); assert.deepEqual(await moving(), []); await page.click('[data-tabs] >> text=設定'); await page.click('[data-without=calm]'); await go('/'); assert.ok((await moving()).length > 8, '打開又會動');
   await go('/my/#settings'); await page.click('[data-without=nopets]'); assert.deepEqual(await page.locator('[data-tabs] a:visible').allInnerTexts(), ['書籤', '看過的', '推薦', '設定']);
   await go('/my/'); assert.ok(await page.locator('#marks').isVisible()); await go('/my/#home'); assert.ok(await page.locator('#marks').isVisible(), '直接用網址也不會打開');
@@ -522,9 +571,7 @@ check('設定：關掉動畫，什麼都不動；關掉小動物，不出現也�
 const here = (page) => page.$$eval('.pal', (all) => all.map((x) => x.dataset.pal));
 const order = (page) => page.locator('.isles .isle, .spots[data-ordered] .isle .d').allInnerTexts(), arranging = async (go, page) => { await go('/my/#isles'); await page.waitForSelector('.pond', { state: 'visible' }); };
 check('島的順序：用滑鼠拖著排，首頁和島的頁面都照新的順序', DESK, async ({ page, go, text, events }) => {
-  await go('/'); await page.click('text=全部的島'); await page.waitForURL('**/isles/');
-  assert.equal(await page.locator('.isle').count(), ISLES.length);
-  await page.click('text=換順序'); await page.waitForURL('**/my/#isles'); await page.waitForSelector('.pond', { state: 'visible' }); await page.waitForTimeout(600); // 等換頁動畫放完，動畫中滑鼠碰不到頁面
+  await go('/'); await page.evaluate(() => scrollTo(0, 900)); await page.click('[data-open-reef]'); await page.click('text=換順序'); await page.waitForURL('**/my/#isles'); await page.waitForSelector('.pond', { state: 'visible' }); await page.waitForTimeout(900); // 等換頁動畫放完，動畫中滑鼠碰不到頁面
   const mid = async (name) => { const r = await page.locator(`li[data-name=${name}] .art`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
   await page.evaluate(() => document.querySelector('.pond').scrollIntoView({ block: 'center', behavior: 'instant' })); // 島多了會排成兩排，要整塊都看得到
   await page.mouse.move(...await mid('算命')); await page.mouse.down(); await page.mouse.move(...await mid('英文'), { steps: 5 }); await page.mouse.up();
@@ -534,7 +581,7 @@ check('島的順序：用滑鼠拖著排，首頁和島的頁面都照新的順�
   const now = ['算命', '英文', '科普', '旅遊', '中文', ...MORE];
   assert.deepEqual(await order(page), now);
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('.spots li')].every((x) => !x.style.translate)), '放手後沒有東西停在半路');
-  await page.goBack(); await page.waitForURL('**/isles/'); await page.goBack(); await page.waitForURL(/\/$/); assert.deepEqual(await order(page), now, '按上一頁回來也是新的');
+  await page.goBack(); await page.waitForURL(/\/$/); assert.deepEqual(await order(page), now, '按上一頁回來也是新的'); await page.evaluate(() => scrollTo(0, 900)); await page.click('[data-open-reef]'); assert.deepEqual(await page.locator('.reefs a').allInnerTexts(), now, '「換島」也照這個順序'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   await page.click('.isle:has-text("旅遊")'); await page.waitForURL('**/tag/travel/'); assert.deepEqual(await order(page), now);
   assert.deepEqual((await events()).filter((e) => e.t === 'isle').map((e) => e.k), ['travel'], '排列時碰到的島不算點過');
   // 主要的程式還沒載入，順序就已經排好，畫面不會閃一下
@@ -735,11 +782,10 @@ check('看過的：看介紹、打開站都會記，可以清掉再復原；舊�
   await page.click('[data-seen-undo]'); assert.equal((await names()).length, 2);
   await page.reload(); assert.ok(await page.locator('[data-seen]').isVisible(), '重新整理還在同一個分頁');
 });
-check('還沒有站的島：點了去推薦，已經選好那座島', PHONE, async ({ page, go, events }) => {
+check('還沒有站的島：畫面上不出現；用連結去推薦，已經選好那座島', PHONE, async ({ page, go }) => {
   const closed = ISLES.find((i) => !HOME.includes(i.name)); if (!closed) return; // 每座島都有站了
-  await go('/isles/'); await page.click(`.waiting .isle:has-text("${closed.name}")`); await page.waitForURL(`**/my/?isle=${closed.slug}#recommend`); await page.waitForSelector('[data-rec]', { state: 'visible' });
+  await go('/'); assert.equal(await page.locator(`[data-isle=${closed.slug}],[data-to=${closed.slug}]`).count(), 0); await go(`/my/?isle=${closed.slug}#recommend`); await page.waitForSelector('[data-rec]', { state: 'visible' });
   assert.deepEqual(await page.evaluate(() => new FormData(document.querySelector('[data-rec]')).getAll('tags')), [closed.name]);
-  assert.ok((await events()).some((e) => e.t === 'isle' && e.k === closed.slug), '統計看得到大家想要哪座島');
   await go('/my/?isle=nope#recommend'); await page.waitForSelector('[data-rec]', { state: 'visible' }); assert.equal(await page.locator('[name=tags]:checked').count(), 0);
 });
 check('只用鍵盤也能操作', DESK, async ({ page, go }) => {

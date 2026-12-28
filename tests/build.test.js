@@ -37,7 +37,8 @@ test('島直接畫在頁面裡：零件的編號不重複，小船最多一艘�
     const isles = [...h.matchAll(/data-isle="([^"]+)"/g)].map((m) => m[1]);
     assert.equal(new Set(isles).size, isles.length, f);
   }
-  assert.equal((html['isles/index.html'].match(/data-isle="/g) || []).length, ISLES.length);
+  assert.equal(html['isles/index.html'], undefined, '「全部的島」拿掉了');
+  for (const h of Object.values(html)) assert.ok(/data-reef/.test(h), '每一頁都有「換島」');
 });
 test('搜尋引擎看得到的頁都在 sitemap，書籤和找不到的頁不在', () => {
   const map = readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');

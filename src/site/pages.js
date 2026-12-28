@@ -3,7 +3,7 @@ import { ISLES, SUBS, TAGS, elsewhere, isleOf, live, nextSites, startUrl, withTa
 import { BOOKMARK, OUT, card, row } from '../shared/card.js';
 import { STICKERS, THINGS, isleSticker } from '../shared/play.js';
 import { WHYS } from '../shared/words.js';
-import { NAME, ORIGIN, SITE, esc, layout, searchForm, trail } from './html.js';
+import { NAME, ORIGIN, SITE, esc, isles, layout, searchForm, trail } from './html.js';
 
 export const FOLD = 12; // 新上架先顯示幾個
 const FILTER_MIN = 4;   // 站少於這個數，標籤頁不顯示篩選
@@ -15,16 +15,15 @@ const subsIn = (isle) => SUBS.filter((t) => live.some((s) => s.tags[0] === isle.
 /** 一座島：下面是散開的水波和過來的浪，上面是沖上沙灘的水和水花。 */
 const shoal = (a, name, cls) => cls.map((x) => `<img class="shoal ${x}" src="${a.play(`${name}-${x}`)}" alt="" draggable="false">`).join('');
 const afloat = (a, slug) => shoal(a, 'surf', ['ring', 'breaker']) + a.art[slug] + shoal(a, 'surf', ['wash', 'splash']);
-const isles = ISLES.filter((i) => withTag(i.name).length), waiting = ISLES.filter((i) => !isles.includes(i));
 const cards = (a, list, { level = 3, first = 0, attrs = '', cls = '' } = {}) => `<div class="cards${cls}"${attrs}>\n${list.map((s, i) => card(a.view(s), a.slugs, { level, eager: i < first })).join('\n')}\n</div>`;
 
 const ROUTE = '<svg class="route" aria-hidden="true" focusable="false" viewBox="0 0 1160 56" preserveAspectRatio="none"><path d="M0 30C90 0 130 6 190 14S330 52 390 40S520 4 580 14S720 52 780 40S900 6 970 14S1070 44 1112 34" fill="none" stroke="#8fdbe8" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 10"/></svg>';
 const BOAT = '<svg class="boat" aria-hidden="true" focusable="false" viewBox="0 0 44 44"><path d="M20 0V28H2Z" fill="#fff"/><path d="M24 6V28H38Z" fill="#ffcf3f"/><path d="M0 32H44L36 44H9Z" fill="#c9312a"/></svg>';
-/** 首頁和島的頁面共用的上半部：標題、搜尋、一排島。lit：亮著的島；沒有就全部一樣亮。
+/** 首頁和島的頁面共用的上半部：標題、搜尋、一排島。lit：亮著的島；沒有就是首頁，全部一樣亮，排成大島（.grand）。
     島直接畫在頁面裡，選中的時候零件才動得起來。小船在首頁來回開，選了島就停在那座島旁邊。
     a.first 是很小的一支程式，趁畫面還沒出來先照這個人排過的順序排好。 */
-const shore = (a, lit = [], now = 'page') => `<div class="wrap hero"><div class="motto"><p class="slogan d">${SLOGAN}</p><a href="/isles/">全部的島</a></div>${searchForm}</div>
-<nav class="wrap shore" aria-label="分類" data-browse>${lit.length ? '' : `${ROUTE}<div class="cruise"><div class="tide">${BOAT}</div></div>`}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ` many${isles.length > PACKED ? ' packed' : isles.length > WIDE_ROW ? ' fuller' : ''}` : ''}" data-ordered>
+const shore = (a, lit = [], now = 'page') => `<div class="wrap hero"><div class="motto"><p class="slogan d">${SLOGAN}</p></div>${searchForm}</div>
+<nav class="wrap shore${lit.length ? '' : ' grand bright'}" aria-label="分類" data-browse>${lit.length ? '' : `${ROUTE}<div class="cruise"><div class="tide">${BOAT}</div></div>`}<div class="isles${lit.length ? ' picked' : ''}${isles.length > ONE_ROW ? ` many${isles.length > PACKED ? ' packed' : isles.length > WIDE_ROW ? ' fuller' : ''}` : ''}" data-ordered>
 ${isles.map((i) => `<a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}"${lit.includes(i) ? ` aria-current="${now}"` : ''}>${afloat(a, i.slug)}<span class="d">${i.name}</span>${i === lit[0] ? BOAT : ''}</a>`).join('\n')}
 </div><script src="${a.first}"></script>${isles.length > ONE_ROW ? SLIDES : ''}</nav>
 `;
@@ -75,27 +74,6 @@ ${ask(a)}`,
 }
 
 const PENCIL = '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2.500 13.500l.8-3.300L11 2.500l2.500 2.500-7.700 7.700z"/></svg>';
-/** 全部的島。還沒有站的，點了去推薦第一個站。 */
-export function isleMap(a) {
-  return layout(a, {
-    page: 'isles', path: '/isles/', title: `全部的島：${ISLES.length} 個知識主題｜${NAME}`,
-    ld: [trail([['全部的島', '/isles/']])],
-    desc: `${NAME}的 ${ISLES.length} 座島：${ISLES.map((i) => i.name).join('、')}。還沒有站的島，等你推薦第一個。`,
-    sea: `<main id="main" class="wrap chart">
-<div class="bar"><h1>全部的島</h1><a class="needs-js" href="/my/#isles">換順序</a></div>
-<ul class="spots" data-ordered>
-${isles.map((i) => `<li data-key="${i.slug}"><a class="isle" href="/tag/${i.slug}/" data-isle="${i.slug}">${afloat(a, i.slug)}<span class="d">${i.name}</span><small>${withTag(i.name).length} 個站</small></a></li>`).join('\n')}
-</ul><script src="${a.first}"></script>
-${waiting.length ? `<h2>還沒有站的島</h2>
-<p>點一座島，推薦它的第一個站。</p>
-<ul class="spots waiting">
-${waiting.map((i) => `<li><a class="isle" href="/my/?isle=${i.slug}#recommend" data-isle="${i.slug}">${a.art[i.slug]}<span class="d">${i.name}</span></a></li>`).join('\n')}
-</ul>` : ''}
-</main>`,
-    body: ask(a),
-  });
-}
-
 const boxes = (key, name, opts) => `<fieldset><legend>${name}</legend><div>${opts.map((o) => `<label><input type="checkbox" data-filter="${key}" value="${o}">${o === 'yes' ? '手機可以看' : o}</label>`).join('')}</div></fieldset>`;
 
 export function tag(a, t) {
@@ -109,10 +87,10 @@ export function tag(a, t) {
     page: 'tag', path: `/tag/${t.slug}/`, title: `${t.name}：${isle ? t.about.replace(/站$/, '網站') : `跟${t.name}有關的網站`}｜${NAME}`,
     desc: `${introOf(t)}收錄 ${list.length} 個站：${list.slice(0, 6).map((s) => `${s.name}（${s.key}）`).join('、')}。`,
     ld: [{ '@type': 'CollectionPage', name: `${t.name}${isle ? '島' : ''}`, description: introOf(t), url: `${ORIGIN}/tag/${t.slug}/`, isPartOf: { '@id': SITE['@id'] }, mainEntity: listOf(list) }, trail([[`${t.name}${isle ? '島' : ''}`, `/tag/${t.slug}/`]])],
-    sea: shore(a, homes, isle ? 'page' : 'true'),
+    lit: homes, sea: shore(a, homes, isle ? 'page' : 'true'),
     body: `<main id="main" class="wrap list">
 <div data-browse>
-<div class="bar"><h1>${t.name}${isle ? '島' : ''}</h1><a class="plain" href="/">看全部</a></div>
+<div class="bar"><h1>${t.name}${isle ? '島' : ''}</h1></div>
 <p class="about">${introOf(t)}</p>
 ${subs.length || filter ? `<div class="chips">${subs.length ? chip(`/tag/${homes[0].slug}/`, '', '全部', isle) + subs.map((x) => chip(`/tag/${x.slug}/`, x.name, x.name, x === t)).join('') : ''}${filter ? '<button type="button" class="text" data-open-filter aria-expanded="false" aria-controls="filter">篩選</button>' : ''}</div>` : ''}
 ${filter ? `<div class="filter" id="filter" hidden>${boxes('forms', '形式', ['互動', '圖解', '文章', '工具'])}${boxes('langs', '介面語言', [...new Set(list.flatMap((s) => s.langs))])}${boxes('mobile', '裝置', ['yes'])}</div>` : ''}
