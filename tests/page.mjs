@@ -533,6 +533,14 @@ check('浪打到島：每座島的浪、水花、水波和島的起伏是同一�
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p + ' 太寬');
   }
 });
+for (const [size, o] of [['手機', PHONE], ['電腦大島', DESK]]) check(`浪一直貼在島邊，不會跑到別的地方（${size}）：首頁、島的頁面、放大之後`, o, async ({ page, go }) => {
+  if (size !== '手機') await page.addInitScript(() => localStorage.setItem('knowtopia.big', '1'));
+  const far = () => page.evaluate(() => [...document.querySelectorAll('.shore .isle')].flatMap((i) => { const a = i.querySelector('.art').getBoundingClientRect(); return [...i.querySelectorAll('.shoal')].filter((x) => x.offsetParent).map((x) => { const r = x.getBoundingClientRect(); return [i.innerText.trim(), x.className, Math.round(((r.top + r.bottom) / 2 - a.top) / a.height * 100)]; }); }).filter(([, , at]) => at < 45 || at > 100));
+  for (const p of ['/', '/tag/math/', '/tag/math/ 放大']) {
+    await go(p.split(' ')[0]); await page.waitForTimeout(300); if (p.includes('放大')) { await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await page.waitForTimeout(600); }
+    for (let i = 0; i < 5; i++) { assert.deepEqual(await far(), [], p); await page.waitForTimeout(260); }
+  }
+});
 check('挑蛋：先看孵出來是誰、左右換著看；還沒孵的可以換一顆；孵出來的再挑一顆也不會不見', { ...PHONE, ...CALM }, async ({ page, context, go, text }) => {
   await sunny(page); await offline(context); await go('/my/'); assert.ok(!(await page.locator('[data-panel]').isVisible()));
   await tap(page, '[data-egg=unicorn]'); assert.equal(await text('[data-peek-name]'), '獨角獸'); assert.equal(await page.getAttribute('[data-peek-art]', 'data-art'), 'unicorn-big'); await page.waitForSelector('[data-peek-art] svg .eye', { state: 'attached' }); assert.deepEqual(await page.locator('[data-peek-grows] small').allInnerTexts(), ['蛋', '孵出來', '長大', '驚喜']); assert.doesNotMatch(await text('[data-peek]'), /船長/, '最後的樣子先不說');

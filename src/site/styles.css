@@ -67,8 +67,8 @@ img,svg{display:block}[hidden]{display:none!important}
 .boat{display:block;width:40px;height:40px;transform-origin:50% 90%}.isle .boat{position:absolute;right:-6%;bottom:34px;z-index:1}
 .finding [data-browse]{display:none}
 
-/* 大島和一排小島之間：上面多留 --d 這麼高，標題、搜尋和島黏著，島照捲了多少變大變小（client/tide.js） */
-.tidal .rise::after{content:"";display:block;height:var(--d)}.tidal .deck{position:sticky;top:0;z-index:1;height:var(--low)}.tidal body{min-height:calc(100vh + var(--d))}
+/* 大島和一排小島之間：上面多留 --rise 這麼高，標題、搜尋和島黏著，島照捲了多少變大變小（client/tide.js） */
+.tidal .rise::after{content:"";display:block;height:var(--rise)}.tidal .deck{position:sticky;top:0;z-index:1;height:var(--deck)}.tidal body{min-height:calc(100vh + var(--rise))}
 .finding .rise::after{display:none}.finding .deck{height:auto!important}
 .look-big .mid.grand .isles.isles{overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}.mid .isle{transform-origin:0 0;will-change:transform}.mid [aria-current]{z-index:1}.mid .isle span{transform-origin:50% 0}
 main,.sun,.foot{transition:opacity .25s}.leaving :is(main,.sun){opacity:0}

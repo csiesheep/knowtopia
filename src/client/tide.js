@@ -1,4 +1,4 @@
-// 大島和一排小島之間平滑地變。首頁和島的頁面，最上面多留一段（樣式 .rise::after，高 --d）：捲到頂是兩排大島，往下捲過這一段，島跟著縮成一排；
+// 大島和一排小島之間平滑地變。首頁和島的頁面，最上面多留一段（樣式 .rise::after，高 --rise）：捲到頂是兩排大島，往下捲過這一段，島跟著縮成一排；
 // 標題和搜尋框黏在上面不動。所以變大變小就是捲動，跟著手指走。首頁停在頂端；島的頁面一打開就停在縮好的地方，往上滑才變大。
 // 用小島的人、不要動畫的人、不支援 overflow:clip 的瀏覽器都沒有這一段，跟以前一樣。
 import { still } from './look.js';
@@ -15,7 +15,7 @@ function fit() {
   const low = tall(false), d = still.matches || !CSS.supports('overflow', 'clip') ? 0 : tall(true) - low;
   shore.classList.toggle('grand', was);
   if (d < LEAST) return 0;
-  root.style.setProperty('--low', low + 'px'); root.style.setProperty('--d', d + 'px'); root.classList.add('tidal');
+  root.style.setProperty('--deck', low + 'px'); root.style.setProperty('--rise', d + 'px'); root.classList.add('tidal');
   return d;
 }
 
@@ -36,7 +36,7 @@ export default function tide() {
   const shore = $('.shore'), row = shore && $('.isles', shore);
   if (!row) return;
   const deck = $('.deck'), cruise = $('.cruise', shore), home = document.body.dataset.page === 'home', far = () => (getComputedStyle(row).overflowX === 'visible' ? 0 : row.scrollWidth - row.clientWidth);
-  let d = root.classList.contains('tidal') ? parseFloat(root.style.getPropertyValue('--d')) : 0, state = shore.classList.contains('grand') ? 'big' : 'small';
+  let d = root.classList.contains('tidal') ? parseFloat(root.style.getPropertyValue('--rise')) : 0, state = shore.classList.contains('grand') ? 'big' : 'small';
   let isles = [], left = { big: 0, small: row.scrollLeft }, last = scrollY, way = 1, timer, touching = false, gliding = 0, width = innerWidth, back = null, first = true;
   if (state === 'big') left = { big: row.scrollLeft, small: 0 };
 
