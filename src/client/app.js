@@ -8,6 +8,7 @@ import { paint } from './save.js';
 import site from './site.js';
 import tag from './tag.js';
 import { track } from './track.js';
+import slide from './slide.js';
 
 paint();
 // 打開作者的網站：卡片、介紹、書籤、下一站都算，同一頁同一個站只記一次。滑鼠中鍵也算，右鍵不算
@@ -35,6 +36,7 @@ addEventListener('pageshow', (e) => { if (e.persisted) sort(); });
 // 島多到要左右滑的時候，讓亮著的那座出現在畫面上
 const isles = $('.isles.many'), lit = isles && $('[aria-current]', isles);
 if (lit) isles.scrollLeft = lit.offsetLeft - (isles.clientWidth - lit.offsetWidth) / 2;
+if (isles) slide(isles);
 if (document.body.dataset.page === 'site') note($('main').dataset.id);
 play();
 // 「我的」比較大，到那一頁才載入

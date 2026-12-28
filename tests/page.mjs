@@ -178,15 +178,30 @@ for (const width of [360, 760]) check(`島很多的時候，${width} 寬可以�
   assert.deepEqual(right.slice(3), [width, true, true], '島名都是一行');
   await page.click('#q'); assert.equal(await page.evaluate(() => document.activeElement.id), 'q', '島的上面留給動畫的空間不會擋住搜尋框');
 });
-check('20 座島都有站的時候，電腦排成兩列，不用左右滑', DESK, async ({ page, go }) => {
+check('電腦的小島排成一排，可以按箭頭或用滑鼠拖，看後面的島', DESK, async ({ page, go }) => {
   await small(page); await go('/');
-  const [rows, wide, tall] = await page.evaluate(() => {
-    const row = document.querySelector('.isles'); row.classList.add('many', 'c10');
-    while (row.children.length < 20) row.append(row.children[row.children.length % 5].cloneNode(true));
-    const top = row.getBoundingClientRect().top;
-    return [new Set([...row.children].map((x) => Math.floor((x.getBoundingClientRect().top - top) / 60))).size, document.documentElement.scrollWidth, document.querySelector('.sea').offsetHeight];
+  const back = page.locator('[data-slide=back]'), next = page.locator('[data-slide=next]');
+  const at = () => page.evaluate(() => Math.round(document.querySelector('.isles').scrollLeft)), rest = () => page.waitForTimeout(900);
+  const [step, wide, tall, hid] = await page.evaluate(() => {
+    const row = document.querySelector('.isles'), side = row.getBoundingClientRect().right, all = [...row.children].map((x) => x.getBoundingClientRect());
+    return [Math.max(...all.map((x) => x.top)) - Math.min(...all.map((x) => x.top)), document.documentElement.scrollWidth, document.querySelector('.sea').offsetHeight, all.filter((x) => x.right > side + 20).length];
   });
-  assert.deepEqual([rows, wide, tall < 480], [2, 1280, true], `海面高 ${tall}`);
+  assert.ok(step < 40 && wide === 1280 && tall < 380 && hid > 0, `同一排、不撐寬、不擋到站、後面還有 ${[step, wide, tall, hid]}`);
+  assert.deepEqual([await back.isDisabled(), await next.isDisabled()], [true, false], '一開始在最左邊');
+  await next.click(); await rest();
+  assert.ok(await at() > 200, '按右邊的箭頭會往右'); assert.equal(await back.isDisabled(), false);
+  for (let i = 0; i < 4 && await next.isEnabled(); i++) { await next.click(); await rest(); } assert.equal(await next.isDisabled(), true, '到底了');
+  const last = await page.locator('.isle').last().boundingBox(); assert.ok(last.x + last.width < 1260, '最後一座整個看得到');
+  const from = await at(); await page.mouse.move(700, last.y + 40); await page.mouse.down(); await page.mouse.move(900, last.y + 44, { steps: 8 }); await page.mouse.up(); await rest();
+  assert.ok(await at() < from - 120, '往右拖會看到左邊的島'); assert.equal(new URL(page.url()).pathname, '/', '拖完不會點進島');
+  await page.locator('.isle').nth(5).click(); await page.waitForURL('**/tag/*/', { timeout: 3000 });
+  const lit = await page.locator('.isle[aria-current]').boundingBox(); assert.ok(lit.x > 60 && lit.x + lit.width < 1220, '選中的島在畫面上');
+});
+check('大島和手機不出現左右箭頭', DESK, async ({ page, go }) => {
+  await page.addInitScript(() => localStorage.setItem('knowtopia.big', '1')); await go('/');
+  assert.equal(await page.locator('[data-slide]:visible').count(), 0);
+  await page.evaluate(() => localStorage.setItem('knowtopia.big', '')); await page.setViewportSize({ width: 390, height: 800 }); await go('/');
+  assert.equal(await page.locator('[data-slide]:visible').count(), 0);
 });
 check('「打開」直接到作者的網站，每個站一頁只記一次', DESK, async ({ page, context, go, events }) => {
   await context.route(/^https:\/\/(knowtopia|vowel)/, (r) => r.fulfill({ body: 'ok' }));
