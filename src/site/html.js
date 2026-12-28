@@ -15,9 +15,9 @@ export const searchForm = `<form class="find" action="/" role="search"><label fo
 /** 有站的島，畫面上只出現這些。 */
 export const isles = ISLES.filter((i) => withTag(i.name).length);
 const icon = (d) => `<svg aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 24 24" fill="currentColor">${d}</svg>`;
-const HOUSE = icon('<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'), PALM = icon('<path d="M2 17c4-3 16-3 20 0-3 4-17 4-20 0zM11 15c0-5-1-7-1-7s-4-1-6 1c2-4 5-4 7-3 0-2 2-4 5-3-2 0-3 2-3 3 3 0 5 2 5 5-1-2-4-3-5-3 0 0 1 3 0 7z"/>'), RIBBON = icon('<path d="M5 2h14v20l-7-5-7 5z"/>');
-/** 每一頁下面固定的三個按鈕，和「換島」打開的抽屜。lit：現在在哪座島。電腦上只有「換島」，上面那排島捲走了才出現。 */
-const dock = (a, here, lit) => `<nav class="dock" aria-label="換頁"><a href="/"${here('/')}>${HOUSE}首頁</a><button type="button" class="needs-js" data-open-reef aria-haspopup="dialog">${PALM}換島</button><a href="/my/"${here('/my/')}>${RIBBON}我的</a></nav>
+const PALM = icon('<path d="M2 17c4-3 16-3 20 0-3 4-17 4-20 0zM11 15c0-5-1-7-1-7s-4-1-6 1c2-4 5-4 7-3 0-2 2-4 5-3-2 0-3 2-3 3 3 0 5 2 5 5-1-2-4-3-5-3 0 0 1 3 0 7z"/>');
+/** 電腦的「換島」（上面那排島捲走了才出現），和它打開的抽屜。手機不放，直接滑上面那排島。lit：現在在哪座島。 */
+const dock = (a, lit) => `<button type="button" class="dock needs-js" data-open-reef aria-haspopup="dialog">${PALM}換島</button>
 <dialog class="reef" data-reef aria-labelledby="reef" tabindex="-1">
 <div class="bar"><h2 id="reef">去哪座島？</h2><a href="/my/#isles">換順序</a><button type="button" data-shut-reef aria-label="關閉"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
 <div class="reefs" data-ordered>${isles.map((i) => `<a href="/tag/${i.slug}/" data-key="${i.slug}" data-to="${i.slug}"${lit.includes(i) ? ' aria-current="true"' : ''}><img src="${a.isles[i.slug]}" alt="" width="200" height="150" loading="lazy"><span class="d">${i.name}</span></a>`).join('')}</div>
@@ -70,7 +70,7 @@ ${sea}</div></div>${WAVE}
 </div>
 ${body}
 <footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤、看過的清單和小動物只存在你的裝置。<br>我們用 Google Analytics 算有多少人來、哪個站被點了幾次，不會送出搜尋的字、書籤和小動物的名字。</div></footer>
-${dock(a, here, lit)}
+${dock(a, lit)}
 </body>
 </html>
 `;

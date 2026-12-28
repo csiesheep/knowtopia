@@ -71,12 +71,15 @@ img,svg{display:block}[hidden]{display:none!important}
 .tidal .rise::after{content:"";display:block;height:var(--rise)}.tidal .deck{position:sticky;top:0;z-index:1;height:var(--deck)}.tidal body{min-height:calc(100vh + var(--rise))}
 .finding .rise::after{display:none}.finding .deck{height:auto!important}
 .look-big .mid.grand .isles.isles{overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}.mid .isle{transform-origin:0 0;will-change:transform}.mid [aria-current]{z-index:1}.mid .isle span{transform-origin:50% 0}
+/* 變的時候搬的是照片，真的島先藏著。每樣東西自己一層，只移動、不重畫 */
+.isles{isolation:isolate}.fleet{position:absolute;inset:0 auto auto 0;width:100%;height:0;opacity:0;pointer-events:none}.sailing .fleet{opacity:1}.sailing .isles{opacity:0}.sailing .isles :is(.art,.shoal,.boat){visibility:hidden}
+.landing .fleet{opacity:0;transition:opacity .2s}.landing .art{transition:none}.landing .shore:not(.bright)~.fleet .ship:not(.flag){display:none}.sailing .slide{opacity:0}
+.ship{position:absolute;transform-origin:0 0;will-change:transform;font-style:normal;line-height:1.3}.ship[hidden]{display:none}.ship canvas{display:block;width:100%;aspect-ratio:4/3;transform-origin:50% 88%;transition:transform .25s;will-change:transform,opacity}.ship .shoal{animation:none;will-change:opacity}.ship.flag{z-index:1}
+.ship span{position:absolute;white-space:nowrap;padding:3px 12px;border-radius:16px;color:#fff;text-shadow:0 0 3px #0b5d8f,0 0 7px #0b5d8f;transform-origin:50% 0;will-change:transform,opacity}.ship.flag span{background:var(--sun);color:var(--ink);text-shadow:none}.ship .boat{position:absolute;view-transition-name:none;will-change:transform}
 main,.sun,.foot{transition:opacity .25s}.leaving :is(main,.sun){opacity:0}
 
-/* 每一頁下面固定的按鈕（手機和平板），和「換島」的抽屜 */
-.dock{position:fixed;z-index:7;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);padding:0 8px env(safe-area-inset-bottom);background:#fff;box-shadow:0 -3px 14px rgba(6,40,66,.16);view-transition-name:dock}
-.dock :is(a,button){display:grid;justify-items:center;align-content:center;min-height:60px;padding:0;border:0;background:none;color:var(--ink);font-size:14px;font-weight:700;line-height:1.3;text-decoration:none}.dock [aria-current]{color:var(--link)}
-.dock button svg{box-sizing:content-box;padding:2px 17px;border-radius:15px;background:var(--sun)}
+/* 電腦的「換島」按鈕（手機不放），和它的抽屜 */
+.dock{display:none}
 
 .reef{width:100%;max-width:none;max-height:88vh;margin:auto 0 0;border:0;border-radius:26px 26px 0 0;padding:14px 12px calc(16px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;background:linear-gradient(#0d6ea8,#0a5486);color:#fff}.reef::backdrop{background:rgba(6,30,50,.5)}
 .reef .bar{align-items:center;gap:14px;margin:0 6px 8px}.reef h2{margin-right:auto}.reef .bar a{color:#fff;font-size:16px;line-height:44px;text-underline-offset:4px}.reef .bar button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.16);color:#fff}
@@ -124,7 +127,7 @@ main,.sun,.foot{transition:opacity .25s}.leaving :is(main,.sun){opacity:0}
 .big.white{background:#fff;color:var(--link)}.big.white:hover{background:#f6fbfe}
 .big:disabled{opacity:.5;cursor:default}
 .sunny{background:var(--sun)}.big.sunny:hover{background:#f5bf1d;color:var(--ink)}
-.foot{background:var(--ink);color:#dbe6f0;font-size:14px}.foot .wrap{padding-top:16px;padding-bottom:84px}
+.foot{background:var(--ink);color:#dbe6f0;font-size:14px}.foot .wrap{padding-top:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 
 .chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
 .chip{line-height:42px;padding:0 18px;border:1px solid #a9c3d6;border-radius:22px;color:var(--ink);text-decoration:none}.chip:hover{color:var(--ink);background:var(--soft)}.chip[aria-current]{background:var(--sea);border-color:var(--sea);color:#fff}
@@ -232,11 +235,11 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--sea);flex:none;ma
 .switches{display:grid;gap:10px}.switches label{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:18px;background:var(--soft);cursor:pointer}.switches span{flex:1;min-width:0}.switches b{display:block;font-size:18px}.switches small{display:block;color:var(--dim);font-size:15px;line-height:1.45}
 input[role=switch]{-webkit-appearance:none;appearance:none;position:relative;width:56px;height:34px;border-radius:17px;background:#76899c;cursor:pointer;transition:background .15s}input[role=switch]::before{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:13px;background:#fff;transition:translate .15s}input[role=switch]:checked{background:#2b7d3f}input[role=switch]:checked::before{translate:22px 0}input[role=switch]:disabled{opacity:.5;cursor:default}
 .pond{padding:16px 14px 20px;border-radius:18px;background:linear-gradient(#0b679f,#0f74aa);color:#fff}.pond h3{font-size:22px}.pond .spots{gap:16px 10px}.pond .line{display:block;margin:18px auto 0;border-color:#fff}
-.toast{position:fixed;z-index:8;left:50%;bottom:76px;translate:-50% 0;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 14px;border-radius:20px;background:var(--ink);color:#fff;box-shadow:0 8px 24px rgba(16,35,58,.35)}.toast img{flex:none;width:52px;height:52px;object-fit:contain}.toast a{flex:none;color:var(--sun);font-weight:700;line-height:44px}.toast button{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:transparent;font-size:24px;line-height:1}.toast :focus-visible{outline-color:var(--sun)}
+.toast{position:fixed;z-index:8;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));translate:-50% 0;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:8px 8px 8px 14px;border-radius:20px;background:var(--ink);color:#fff;box-shadow:0 8px 24px rgba(16,35,58,.35)}.toast img{flex:none;width:52px;height:52px;object-fit:contain}.toast a{flex:none;color:var(--sun);font-weight:700;line-height:44px}.toast button{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:22px;background:transparent;font-size:24px;line-height:1}.toast :focus-visible{outline-color:var(--sun)}
 .manned{width:56px;height:56px}
 .saved,.mine{list-style:none}
 .saved .row-site:first-child{border-top:0}.mine small{display:block;font-size:14px;color:var(--dim)}
-.undo{position:sticky;bottom:72px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:4px 6px 4px 18px;border-radius:26px;background:var(--ink);color:#fff}
+.undo{position:sticky;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:4px 6px 4px 18px;border-radius:26px;background:var(--ink);color:#fff}
 .undo button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:transparent;color:var(--sun);font-weight:700}.undo :focus-visible{outline-color:var(--sun)}
 .box{margin-top:28px;background:var(--soft);border-radius:18px;padding:18px}.box.sunny{background:var(--sun)}.box>h2{font-size:20px}
 .box>p:not(.said){margin:2px 0 14px;font-size:15px}.box .b{margin-top:14px}.panel{margin-top:14px}.panel p{font-size:15px;margin-top:8px}.panel .filepick{width:100%}
@@ -263,8 +266,8 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 /* 手指點過之後 hover 會留著，所以只給滑鼠 */
 @media(hover:hover){.card:hover{box-shadow:0 0 0 2px var(--edge),0 10px 24px rgba(16,35,58,.14);transform:translateY(-3px)}.card:hover img{transform:scale(1.04)}.card:hover .card-link{color:var(--link)}.card:hover .open,.card .open:hover{background:var(--link);color:#fff}}
 @media(min-width:701px){.logo{width:270px}.top{padding-top:14px}.slogan{font-size:18px}}
-@media(min-width:1001px){.toast{bottom:16px}.undo{bottom:12px}
-.dock{display:none}.past .dock{display:block;left:auto;right:24px;bottom:24px;padding:0;background:none;box-shadow:none}.dock a{display:none}.dock button{display:flex;align-items:center;gap:4px;min-height:52px;padding:0 24px 0 10px;border-radius:26px;background:var(--sun);font-size:17px;box-shadow:0 4px 16px rgba(6,40,66,.3)}.dock button svg{padding:0 4px;background:none}.dock button:hover{background:#f5bf1d}
+@media(min-width:1001px){
+.past .dock{position:fixed;z-index:7;right:24px;bottom:24px;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 24px 0 14px;border:0;border-radius:26px;background:var(--sun);color:var(--ink);font-size:17px;font-weight:700;box-shadow:0 4px 16px rgba(6,40,66,.3);view-transition-name:dock}.dock:hover{background:#f5bf1d}
 .reef{width:min(860px,100% - 48px);margin:auto auto 24px;border-radius:26px;padding:18px 22px 22px}.reefs a{flex-basis:14.28%}.reefs a:hover img{translate:0 -4px}
 .hero{grid-template-columns:minmax(0,1fr) 420px;align-items:center;gap:12px 40px;padding-top:4px}.slogan{margin:0}
 /* 電腦的小島：一排，一次看得到大約八座，其他的往左右滑。兩邊淡出，箭頭放在淡出的地方 */
@@ -277,7 +280,7 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 @media(max-width:700px){
 .wrap{padding-left:16px;padding-right:16px}
 .slide{display:none}.long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.route{display:none}
-.isles{gap:2px;margin:0 -6px}.isle{font-size:16px}.isle span{padding:2px 10px}.ask{column-gap:16px}.ask h2{font-size:min(23px,6.6vw)}.ask>img{width:112px}.ask>div{flex:1 1 0}.ask .big{width:100%}
+.isles{gap:2px;margin:0 -6px}.isle{font-size:16px}:is(.isle,.ship) span{padding:2px 10px}.ask{column-gap:16px}.ask h2{font-size:min(23px,6.6vw)}.ask>img{width:112px}.ask>div{flex:1 1 0}.ask .big{width:100%}
 .many{margin:-26px -16px 0;padding:26px 16px 0}.many .isle{flex:0 0 calc((100% + 6px)/5.5)}
 .spots{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
 .cruise{left:0;right:0;top:auto;bottom:-6px}.boat{width:30px;height:30px}.isle .boat{right:-5px;bottom:24px}.manned{width:38px;height:38px}.isle .manned{right:-12px;bottom:20px}

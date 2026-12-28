@@ -1,4 +1,4 @@
-// 「換島」：從下面升上來的抽屜，每一頁都有。點一座島就去；往下拉、點外面、按 Esc 都會關。
+// 電腦的「換島」：從下面升上來的抽屜。點一座島就去；往下拉（平板）、點外面、按 Esc 都會關。
 import { $, $$ } from './dom.js';
 import { still } from './look.js';
 import { sort } from './order.js';
@@ -27,9 +27,9 @@ export default function reef() {
   }, { passive: false });
   sheet.addEventListener('touchend', () => { if (dy > PULL) shut(); else sheet.style.translate = ''; y0 = null; });
   addEventListener('pageshow', (e) => { if (e.persisted && sheet.open) sheet.close(); });
-  // 電腦：上面那排島捲走了，「換島」才出現
+  // 上面那排島捲走了，「換島」才出現
   if (shore && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => document.body.classList.toggle('past', !e.isIntersecting)).observe(shore);
   // 圖先拿好，抽屜打開才不會一張一張跳出來
   const early = () => $$('img', sheet).forEach((x) => { new Image().src = x.src; });
-  addEventListener('load', () => setTimeout(early, 1200), { once: true });
+  if (matchMedia('(min-width:1001px)').matches) addEventListener('load', () => setTimeout(early, 1200), { once: true });
 }

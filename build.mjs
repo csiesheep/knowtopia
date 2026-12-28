@@ -70,7 +70,7 @@ const logo = read('assets/logo.svg').trim().replace(' xmlns="http://www.w3.org/2
 const fontUrl = asset('dist/assets', 'huninn.woff2', font);
 const a = {
   view, slugs, share, play: (name) => { if (!play[name]) throw new Error('沒有這張圖：' + name); return `${PLAY}/${name}.svg`; }, font: fontUrl,
-  isles: Object.fromEntries(ISLES.map(({ slug }) => [slug, asset('dist/assets', `isle-${slug}.svg`, drawing(slug))])),
+  isles: Object.fromEntries(ISLES.map(({ slug }) => [slug, asset('dist/assets', `isle-${slug}.svg`, drawing(slug).replace('<svg ', '<svg width="212" height="159" '))])),
   art: Object.fromEntries(ISLES.map(({ slug }) => [slug, drawing(slug).replace(' xmlns="http://www.w3.org/2000/svg"', ' class="art" width="200" height="150"')])),
   logo: logo.replace(surf, '') + logo.replace(/^(<svg[^>]*>).*(<\/svg>)$/s, (_, open, close) => open.replace('class="logo', 'class="logo surf') + surf + close),
   next: asset('dist/assets', 'isle-next.svg', drawing('next')),
