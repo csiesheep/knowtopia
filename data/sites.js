@@ -257,7 +257,7 @@ export const SITES = [
     crop: { wide: [100, 30, 1080], tall: [352, 60, 528] },
   },
   {
-    id: 'math-brain', off: true, name: '數學腦開發中', url: 'https://wuzongzhan.github.io/',
+    id: 'math-brain', name: '數學腦開發中', url: 'https://wuzongzhan.github.io/',
     line: '同一題看兩三種解法，從小三練到高三。',
     can: ['照年級和段考範圍挑題目', '自己先算，再看不同的解法', '國小生到練功房，每天練 3 題'],
     key: '國小到高中的數學一題多解',
@@ -420,7 +420,7 @@ export const SITES = [
     crop: { wide: [90, 60, 1056], tall: [110, 110, 488] },
   },
   {
-    id: 'water-states', off: true, name: '水的三態', url: 'https://water-states-sim.pgninja.com/',
+    id: 'water-states', name: '水的三態', url: 'https://water-states-sim.pgninja.com/',
     line: '把冰加熱，看水分子一個一個鬆開。',
     can: ['按加熱或冷卻，看分子越動越快', '看溫度在 0 度和 100 度停住', '對照旁邊的折線圖'],
     key: '固態、液態、氣態的分子動畫',
@@ -501,7 +501,7 @@ export const SITES = [
     crop: { wide: [250, 20, 1000], tall: [440, 60, 520] },
   },
   {
-    id: 'senior-physics', off: true, name: '物理實驗室', url: 'https://senior-science.vercel.app/',
+    id: 'senior-physics', name: '物理實驗室', url: 'https://senior-science.vercel.app/',
     line: '先猜、再動手、看懂、練習，226 個物理實驗。',
     can: ['在畫面上直接拖，改變速度和力', '從器材盒拿東西，自己搭實驗', '闖關，把實驗台調到目標值'],
     key: '國中到高中物理互動實驗',
@@ -514,7 +514,7 @@ export const SITES = [
     crop: { wide: [30, 50, 1072], tall: [730, 190, 420] },
   },
   {
-    id: 'senior-chemistry', off: true, name: '化學實驗室', url: 'https://yu-0312.github.io/senior-chemistry/',
+    id: 'senior-chemistry', name: '化學實驗室', url: 'https://yu-0312.github.io/senior-chemistry/',
     line: '酸和鹼倒進燒杯，看 pH 值馬上變。',
     can: ['倒試劑，看顏色、溫度和沉澱', '照 12 個主題做 96 個實驗', '印出學習單'],
     key: '國中到高中化學互動實驗',
@@ -528,7 +528,7 @@ export const SITES = [
     crop: { wide: [300, 60, 976], tall: [870, 190, 360] },
   },
   {
-    id: 'senior-earth', off: true, name: '地科實驗室', url: 'https://yu-0312.github.io/senior-earth-science/',
+    id: 'senior-earth', name: '地科實驗室', url: 'https://yu-0312.github.io/senior-earth-science/',
     line: '推動板塊幾百萬年，看高山和海溝長出來。',
     can: ['選板塊往哪邊動，看地形怎麼變', '看地震、火山、天氣和海洋', '照 12 個主題做 96 個實驗'],
     key: '國中到高中地球科學實驗',
@@ -726,7 +726,7 @@ export const SITES = [
     crop: { wide: [170, 60, 1020], tall: [136, 74, 430] },
   },
   {
-    id: 'physics-lab', name: '智忠大人的教學模擬器', url: 'https://ryanbabala-design.github.io/physics-lab/',
+    id: 'physics-lab', off: true, name: '智忠大人的教學模擬器', url: 'https://ryanbabala-design.github.io/physics-lab/',
     line: '31 個國中理化模擬器，拉一拉就看懂光、聲音和力。',
     can: ['拉動物體和透鏡，看成像怎麼變', '看波怎麼傳、聽不同頻率的聲音', '調整數字，看浮力和力矩的變化'],
     key: '國中理化互動模擬器',
@@ -810,7 +810,7 @@ export const SITES = [
     crop: { wide: [396, 26, 500], tall: [410, 24, 334] },
   },
   {
-    id: 'learning-island', name: '知識島大冒險', url: 'https://kevintsai1202.github.io/learning-game/',
+    id: 'learning-island', off: true, name: '知識島大冒險', url: 'https://kevintsai1202.github.io/learning-game/',
     line: '在 3D 小島上走路，走進房子學國語、數學和英語。',
     can: ['選一隻動物當自己，在島上到處走', '進「文字森林」學注音、生字和部首', '完成題目拿星星，佈置自己的家'],
     key: '國小二年級國語、數學、英語遊戲',
