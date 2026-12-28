@@ -42,7 +42,8 @@ img,svg{display:block}[hidden]{display:none!important}
 .top .marks{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--sun);color:var(--ink);font-weight:700}.top .marks:hover{background:#f5bf1d}
 .mark path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
 
-.hero{display:grid;gap:0;padding-bottom:12px}
+/* 島的那一排上面多留 26 px 給動畫，會疊到這裡，所以標題和搜尋框放在上層。那一排自己一定要能碰：iPhone 上 pointer-events:none 的東西滑不動 */
+.hero{position:relative;z-index:1;display:grid;gap:0;padding-bottom:12px}
 .motto{display:flex;align-items:center;gap:12px}.slogan{font-size:15px;line-height:1.35;word-break:keep-all;margin-right:auto}.motto a{flex:none;color:#fff;font-size:15px;line-height:44px;text-underline-offset:4px}
 .find{position:relative;color:var(--link)}
 .find svg{position:absolute;left:19px;top:16px;pointer-events:none}
@@ -238,7 +239,7 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 .lost{text-align:center;padding-top:32px}.lost img,.none img{width:220px;height:auto;margin:0 auto 12px}.none{text-align:center;padding:8px 0 4px}.lost .big{margin:20px auto 0;min-width:220px}
 
 /* 大島（原本就是）：首頁的島鋪滿第一個畫面，一高一低；設定可以換成小島。島的頁面還是一排，站才不會被推到下面。手機上島多的時候排兩排，左右滑 */
-.look-big [data-page=home] :is(.isles,.many){flex-wrap:wrap;justify-content:center;gap:10px 5%;max-width:980px;margin:6px auto 0;padding:0;overflow:visible;pointer-events:auto}.look-big [data-page=home] .isle{flex:0 0 28%;font-size:25px}.look-big [data-page=home] .isle:nth-child(even){margin-top:34px}.look-big .route{display:none}
+.look-big [data-page=home] :is(.isles,.many){flex-wrap:wrap;justify-content:center;gap:10px 5%;max-width:980px;margin:6px auto 0;padding:0;overflow:visible}.look-big [data-page=home] .isle{flex:0 0 28%;font-size:25px}.look-big [data-page=home] .isle:nth-child(even){margin-top:34px}.look-big .route{display:none}
 .look-big [data-page=home] .fuller{gap:2px 3%;max-width:920px}.look-big [data-page=home] .fuller .isle{flex-basis:22%}.look-big [data-page=home] .packed{gap:0 2%;max-width:980px}.look-big [data-page=home] .packed .isle{flex-basis:18%;font-size:20px}.look-big [data-page=home] :is(.fuller,.packed) .isle:nth-child(even){margin-top:22px}
 .look-big [data-page=home] .cruise{left:0;right:0;top:auto;bottom:0}
 /* 設定關掉動畫、關掉小動物 */
@@ -250,12 +251,12 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 @media(min-width:701px){.logo{width:270px}.top{padding-top:14px}.slogan{font-size:18px}.motto a{font-size:16px}}
 @media(min-width:1001px){.hero{grid-template-columns:minmax(0,1fr) 420px;align-items:center;gap:12px 40px;padding-top:4px}.motto{gap:22px}.slogan{margin:0}
 /* 電腦的小島：一排，一次看得到大約八座，其他的往左右滑。兩邊淡出，箭頭放在淡出的地方 */
-.many{--l:0px;--r:0px;justify-content:safe center;gap:16px;max-width:none;margin:-26px 0 -12px;padding:26px 12px 12px;overflow:auto hidden;scrollbar-width:none;pointer-events:none;scroll-snap-type:x proximity;scroll-padding:0 62px;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
-.more-l{--l:84px}.more-r{--r:84px}.many .isle{flex:0 0 122px;pointer-events:auto;scroll-snap-align:start}.many .isle:nth-child(even){margin-top:16px}.many .art{rotate:var(--sway,0deg);transition:translate .25s,scale .25s,rotate .5s cubic-bezier(.3,1.8,.5,1)}
+.many{--l:0px;--r:0px;justify-content:safe center;gap:16px;max-width:none;margin:-26px 0 -12px;padding:26px 12px 12px;overflow:auto hidden;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:0 62px;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
+.more-l{--l:84px}.more-r{--r:84px}.many .isle{flex:0 0 122px;scroll-snap-align:start}.many .isle:nth-child(even){margin-top:16px}.many .art{rotate:var(--sway,0deg);transition:translate .25s,scale .25s,rotate .5s cubic-bezier(.3,1.8,.5,1)}
 .held{scroll-snap-type:none}.held .isle{cursor:grabbing}
 .look-big [data-page=home] .many{-webkit-mask-image:none;mask-image:none}}
 @media(max-width:1000px){.two-up{gap:0 28px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{gap:20px 28px}.intro h1{font-size:32px}.next{grid-template-columns:minmax(0,1fr)}
-.many{overflow:auto hidden;scrollbar-width:none;margin:-26px -20px 0;padding:26px 20px 0;pointer-events:none}.many .isle{flex:0 0 calc((100% - 80px)/5.5);pointer-events:auto}}
+.many{overflow:auto hidden;scrollbar-width:none;margin:-26px -20px 0;padding:26px 20px 0;overscroll-behavior-x:contain}.many .isle{flex:0 0 calc((100% - 80px)/5.5)}}
 @media(max-width:700px){
 .wrap{padding-left:16px;padding-right:16px}
 .slide{display:none}.long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.route{display:none}

@@ -197,6 +197,21 @@ check('電腦的小島排成一排，可以按箭頭或用滑鼠拖，看後面�
   await page.locator('.isle').nth(5).click(); await page.waitForURL('**/tag/*/', { timeout: 3000 });
   const lit = await page.locator('.isle[aria-current]').boundingBox(); assert.ok(lit.x > 60 && lit.x + lit.width < 1220, '選中的島在畫面上');
 });
+for (const [name, set] of [['大島', '1'], ['小島', '']]) check(`手機用手指左右滑上方的島：首頁和選了島之後都可以（${name}）`, PHONE, async ({ page, go }) => {
+  await page.addInitScript((v) => localStorage.setItem('knowtopia.big', v), set);
+  const cdp = await page.context().newCDPSession(page);
+  for (const path of ['/', '/tag/history/']) {
+    await go(path);
+    const row = () => page.$eval('.isles', (x) => ({ at: Math.round(x.scrollLeft), touch: getComputedStyle(x).pointerEvents, top: x.getBoundingClientRect().top }));
+    const was = await row(), y = Math.round(was.top + 60);
+    assert.equal(was.touch, 'auto', `${path}：iPhone 上，整排不能碰就滑不動`);
+    const finger = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y }] : [] });
+    await finger('touchStart', 320); for (let x = 300; x >= 120; x -= 20) { await finger('touchMove', x); await page.waitForTimeout(16); } await finger('touchEnd');
+    await page.waitForTimeout(600); assert.ok((await row()).at > was.at + 80, `${path} 往左滑，看到右邊的島`);
+    const box = await page.locator('#q').boundingBox();
+    assert.equal(await page.evaluate(([x, h]) => document.elementFromPoint(x, h).id, [box.x + 200, box.y + box.height - 3]), 'q', `${path}：島的那一排不會蓋到搜尋框`);
+  }
+});
 check('大島和手機不出現左右箭頭', DESK, async ({ page, go }) => {
   await page.addInitScript(() => localStorage.setItem('knowtopia.big', '1')); await go('/');
   assert.equal(await page.locator('[data-slide]:visible').count(), 0);
