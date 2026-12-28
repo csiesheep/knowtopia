@@ -700,7 +700,7 @@ export const SITES = [
     crop: { wide: [200, 126, 590], tall: [322, 134, 292] },
   },
   {
-    id: 'hanzi-practice', name: '生字學習站', url: 'https://cagoooo.github.io/hanzi-practice/',
+    id: 'hanzi-practice', off: true, name: '生字學習站', url: 'https://cagoooo.github.io/hanzi-practice/',
     line: '貼上這一課的生字，看筆順、描寫，再印成練習卷。',
     can: ['看筆順動畫，也能一筆一筆慢慢看', '用手指或滑鼠描寫', '一鍵印出田字格練習卷'],
     key: '筆順動畫和田字格練習卷',
@@ -768,7 +768,7 @@ export const SITES = [
     crop: { wide: [372, 96, 380], tall: [440, 90, 236] },
   },
   {
-    id: 'it-cockpit', name: 'IT Cockpit 教學駕駛艙', url: 'https://cagoooo.github.io/it-cockpit/',
+    id: 'it-cockpit', off: true, name: 'IT Cockpit 教學駕駛艙', url: 'https://cagoooo.github.io/it-cockpit/',
     line: '47 堂國小資訊課，從認識電腦到寫 Scratch。',
     can: ['從開關機、打字開始認識電腦', '跟著步驟用 Scratch 做動畫和遊戲', '練習分辨釣魚信和假消息'],
     key: '國小資訊課、Scratch、AI 教材',

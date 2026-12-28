@@ -67,9 +67,9 @@ export default function tide() {
     for (const { el, name, boat, to, ...b } of isles) {
       const k = mix(b.w, to.w, soon) / b.w, x = mix(b.x - left.big, to.x - left.small, soon) - b.x, y = mix(b.y, to.y) - b.y;
       el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${k.toFixed(4)})`;
-      name.style.transform = `translateY(${(mix(b.ny, to.ny) / k - b.ny).toFixed(2)}px) scale(${(mix(1, to.font / b.font) / k).toFixed(4)})`;
+      name.style.transform = `translateY(${(mix(b.ny, to.ny, soon) / k - b.ny).toFixed(2)}px) scale(${(mix(1, to.font / b.font, soon) / k).toFixed(4)})`;
       if (!el.hasAttribute('aria-current')) name.style.opacity = clear; // 兩排併成一排時，島名會被下一排擋到，先淡掉
-      if (boat) { boat.style.translate = `${(mix(b.bx, to.bx) / k - b.bx).toFixed(2)}px ${(mix(b.by, to.by) / k - b.by).toFixed(2)}px`; boat.style.scale = (1 / k).toFixed(4); }
+      if (boat) { boat.style.translate = `${(mix(b.bx, to.bx, soon) / k - b.bx).toFixed(2)}px ${(mix(b.by, to.by, soon) / k - b.by).toFixed(2)}px`; boat.style.scale = (1 / k).toFixed(4); }
     }
     if (cruise) cruise.style.translate = `0 ${(-d * q).toFixed(1)}px`;
     shore.classList.toggle('bright', q < 0.5);

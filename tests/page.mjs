@@ -33,8 +33,8 @@ const offline = (context) => context.route(/^https:/, (r) => r.fulfill({ content
 const at = (page, t) => page.clock.setFixedTime(new Date(`2026-12-${t}:00+08:00`)), sunny = (page) => at(page, '26T08:00'), CALM = { reducedMotion: 'reduce' };
 const tap = (page, sel) => page.locator(sel).dispatchEvent('click'); // 一直在動的東西，等不到它停下來
 const adopt = async (page, k) => { await tap(page, `[data-egg=${k}]`); await page.click('[data-peek-ok]'); await page.waitForSelector('[data-peek]', { state: 'hidden' }); };
-/** 首頁上的島：有站的才出現。MORE 是最早那五座以外，後來才加的。 */
-const HOME = ISLES.filter((i) => live.some((x) => x.tags[0] === i.name)).map((i) => i.name), MORE = HOME.slice(5);
+/** 首頁上的島：有站的才出現（第二個標籤也算）。MORE 是最早那五座以外，後來才加的。 */
+const HOME = ISLES.filter((i) => live.some((x) => x.tags.includes(i.name))).map((i) => i.name), MORE = HOME.slice(5);
 const CLOSED = Object.keys(THINGS).filter((id) => THINGS[id][1] && !ISLES.some((i) => i.slug === THINGS[id][1] && HOME.includes(i.name))); // 還沒開放的島的裝飾
 const FULL = { got: { boat: '2026-12-26', lens: '2026-12-26', sun: '2026-12-26' }, have: Object.fromEntries('palm flowers lantern bus rocket tent cat pond castle pavilion lamp'.split(' ').map((x) => [x, '2026-12-26'])), gifts: ['lamp'], fish: 3, days: 3, day: '2026-12-26', today: 2, found: 1, egg: 1, pets: [{ k: 'fox', n: '我是船長小寶貝喔', f: 15, t: 1, h: 'captain', d: ['2026-12-24', '2026-12-25', '2026-12-26'] }, { k: 'owl', n: '', f: 7, t: 2, h: 'flower', d: ['2026-12-26', '2026-12-26', ''] }], home: { n: '我們的快樂小島嶼', g: 'candy', put: [['palm', 24, 34, 0], ['pavilion', 50, 14, 0], ['bus', 80, 40, 1], ['castle', 14, 48, 0], ['pond', 60, 70, 0], ['cat', 40, 54, 0]] } };
 async function run([name, options, fn, start = () => serve({ worker })]) {
