@@ -15,6 +15,7 @@ import { COVERS, byId, cropBox } from '../src/shared/data.js';
 export async function pictures(id, files) {
   const out = path.join(import.meta.dirname, '..', 'data/shots', id);
   const save = (f, name, w, h, quality) => sharp(f).resize({ width: w, height: h, fit: 'cover', position: 'top' }).webp({ quality }).toFile(`${out}-${name}.webp`);
+  for (const f of files) { const { width: w, height: h } = await sharp(f).metadata(); if (w < 960 || h < 600) throw new Error(`${f} 只有 ${w}×${h}，要至少 960×600，不然放大會糊`); }
   await save(`${out}-wide.webp`, '0s', 240, 150, 74);
   for (const [i, f] of files.entries()) { await save(f, i + 1, 960, 600, 78); await save(f, `${i + 1}s`, 240, 150, 74); }
 }
