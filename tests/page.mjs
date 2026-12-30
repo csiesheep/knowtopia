@@ -882,7 +882,8 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`管理頁�
   await page.waitForSelector('.nums .d'); await page.waitForSelector('[data-recs] h3');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), o.viewport.width);
   assert.deepEqual(await page.locator('.ranges [aria-pressed=true]').allInnerTexts(), ['今天'], '一打開是今天');
-  await page.click('[data-range="7d"]'); await page.waitForFunction(() => /扣掉 \d+ 個疑似機器人/.test(document.querySelector('.nums').textContent));
+  await page.click('[data-range="7d"]'); await page.waitForFunction(() => /比前 7 天/.test(document.querySelector('.nums').textContent)); // 等 7 天才有的字：「扣掉幾個疑似機器人」今天的畫面也有
+  assert.match(await text('.nums'), /扣掉 \d+ 個疑似機器人/);
   assert.equal(await page.locator('.days button').count(), 14);
   // 一天 3 個人左右，40 人分在 14 天：這 7 天 21 人，前 7 天 19 人
   assert.equal(await page.locator('.nums .d').first().innerText(), '21');
