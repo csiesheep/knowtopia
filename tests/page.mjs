@@ -281,6 +281,27 @@ check('首頁點一座大島：先縮成一排、移到中間，再換到那一�
   await page.click('.isle:has-text("英文")'); await page.waitForURL('**/tag/english/'); await page.waitForTimeout(200); await page.goBack(); await page.waitForURL(/\d\/$/); await page.waitForTimeout(900); assert.deepEqual(await isles(page), big, '按上一頁也是兩排大島');
   await page.evaluate(() => scrollTo(0, 1500)); await page.waitForTimeout(200); await page.click('.card-link >> nth=8'); await page.waitForURL('**/site/**'); await page.goBack(); await page.waitForTimeout(500); assert.ok(await y() > 1000, '看完一個站回來，還在原本的地方');
 });
+for (const big of ['', '1']) check(`電腦換島：藏在兩邊的島，換頁時不會跑出來（${big ? '大島' : '小島'}）`, { viewport: { width: 1440, height: 800 } }, async ({ page, go, site }) => {
+  // 有換頁名字的東西會被瀏覽器單獨拿出來畫，不管那一排的裁切。直接看它實際拿了哪些島出來、畫在哪裡：都要在那一排裡面（寬 1160，在正中間）
+  await page.addInitScript((v) => { localStorage.setItem('knowtopia.big', v); addEventListener('pagereveal', ({ viewTransition: t }) => t?.ready.then(() => {
+    const names = new Set(document.getAnimations().map((a) => /^::view-transition-(?:group|old|new)\((isle-.+|boat)\)$/.exec(a.effect.pseudoElement)?.[1]).filter(Boolean)), edge = (innerWidth - 1160) / 2;
+    window.seen = [...names].map((n) => { const c = getComputedStyle(document.documentElement, `::view-transition-group(${n})`), x = new DOMMatrix(c.transform).e + parseFloat(c.width) / 2; return [n, Math.round(x), x > edge && x < innerWidth - edge]; });
+  }, () => { window.seen = 'skip'; })); }, big);
+  const seen = () => page.evaluate(() => window.seen), clean = (s, why) => { assert.ok(s, `${why}：沒有換頁動畫`); if (process.env.SEEN) console.log(why, JSON.stringify(s)); if (s !== 'skip') assert.deepEqual(s.filter(([, , ok]) => !ok), [], why); }; // skip：電腦太忙，瀏覽器自己取消了動畫
+  const isle = (x) => page.locator(`.shore .isles [data-isle="${x}"]`).click(), there = async (u) => { await page.waitForURL(u); await page.waitForTimeout(800); };
+  await go('/'); await page.waitForTimeout(500); await isle('science'); await there('**/tag/science/'); clean(await seen(), '首頁到科普');
+  await isle('math'); await there('**/tag/math/'); clean(await seen(), '科普到數學');
+  assert.ok(await page.evaluate(() => { const row = document.querySelector('.shore .many'), r = row.getBoundingClientRect(), b = row.querySelector('[aria-current]').getBoundingClientRect(); return Math.abs(b.left + b.width / 2 - r.left - r.width / 2) < 90; }), '數學在中間');
+  await page.evaluate(() => document.querySelector('.shore .many').scrollTo({ left: 9999, behavior: 'instant' })); await page.waitForTimeout(200); await isle('reading'); await there('**/tag/reading/'); clean(await seen(), '選中的島滑到外面，再換島');
+  await page.evaluate(() => document.querySelector('.shore .many').scrollTo({ left: 0, behavior: 'instant' })); await page.waitForTimeout(200); await page.locator('header a[href="/my/"]').first().click(); await there('**/my/'); clean(await seen(), '選中的島滑到外面，再去別頁');
+  if (!big) return;
+  // 大島縮成一排：縮好、還沒換頁的時候，排到外面的島已經看不到
+  await go('/'); await page.waitForTimeout(500);
+  await page.evaluate(() => addEventListener('pagehide', () => { sessionStorage.setItem('ships', JSON.stringify([...document.querySelectorAll('.ship')].filter((x) => !x.hidden).map((x) => { const m = new DOMMatrix(x.style.transform); return [x.innerText || x.textContent, parseFloat(x.style.left) + m.e + parseFloat(x.style.width) * m.a / 2, +(x.style.opacity || 1)]; }))); }));
+  await isle('science'); await there('**/tag/science/'); const ships = JSON.parse(await page.evaluate(() => sessionStorage.getItem('ships'))), out = ships.filter(([, x]) => x < 140 || x > 1300);
+  assert.equal(ships.length, HOME.length); assert.ok(out.length > 3, '有島排到外面'); assert.ok(out.every(([, , o]) => o < 0.02), `外面的島要看不到 ${JSON.stringify(out)}`);
+  assert.ok(ships.filter(([, x]) => x > 240 && x < 1200).every(([, , o]) => o === 1), `排在裡面的島都看得到 ${JSON.stringify(ships)}`);
+});
 check('不要動畫、選小島的人：島不會變大變小，也沒有多一段空白', { ...PHONE, ...CALM }, async ({ page, go }) => {
   await go('/tag/math/'); assert.deepEqual(await page.evaluate(() => [scrollY, document.documentElement.classList.contains('tidal')]), [0, false]); await go('/'); await page.click('.isle:has-text("英文")'); await page.waitForURL('**/tag/english/');
   await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.evaluate(() => localStorage.setItem('knowtopia.big', '')); await go('/tag/math/'); assert.deepEqual(await page.evaluate(() => [scrollY, document.documentElement.classList.contains('tidal')]), [0, false]);

@@ -5,7 +5,7 @@ import { fresh } from './again.js';
 import { $, h } from './dom.js';
 import { still } from './look.js';
 
-const root = document.documentElement, LEAST = 40, NEAR = 160; // 差不到 40 px 就不用變；離那一排 160 px 以內才先滑過去再換頁
+const root = document.documentElement, LEAST = 40, NEAR = 160, FADE = 84, wide = matchMedia('(min-width:1001px)'); // 差不到 40 px 就不用變；離那一排 160 px 以內才先滑過去再換頁
 const top = (y) => scrollTo({ top: y, behavior: 'instant' });
 /** 左右滑會自己對齊的排法，先算好對齊的位置，換過去才不會再跳一下。stops：每座島對齊的位置。 */
 const stopsOf = (row) => { const s = getComputedStyle(row); return s.scrollSnapType === 'none' ? [] : [...row.children].map((x) => x.offsetLeft - (parseFloat(s.scrollPaddingLeft) || 0)); };
@@ -55,7 +55,7 @@ export default function tide() {
       return { el, x: rx + el.offsetLeft, y: ry + el.offsetTop, w, nx: name.offsetLeft, ny: name.offsetTop, font: parseFloat(getComputedStyle(name).fontSize),
         bx: boat && w - px('right') - px('width') / 2, by: boat && tall - px('bottom') - px('height') * 0.1, bw: boat && px('width') };
     });
-    return { all, far: far(), mid: rx + row.clientWidth / 2, stops: stopsOf(row) };
+    return { all, far: far(), mid: rx + row.clientWidth / 2, from: rx, till: rx + row.clientWidth, stops: stopsOf(row) };
   }
   /** 兩種樣子都量好放著。變的時候就不用重排，才不會頓一下。 */
   function measure() {
@@ -93,7 +93,9 @@ export default function tide() {
     if (first && from === 'small' && lit) left = { big: align(lit.x + lit.w / 2 - big.mid, big.stops, big.far), small: now }; // 亮著的島，放大了也在中間
     else if (Math.abs(now - left[from]) > 2) { left[from] = now; left[other] = most[from] ? align(now / most[from] * most[other], looks[other].stops, most[other]) : 0; }
     first = false; state = 'mid'; clearTimeout(fading); deck.classList.remove('landing');
-    isles = big.all.map((b, i) => ({ ...b, to: small.all[i], real: b.el, name: $('span', b.el), boat: $('.boat', b.el), ...fleet?.[i], el: fleet ? fleet[i].ship : b.el }));
+    // 那一排比螢幕窄的時候（電腦），縮好以後會在外面、在兩邊淡出處的島，剩多少看得到。跟 .many 的遮罩一樣寬
+    const seen = ({ x, w }) => { const at = x + w / 2 - left.small, part = (n) => Math.max(0, Math.min(1, n / FADE)); return small.from < 1 ? 1 : Math.min(left.small > 4 ? part(at - small.from) : 1, left.small < small.far - 4 ? part(small.till - at) : 1); };
+    isles = big.all.map((b, i) => ({ ...b, to: small.all[i], get stay() { return seen(this.to); }, real: b.el, name: $('span', b.el), boat: $('.boat', b.el), ...fleet?.[i], el: fleet ? fleet[i].ship : b.el }));
     if (fleet) board(); else shore.classList.add('grand', 'mid');
   }
   /** 選中的島有會動的小零件，藏著的時候停住（.away），不然每一格都要重排。 */
@@ -112,9 +114,11 @@ export default function tide() {
   /** 變到一半的樣子。q：0 是大島，1 是小島。用大島的排法縮小，才不會糊。 */
   function pose(q) {
     const mix = (a, b, t = q) => a + (b - a) * t, soon = 1 - (1 - q) ** 2, clear = Math.max(0, Math.min(1, Math.abs(1 - 2 * q) * 2 - 0.6)).toFixed(2), dim = row.classList.contains('picked'); // 先變小、左右分開，再併成一排
-    for (const { el, real, photo, foam, name, boat, to, ...b } of isles) {
+    for (const isle of isles) {
+      const { el, real, photo, foam, name, boat, to, stay, ...b } = isle;
       if (el.hidden) continue;
       const k = mix(b.w, to.w, soon) / b.w, x = mix(b.x - left.big, to.x - left.small, soon) - b.x, y = mix(b.y, to.y) - b.y, lit = real.hasAttribute('aria-current');
+      el.style.opacity = stay < 1 ? mix(1, stay, Math.min(1, q * 1.7)).toFixed(2) : '';
       el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${k.toFixed(4)})`;
       name.style.transform = `translateY(${(mix(b.ny, to.ny, soon) / k - b.ny).toFixed(2)}px) scale(${(mix(1, to.font / b.font, soon) / k).toFixed(4)})`;
       if (!lit) name.style.opacity = clear; // 兩排併成一排時，島名會被下一排擋到，先淡掉
@@ -127,7 +131,7 @@ export default function tide() {
   /** 變完了，換回真的島，可以左右滑。照片在上面淡掉，看不出換過。 */
   function land(size) {
     const sailed = deck.classList.contains('sailing');
-    if (sailed) { pose(size === 'big' ? 0 : 1); hush(null); } else for (const { el, name, boat } of isles) { el.style.transform = name.style.transform = name.style.opacity = ''; if (boat) boat.style.translate = boat.style.scale = ''; }
+    if (sailed) { pose(size === 'big' ? 0 : 1); hush(null); } else for (const { el, name, boat } of isles) { el.style.transform = el.style.opacity = name.style.transform = name.style.opacity = ''; if (boat) boat.style.translate = boat.style.scale = ''; }
     if (cruise) cruise.style.translate = '';
     isles = []; state = size;
     shore.classList.remove('mid'); shore.classList.toggle('grand', size === 'big'); shore.classList.toggle('bright', size === 'big');
@@ -185,10 +189,10 @@ export default function tide() {
 
   /** 島先變小、滑到中間、亮起來，再換到那一頁；那一頁打開就是這個樣子，看起來像沒有換頁。回首頁就是反過來，先變大。 */
   async function leave(slug, href) {
-    const was = { y: scrollY, lit: $('[aria-current]', row), kind: $('[aria-current]', row)?.getAttribute('aria-current'), picked: row.classList.contains('picked') };
+    const flat = !d || state === 'small', was = { y: scrollY, x: row.scrollLeft, lit: $('[aria-current]', row), kind: $('[aria-current]', row)?.getAttribute('aria-current'), picked: row.classList.contains('picked') };
     fetch(href).catch(() => {}); // 先拿，等一下換頁就快
     const to = slug && row.querySelector(`[data-isle="${slug}"]`);
-    if (state !== 'small') { if (state !== 'mid') { lift(); pose(scrollY / d); } }
+    if (!flat && state !== 'mid') { lift(); pose(scrollY / d); }
     was.lit?.removeAttribute('aria-current');
     if (to) { to.setAttribute('aria-current', 'page'); row.classList.add('picked'); }
     if (fleet && state === 'mid') { for (const x of isles) x.el.classList.toggle('flag', x.real === to); hush(to); }
@@ -196,13 +200,14 @@ export default function tide() {
     back = () => {
       back = null; gliding = 0; document.body.classList.remove('leaving');
       to?.removeAttribute('aria-current'); was.lit?.setAttribute('aria-current', was.kind); row.classList.toggle('picked', was.picked);
-      if (was.lit && state === 'small') row.scrollLeft = left.small = middle(row, was.lit);
+      if (!d) row.scrollLeft = was.x; else if (was.lit && state === 'small') row.scrollLeft = left.small = middle(row, was.lit);
       glide(was.y);
     };
+    const x = flat && (to ? middle(row, to) : d ? null : 0), wait = typeof x === 'number' && new Promise((r) => { if (wide.matches && Math.abs(x - was.x) > 2) row.addEventListener('scrollend', r, { once: true }); setTimeout(r, wide.matches ? 420 : 260); }); // 電腦滑得比較遠，等它滑完
+    if (wait) row.scrollTo({ left: x, behavior: 'smooth' });
     if (!to) left.big = 0;
-    else if (state === 'small') row.scrollTo({ left: middle(row, to), behavior: 'smooth' });
+    else if (flat) left.small = x;
     else { if (!looks) measure(); const s = isles.find((x) => x.real === to).to; left.small = align(s.x + s.w / 2 - looks.small.mid, looks.small.stops, looks.small.far); }
-    const wait = to && state === 'small' ? new Promise((r) => setTimeout(r, 260)) : 0;
     await Promise.all([glide(to ? d : 0), wait]);
     if (d) { history.scrollRestoration = 'manual'; history.replaceState({ ...history.state, tide: { y: was.y, big: !to } }, ''); }
     location.href = href;
@@ -218,7 +223,7 @@ export default function tide() {
     if (back) { e.preventDefault(); return; }
     const slug = a.dataset.isle || a.dataset.to, same = slug ? $('[aria-current=page]', row)?.dataset.isle === slug : home;
     if (same) { e.preventDefault(); if (d) glide(slug ? d : 0); else top(0); return; } // 已經在這裡了
-    if (d && scrollY < d + NEAR) { e.preventDefault(); leave(slug, a.href); }
+    if (d ? scrollY < d + NEAR : wide.matches && !still.matches && far() > 8 && scrollY < NEAR) { e.preventDefault(); leave(slug, a.href); }
   });
 
   // 按上一頁回來：島變回離開時的大小

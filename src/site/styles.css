@@ -277,7 +277,9 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 .many{--l:0px;--r:0px;justify-content:safe center;gap:16px;max-width:none;margin:-26px 0 -12px;padding:26px 12px 12px;overflow:auto hidden;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:0 62px;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l),#000 calc(100% - var(--r)),transparent)}
 .more-l{--l:84px}.more-r{--r:84px}.many .isle{flex:0 0 122px;scroll-snap-align:start}.many .isle:nth-child(even){margin-top:16px}.many .art{rotate:var(--sway,0deg);transition:translate .25s,scale .25s,rotate .5s cubic-bezier(.3,1.8,.5,1)}
 .held{scroll-snap-type:none}.held .isle{cursor:grabbing}
-.look-big .grand .many{-webkit-mask-image:none;mask-image:none}}
+.look-big .grand .many{-webkit-mask-image:none;mask-image:none}
+/* 有換頁名字的東西，換頁時會單獨拿出來畫，不管外面的裁切。那一排比螢幕窄，所以只有亮著的（第一座）島有名字，不然藏在兩邊的島全部會露出來 */
+[data-isle]:not([aria-current]),[data-isle][aria-current]~[aria-current]{view-transition-name:none}}
 @media(max-width:1000px){.two-up{gap:0 28px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{gap:20px 28px}.intro h1{font-size:32px}.next{grid-template-columns:minmax(0,1fr)}
 .many{overflow:auto hidden;scrollbar-width:none;margin:-26px -20px 0;padding:26px 20px 0;overscroll-behavior-x:contain}.many .isle{flex:0 0 calc((100% - 80px)/5.5)}}
 @media(max-width:700px){
