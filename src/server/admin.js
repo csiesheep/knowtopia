@@ -16,12 +16,14 @@ export function makeAdmin({ db, sites, authed, now = Date.now, cached = (key, ma
   const group = (rows, key) => { const m = new Map(); for (const r of rows) m.set(r[key], [...(m.get(r[key]) || []), r]); return [...m.values()]; };
 
   async function todo() {
-    const [recs, reports, health] = (await db.batch([
+    const [recs, reports, health, comments] = (await db.batch([
       // 太多的時候留還沒看的、新的
       run(`SELECT * FROM recs WHERE done_at IS NULL AND url_norm NOT IN (SELECT value FROM json_each(?1))
         AND (state <> 'rejected' OR decided_at > ?2 OR url_norm IN (SELECT url_norm FROM recs WHERE state = 'pending')) ORDER BY state = 'pending' DESC, created_at DESC LIMIT 500`, listed, now() - 14 * DAY),
       run('SELECT * FROM reports WHERE done_at IS NULL ORDER BY act IS NULL DESC, created_at DESC LIMIT 500'),
       run('SELECT * FROM health WHERE fails >= ?', DEAD_AFTER),
+      // 被檢舉的全部，加上最近兩週的
+      run("SELECT id, site, text, state, created_at, flagged_at, kept_at FROM comments WHERE state = 'held' OR (state IN ('up', 'down') AND created_at > ?) ORDER BY state = 'held' DESC, created_at DESC LIMIT 200", now() - 14 * DAY),
     ])).map((r) => r.results);
     recs.reverse(); reports.reverse(); // 每一組裡面從舊到新
     const up = (r) => !byId.get(r.site)?.off; // 已經下架的站不用再處理
@@ -40,6 +42,7 @@ export function makeAdmin({ db, sites, authed, now = Date.now, cached = (key, ma
         return { ...about(last.site), items: rows.map((r) => ({ why: r.why, note: r.note, created_at: r.created_at })), act: open ? null : last.act, note: open ? null : last.act_note };
       }),
       broken: health.filter((r) => r.act !== 'none' && up(r)).map((r) => ({ ...about(r.site), days: r.fails, code: r.code, act: r.act, note: r.act_note })),
+      comments: comments.filter(up).map((r) => ({ id: r.id, site: r.site, name: byId.get(r.site)?.name || r.site, text: r.text, state: r.state, created_at: r.created_at, flagged: Boolean(r.flagged_at), kept: Boolean(r.kept_at) })),
     };
   }
 
@@ -68,6 +71,12 @@ export function makeAdmin({ db, sites, authed, now = Date.now, cached = (key, ma
       : run('UPDATE health SET act = ?, act_note = ?, acted_at = ? WHERE site = ?', act, note, t, body.site);
   }
 
+  // 留言：up 放回去（之後再有人檢舉也不收）、down 拿掉。自己刪掉的不能放回去
+  function decideComment({ id, act }) {
+    if (typeof id !== 'string' || !['up', 'down'].includes(act)) return null;
+    return run("UPDATE comments SET state = ?, kept_at = ? WHERE id = ? AND state <> 'gone'", act, act === 'up' ? now() : null, id);
+  }
+
   return async (request) => {
     const url = new URL(request.url), what = url.pathname.slice(BASE.length);
     if (!(await authed(request))) return fail(401, 'unauthorized');
@@ -78,11 +87,11 @@ export function makeAdmin({ db, sites, authed, now = Date.now, cached = (key, ma
         return json(200, await cached(`${url.origin}${BASE}_cache/3/${range}`, () => stats(db, { range, now: now() })));
       }
       if (request.method === 'GET' && what === 'todo') return json(200, await todo());
-      if (request.method === 'POST' && ['recs', 'reports', 'broken'].includes(what)) {
+      if (request.method === 'POST' && ['recs', 'reports', 'broken', 'comments'].includes(what)) {
         if (!sameOrigin(request)) return fail(403, 'bad_origin');
         const { body, res } = await readJson(request, 2000000);
         if (res) return res;
-        const job = what === 'recs' ? await decideRec(body) : decide(what, body);
+        const job = what === 'recs' ? await decideRec(body) : what === 'comments' ? decideComment(body) : decide(what, body);
         if (!job) return fail(400, 'bad_request');
         await job.run();
         return json(200, await todo());

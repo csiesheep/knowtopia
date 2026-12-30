@@ -4,7 +4,7 @@ import { PER_IP, makeApi } from './server/api.js';
 import { fail } from './server/http.js';
 import { overDay, tooMany } from './server/limit.js';
 
-const LIMITS = { '/api/recs': 20, '/api/reports': 20, '/api/events': 400, '/api/saved': 200 };
+const LIMITS = { '/api/recs': 20, '/api/reports': 20, '/api/events': 400, '/api/saved': 200, '/api/comments': 40, '/api/comments/flag': 10, '/api/comments/gone': 20 };
 const over = (request, bucket, n) => overDay(globalThis.caches?.default, request.headers.get('cf-connecting-ip'), bucket, n, PER_IP[bucket]);
 let api, forEnv;
 /** 找不到：給 404 那一頁，不可以記住。圖或程式可能只是還沒傳到，下次就有了。 */

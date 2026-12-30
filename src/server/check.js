@@ -1,4 +1,4 @@
-// 每天早上打開每個站看看，順便刪掉 90 天前的事件、把已經上架的推薦結案。
+// 每天早上打開每個站看看，順便刪掉 90 天前的事件和拿掉的留言、把已經上架的推薦結案。
 import { normUrl } from '../shared/url.js';
 import { DAY, twDay } from './http.js';
 
@@ -26,6 +26,7 @@ export async function checkLinks(db, sites, { fetch: fetcher = fetch, now = Date
     // 恢復了就全部清掉，包括之前按的決定；之後又壞會重新出現
     : db.prepare('INSERT INTO health (site, fails, day) VALUES (?1, 0, ?2) ON CONFLICT (site) DO UPDATE SET fails = 0, code = NULL, day = ?2, act = NULL, act_note = NULL, acted_at = NULL').bind(id, day)));
   jobs.push(db.prepare('DELETE FROM events WHERE day < ?').bind(twDay(now - KEEP_DAYS * DAY)));
+  jobs.push(db.prepare("DELETE FROM comments WHERE state IN ('down', 'gone') AND created_at < ?").bind(now - KEEP_DAYS * DAY)); // 拿掉的留言不用一直留著
   // 結案之後，就算那個站以後下架了，也不會再跑回「等著上架」
   const urls = sites.filter((s) => !s.off).flatMap((s) => [s.url, ...(s.oldUrls || [])]).map(normUrl);
   jobs.push(db.prepare("UPDATE recs SET state = 'approved', decided_at = COALESCE(decided_at, ?1), done_at = ?1 WHERE done_at IS NULL AND url_norm IN (SELECT value FROM json_each(?2))").bind(now, JSON.stringify(urls)));

@@ -2,7 +2,7 @@
 import { ISLES, SUBS, TAGS, elsewhere, isleOf, live, nextSites, startUrl, withTag } from '../shared/data.js';
 import { BOOKMARK, OUT, card, row } from '../shared/card.js';
 import { STICKERS, THINGS, isleSticker } from '../shared/play.js';
-import { WHYS } from '../shared/words.js';
+import { COMMENT_MAX, WHYS } from '../shared/words.js';
 import { NAME, ORIGIN, SITE, esc, isles, layout, searchForm, trail } from './html.js';
 
 export const FOLD = 12; // 新上架先顯示幾個
@@ -103,12 +103,28 @@ ${FOUND}
   });
 }
 
+const draw = (path) => `<svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+const ACTS = { talk: draw('M4 5h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z'), share: draw('M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'), report: draw('M5 22V4c4-2.5 8 2.5 14 0v10c-6 2.5-10-2.5-14 0') };
+const COMMENTS = `<section class="needs-js" id="comments" aria-labelledby="ch"><h2 class="sub" id="ch">大家的留言</h2>
+<ul class="says" data-says></ul><p class="dim" data-says-none hidden></p><button type="button" class="plain" data-says-more hidden></button>
+<p class="said" role="status" data-says-said></p><button type="button" class="big sunny" data-write-open>寫一句話</button></section>`;
+const COMMENT_SHEETS = `
+<dialog class="sheet" data-write aria-labelledby="wh"><form method="dialog" data-write-form>
+<h2 id="wh">寫一句話</h2>
+<div class="write"><span data-me></span><textarea id="ct" name="text" rows="4" maxlength="${COMMENT_MAX}" aria-label="留言" aria-describedby="cw"></textarea></div>
+<p class="dim" id="cw">大家馬上看得到，最多 ${COMMENT_MAX} 個字。不會顯示名字，旁邊是你養的小動物。請不要寫真名、學校和電話。</p>
+<p class="said bad" role="alert" data-write-said></p>
+<div class="two"><button type="submit" class="big ink">送出</button><button type="button" class="big hollow" data-close>取消</button></div>
+</form></dialog>
+<dialog class="sheet" data-act aria-labelledby="ah"><form method="dialog"><h2 id="ah">檢舉這則留言？</h2><p data-act-why></p><p class="said bad" role="alert" data-act-said></p>
+<div class="two"><button type="submit" class="big ink" data-act-yes>檢舉</button><button type="button" class="big hollow" data-close>取消</button></div></form></dialog>`;
+
 const langs = (list) => (list.length > 1 ? `有${list.slice(0, -1).join('、')}和${list.at(-1)}` : `${list[0]}介面`);
 /** 介紹頁的兩行字。 */
 export const facts = (s) => [`${s.cost}。${s.mobile ? '手機可以用' : '用電腦看比較好'}。`, `${s.author ? `${s.author}${/\w$/.test(s.author) ? ' ' : ''}做的，` : ''}${langs(s.langs)}。`];
 
 export function site(a, s) {
-  const isle = isleOf(s), v = a.view(s), next = nextSites(s);
+  const isle = isleOf(s), v = a.view(s), next = nextSites(s), talk = s.talk !== false;
   return layout(a, {
     page: 'site', path: `/site/${s.id}/`, title: `${s.name}：${s.key}｜${NAME}`, desc: s.line + (s.can ? s.can.join('；') + '。' : ''), image: a.share[s.id], imageAlt: `「${s.name}」的畫面`,
     ld: [{
@@ -123,17 +139,18 @@ export function site(a, s) {
 <h1>${esc(s.name)}</h1>
 <p class="lead">${esc(s.line)}</p>
 <div class="go"><a class="big sunny" href="${esc(s.url)}" target="_blank" rel="noopener" data-out="${s.id}">打開網站${OUT}</a><button type="button" class="big keep needs-js" data-save="${s.id}" data-words aria-pressed="false">${BOOKMARK}<span>書籤</span></button></div>
+<div class="three needs-js">${talk ? `<a href="#comments">${ACTS.talk}<span>留言<span data-says-count></span></span></a>` : ''}<button type="button" data-share>${ACTS.share}分享</button><button type="button" data-report>${ACTS.report}回報</button></div>
+<p class="said" role="status" data-said></p>
 <p class="facts">${facts(s).map(esc).join('<br>')}</p>
 ${s.note ? `<p class="facts"><b>先知道：</b>${esc(s.note)}</p>` : ''}
 ${s.can?.length ? `<h2 class="sub">在這裡可以</h2>\n<ul class="can">${s.can.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-<div class="links needs-js"><button type="button" class="plain" data-share>分享</button><button type="button" class="plain" data-report>打不開或內容有問題</button></div>
-<p class="said" role="status" data-said></p>
 </div>
 </div>
 <div class="more${s.start ? ' two-up' : ''}">
 <section><h2 class="sub">這是什麼樣的站</h2>${s.more.map((x) => `<p>${esc(x)}</p>`).join('')}</section>
 ${s.start ? `<section><h2 class="sub">先看這些</h2><div class="chips">${s.start.map(([name, to]) => `<a class="chip" href="${esc(startUrl(s, to))}" target="_blank" rel="noopener" data-out="${s.id}">${esc(name)}</a>`).join('')}</div></section>` : ''}
 </div>
+${talk ? COMMENTS : ''}
 ${next.length ? `<h2 class="sub">下一站</h2>\n<ul class="next">${next.map((x) => row(a.view(x))).join('\n')}</ul>` : ''}
 </main>
 <dialog class="sheet" data-sheet aria-labelledby="rh"><form method="dialog" data-report-form>
@@ -143,7 +160,7 @@ ${next.length ? `<h2 class="sub">下一站</h2>\n<ul class="next">${next.map((x)
 <textarea id="rn" name="note" rows="3" maxlength="140"></textarea>
 <p class="said" role="status" data-report-said></p>
 <div class="two"><button type="submit" class="big ink">送出</button><button type="button" class="big hollow" data-close>取消</button></div>
-</form></dialog>`,
+</form></dialog>${talk ? COMMENT_SHEETS : ''}`,
   });
 }
 

@@ -206,6 +206,14 @@ function siteItem(path, r, lines) {
   li.append(h('div', { class: 'row' }, note, button('下次更新時修改', () => send('fix', note.value), 'main'), button('下次更新時下架', () => send('off', note.value)), button('不用處理', () => send('none'))));
   return li;
 }
+let talks = 10; // 先列幾則留言
+function commentItem(c) {
+  const li = h('li'), send = (act) => decide(li, 'comments', { id: c.id, act });
+  li.append(h('h3', {}, open(`https://knowtopia.csiesheep.com/site/${c.site}/?internal=1`, c.name)), h('q', {}, c.text), h('small', {}, [when(c.created_at), c.kept && c.flagged && '有人檢舉過，你放回去了'].filter(Boolean).join('・')));
+  if (c.state !== 'up') li.prepend(c.state === 'held' ? h('span', { class: 'badge soon' }, '有人檢舉，先收起來了') : h('span', { class: 'badge no' }, '拿掉了'));
+  li.append(h('div', { class: 'row' }, c.state !== 'up' && button('放回去', () => send('up'), c.state === 'held' ? 'main' : ''), c.state !== 'down' && button('拿掉', () => send('down'))));
+  return li;
+}
 function list(t) {
   const fill = (sel, items, none) => $(sel).replaceChildren(...(items.length ? items : [h('li', { class: 'none' }, none)]));
   const order = { pending: 0, approved: 1, rejected: 2 };
@@ -213,9 +221,11 @@ function list(t) {
   fill('[data-recs]', [...(left.length > 10 ? [restItem(left)] : []), ...[...t.recs].sort((a, b) => order[a.state] - order[b.state] || a.created_at - b.created_at).map(recItem)], '沒有新的推薦。');
   fill('[data-reports]', t.reports.map((r) => siteItem('reports', r, r.items.flatMap((x) => [h('small', {}, `${when(x.created_at)}・${WHYS[x.why] || x.why}`), x.note && h('q', {}, x.note)]).filter(Boolean))), '沒有回報。');
   fill('[data-broken]', t.broken.map((r) => siteItem('broken', r, [h('small', {}, `連續 ${r.days} 天打不開（${r.code === 'unreachable' ? '連不上' : r.code}）`)])), '每個站都打得開。每天早上檢查一次。');
-  const n = { recs: left.length, reports: t.reports.filter((r) => !r.act).length, broken: t.broken.filter((r) => !r.act).length };
-  const todo = n.recs + n.reports + n.broken; $('[data-left]').hidden = !todo; $('[data-left]').textContent = `等你處理 ${todo} 件`;
-  $('[data-counts]').replaceChildren(...[['recs', '推薦等你看'], ['reports', '回報等你看'], ['broken', '打不開的站']].map(([k, v]) => h('a', { href: '#' + k }, h('span', { class: 'd' }, n[k]), h('b', {}, v))));
+  const held = t.comments.filter((c) => c.state === 'held').length, some = t.comments.slice(0, Math.max(talks, held)), rest = t.comments.length - some.length;
+  fill('[data-comments]', [...some.map(commentItem), ...(rest ? [h('li', { class: 'none' }, button(`再看 ${rest} 則`, () => { talks = Infinity; list(t); }))] : [])], '最近兩週沒有留言。');
+  const n = { recs: left.length, comments: held, reports: t.reports.filter((r) => !r.act).length, broken: t.broken.filter((r) => !r.act).length };
+  const todo = n.recs + n.reports + n.comments + n.broken; $('[data-left]').hidden = !todo; $('[data-left]').textContent = `等你處理 ${todo} 件`;
+  $('[data-counts]').replaceChildren(...[['recs', '推薦等你看'], ['reports', '回報等你看'], ['comments', '留言等你看'], ['broken', '打不開的站']].map(([k, v]) => h('a', { href: '#' + k }, h('span', { class: 'd' }, n[k]), h('b', {}, v))));
 }
 // 重新整理就回到最上面：不要瀏覽器記住的位置，也不要停在網址的 #todo
 history.scrollRestoration = 'manual';

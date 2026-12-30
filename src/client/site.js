@@ -1,3 +1,4 @@
+import comments from './comments.js';
 import { $, post } from './dom.js';
 import { track } from './track.js';
 
@@ -5,6 +6,7 @@ const SAID = { daily_limit: '今天回報得夠多了，明天再來。', slow_d
 export default function site() {
   const { id, name } = $('main').dataset, said = $('[data-said]');
   track('view', id);
+  comments(id);
 
   $('[data-share]').addEventListener('click', async () => {
     const url = location.origin + location.pathname;
@@ -14,7 +16,7 @@ export default function site() {
 
   const sheet = $('[data-sheet]'), form = $('[data-report-form]'), msg = $('[data-report-said]');
   $('[data-report]').addEventListener('click', () => { msg.textContent = ''; sheet.showModal(); });
-  $('[data-close]').addEventListener('click', () => sheet.close());
+  $('[data-close]', sheet).addEventListener('click', () => sheet.close());
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = new FormData(form);

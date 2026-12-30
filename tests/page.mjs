@@ -351,6 +351,46 @@ check('介紹頁：打開、分享、回報', DESK, async ({ page, context, go, 
   assert.match(await text('[data-said]'), /收到了/);
   assert.deepEqual(site.db.rows('SELECT site, why, note FROM reports'), [{ site: 'usanp', why: 'wrong', note: '名字打錯' }]);
 });
+const TALKER = JSON.stringify({ pets: [{ k: 'panda', n: '', f: 6, t: 0, h: '', d: ['2026-12-01', '2026-12-10'] }], got: {}, have: {}, gifts: [], fish: 0 });
+for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`留言（${size}）：寫了馬上看得到，別人可以檢舉，自己可以刪掉`, { ...o, expectErrors: true }, async ({ page, go, text, site }) => {
+  await page.addInitScript((v) => localStorage.setItem('knowtopia.play', v), TALKER);
+  await go('/site/usanp/');
+  assert.deepEqual(await page.locator('.three>*').allInnerTexts(), ['留言', '分享', '回報']);
+  await page.waitForFunction(() => /還沒有人留言/.test(document.querySelector('[data-says-none]').textContent));
+  const write = async (words) => { await page.click('[data-write-open]'); await page.waitForSelector('[data-write]', { state: 'visible' }); await page.fill('#ct', words); await page.click('[data-write] [type=submit]'); };
+  await write('加我 line');
+  await page.waitForFunction(() => /不能放網址、電話/.test(document.querySelector('[data-write-said]').textContent));
+  assert.equal(await page.inputValue('#ct'), '加我 line', '字還在'); assert.equal(await page.evaluate(() => document.activeElement.id), 'ct');
+  assert.match(await page.locator('[data-me] img').getAttribute('src'), /panda-big\.svg$/);
+  site.state.down = true; await page.fill('#ct', '<img src=x onerror=alert(1)> 好玩'); await page.click('[data-write] [type=submit]');
+  await page.waitForFunction(() => /送不出去，字還在/.test(document.querySelector('[data-write-said]').textContent));
+  site.state.down = false; await page.click('[data-write] [type=submit]');
+  await page.waitForSelector('[data-write]', { state: 'hidden' }); assert.match(await text('[data-says-said]'), /貼出來了/);
+  assert.match(await text('.says li'), /<img src=x onerror=alert\(1\)> 好玩[^]*你・今天[^]*刪掉/); assert.equal(await page.locator('.says li p img').count(), 0, '文字不會變成 HTML');
+  assert.equal(await page.locator('.three>*').first().innerText(), '留言 1');
+  await write('再一則'); await page.waitForFunction(() => /今天在這裡留過了/.test(document.querySelector('[data-write-said]').textContent)); await page.click('[data-write] [data-close]');
+  // 另一個人：看得到，檢舉就不見
+  const other = await page.context().browser().newContext(o), b = await other.newPage(); await b.goto(site.url + '/site/usanp/'); await b.waitForSelector('.says li');
+  assert.match(await b.locator('.says li').innerText(), /訪客・今天/);
+  await b.locator('.says button').click(); assert.match(await b.locator('[data-act]').innerText(), /檢舉這則留言？[^]*先收起來/); await b.click('[data-act] [data-close]'); assert.equal(await b.locator('.says li').count(), 1);
+  await b.locator('.says button').click(); await b.click('[data-act-yes]'); await b.waitForSelector('[data-act]', { state: 'hidden' });
+  assert.equal(await b.locator('.says li').count(), 0); await b.reload(); await b.waitForFunction(() => /還沒有人留言/.test(document.querySelector('[data-says-none]').textContent)); await other.close();
+  // 寫的人看得到發生什麼事，也刪得掉
+  await page.reload(); await page.waitForSelector('.says .wait'); assert.match(await text('.says li'), /有人檢舉，站長看過再決定/);
+  await page.locator('.says button').click(); assert.match(await text('[data-act]'), /刪掉這則留言？/); await page.click('[data-act-yes]'); await page.waitForSelector('[data-act]', { state: 'hidden' });
+  assert.deepEqual([await page.locator('.says li').count(), site.db.rows('SELECT text, state FROM comments')[0].state], [0, 'gone']);
+});
+check('留言很多：先看 5 則，再按才看更多；很長的字不會撐破畫面', PHONE, async ({ page, go, site }) => {
+  for (let i = 0; i < 28; i++) site.db.rows("INSERT INTO comments (id,u,site,pet,text,created_at) VALUES (?,?,'usanp',?,?,?)", 'c' + i, 'u' + i, i % 2 ? 'cat-baby' : 'egg', i === 27 ? 'W'.repeat(100) : '第 ' + i + ' 則', Date.now() - (30 - i) * DAY);
+  await go('/site/usanp/'); await page.waitForSelector('.says li');
+  assert.deepEqual([await page.locator('.says li').count(), await page.locator('.three>*').first().innerText(), await page.locator('[data-says-more]').innerText()], [5, '留言 28', '再看 20 則']);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.click('[data-says-more]'); assert.equal(await page.locator('.says li').count(), 25); assert.ok(await page.evaluate(() => document.activeElement.closest('.says li')), '鍵盤的位置留在清單裡');
+  await page.click('[data-says-more]'); assert.equal(await page.locator('.says li').count(), 28); assert.ok(!(await page.locator('[data-says-more]').isVisible()));
+  await page.setViewportSize({ width: 320, height: 700 }); await page.evaluate(() => { document.querySelector('[data-says-count]').textContent = ' 99+'; });
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.three>*')].every((b) => b.scrollWidth <= b.clientWidth)), '最窄的手機，三個按鈕也放得下');
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await page.click('.three a'); await page.waitForFunction(() => Math.abs(document.querySelector('#comments').getBoundingClientRect().top) < 120);
+});
 check('匯出匯入在設定：存成檔案，在另一台匯入，得到同一份', DESK, async ({ page, go, site, text }) => {
   await go('/my/#settings');
   assert.ok(await page.locator('[data-file]').isDisabled());
@@ -875,6 +915,7 @@ const seed = (db) => {
   rec('1', 'a', 'example.com/bridges', '橋怎麼蓋 <img src=x onerror=alert(1)>', '["科普"]', 1); rec('2', 'b', 'example.com/bridges', null, '["美國"]', 0); rec('3', 'a', 'example.com/math', '算數學', '[]', 0);
   db.rows("INSERT INTO reports (id,u,site,why,note,created_at) VALUES ('1','a','vowel-forest','wrong','第 3 關的聲音不對',?)", now);
   db.rows("INSERT INTO health (site,fails,code,day) VALUES ('little-poet',2,'503',?)", day(0));
+  for (const [id, text, state] of [['c1', '很好玩', 'up'], ['c2', '怪怪的 <img src=x onerror=alert(1)>', 'held']]) db.rows("INSERT INTO comments (id,u,site,pet,text,state,flagged_at,created_at) VALUES (?,'a','usanp','fox-big',?,?,?,?)", id, text, state, state === 'held' ? now : null, now - 5000);
 };
 for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`管理頁（${size}）：統計、推薦、回報、打不開的站都能處理`, o, async ({ page, go, site, text }) => {
   seed(site.db);
@@ -892,7 +933,7 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`管理頁�
   await page.locator('[data-line]').hover({ position: { x: 3, y: 60 } }); assert.match(await text('[data-line-said]'), /：這 7 天 3，/);
   assert.match(await text('[data-refs]'), /Threads・手機/); assert.match(await text('[data-pages]'), /首頁[^]*數學島/); assert.match(await text('[data-srcs]'), /threads-1228/); assert.match(await text('[data-did]'), /照顧小動物\s*2/); assert.match(await text('[data-pets]'), /小狐狸\s*2\s*小貓\s*1/); assert.match(await text('[data-sizes]'), /蛋\s*0\s*寶寶\s*1\s*長大了\s*1/); assert.match(await text('[data-things]'), /^帳篷\s*1$/); assert.match(await text('[data-stay]'), /第一天有玩[^]*第一天沒玩/); assert.match(await text('[data-stay-why]'), /先別下結論/);
   assert.match(await text('[data-isles]'), /旅遊島\s*\d+ 人點，只有 1 站/); assert.match(await text('[data-misses]'), /量子力學/);
-  assert.equal(await text('[data-left]'), '等你處理 4 件');
+  assert.equal(await text('[data-left]'), '等你處理 5 件');
   const tab = page.locator('[data-tabs] button'); assert.match(await tab.nth(3).innerText(), /還沒人看 \d+/);
   await tab.nth(1).click(); assert.match(await text('[data-tab-why]'), /沒打開/); assert.equal(await page.locator('[data-tabs] [aria-pressed=true]').innerText(), '看了沒打開');
   await tab.nth(2).click(); assert.equal(await page.locator('[data-sites] tr').count(), 10); await page.click('[data-all]'); assert.equal(await page.locator('[data-sites] tr').count(), live.length, '看全部'); assert.match(await text('[data-sites]'), /上架/);
@@ -914,7 +955,13 @@ for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`管理頁�
   await page.waitForFunction(() => /等下次更新：修改（換掉聲音）/.test(document.querySelector('[data-reports]').textContent));
   await page.locator('[data-broken]').getByRole('button', { name: '不用處理' }).click();
   await page.waitForFunction(() => /每個站都打得開/.test(document.querySelector('[data-broken]').textContent));
-  assert.deepEqual(await page.locator('.counts .d').allInnerTexts(), ['0', '0', '0']);
+  const said = (t) => page.locator('[data-comments] > li', { hasText: t });
+  assert.match(await page.locator('[data-comments] > li').first().innerText(), /有人檢舉，先收起來了[^]*<img src=x onerror=alert\(1\)>/, '檢舉的排最前面');
+  await said('怪怪的').getByRole('button', { name: '拿掉' }).click(); await page.waitForFunction(() => /拿掉了/.test(document.querySelector('[data-comments]').textContent));
+  await said('很好玩').getByRole('button', { name: '拿掉' }).click(); await page.waitForFunction(() => document.querySelectorAll('[data-comments] .badge.no').length === 2);
+  await said('很好玩').getByRole('button', { name: '放回去' }).click(); await page.waitForFunction(() => document.querySelectorAll('[data-comments] .badge.no').length === 1);
+  assert.deepEqual(site.db.rows('SELECT id, state FROM comments ORDER BY id'), [{ id: 'c1', state: 'up' }, { id: 'c2', state: 'down' }]);
+  assert.deepEqual(await page.locator('.counts .d').allInnerTexts(), ['0', '0', '0', '0']);
   await page.click('[data-range="30d"]'); await page.waitForFunction(() => document.querySelector('.nums .d').textContent === '40');
 }, asOwner);
 check('管理頁：被灌了很多推薦時，可以一次處理', DESK, async ({ page, go, site, text }) => {
@@ -937,7 +984,7 @@ check('管理頁：被灌了很多推薦時，可以一次處理', DESK, async (
 check('管理頁：還沒有資料時說得清楚', DESK, async ({ page, go, text }) => {
   await go('/knowtopia/'); await page.waitForSelector('.nums .d');
   assert.match(await text('main'), /還沒有人來/); await page.waitForSelector('[data-recs] .none');
-  assert.match(await text('.todo'), /沒有新的推薦[^]*沒有回報/);
+  assert.match(await text('.todo'), /沒有新的推薦[^]*沒有回報[^]*最近兩週沒有留言/);
 }, asOwner);
 check('管理頁：重新整理回到最上面，按過「等你處理」也一樣', PHONE, async ({ page, go, site, text }) => {
   seed(site.db); await go('/knowtopia/'); await page.waitForSelector('.nums .d'); await page.waitForSelector('[data-left]:visible');

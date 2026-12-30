@@ -57,6 +57,11 @@ try {
   cookie = rec.headers.getSetCookie()[0].split(';')[0];
   assert.equal((await ask('GET', A + '/api/recs')).data.recs[0].state, 'pending');
   assert.equal((await ask('POST', A + '/api/reports', { site: 'usanp', why: 'wrong', note: '字打錯' })).status, 201);
+  const talk = await ask('POST', A + '/api/comments', { site: 'usanp', text: '很好玩', pet: 'fox-big' }); assert.equal(talk.status, 201, talk.text);
+  assert.equal((await ask('POST', A + '/api/comments', { site: 'fortune', text: '看 abc.com' })).data.error, 'contact');
+  assert.equal((await ask('GET', A + '/api/comments?site=usanp')).data.comments[0].mine, true);
+  assert.equal((await ask('POST', A + '/api/comments/flag', { id: talk.data.comment.id }, { cookie: '' })).status, 204);
+  assert.equal((await ask('GET', A + '/api/comments?site=usanp', undefined, { cookie: '' })).data.comments.length, 0);
   assert.equal((await ask('POST', A + '/api/events', { dev: 'mobile', ref: 'threads', events: [{ t: 'visit', k: 'home' }, { t: 'src', k: 'threads-1228' }, { t: 'mine', k: 'pet' }, { t: 'home', k: 'p:fox+s:baby+t:tent' }, { t: 'view', k: 'usanp' }, { t: 'out', k: 'usanp' }, { t: 'miss', k: '數學' }] })).status, 204);
   assert.equal((await ask('PUT', A + '/api/saved', { ids: ['usanp', 'fortune'] })).status, 204);
   // 管理頁
@@ -72,6 +77,7 @@ try {
   const post = async (what, body) => { const r = await ask('POST', api + what, body, jwt); assert.equal(r.status, 200, r.text); return r.data; };
   assert.equal((await post('recs', { url_norm: 'example.com/bridges', act: 'approve', main: '科普', subs: ['工程'] })).recs[0].state, 'approved');
   assert.equal((await post('reports', { site: 'usanp', act: 'fix', note: '改字' })).reports[0].act, 'fix');
+  assert.equal((await post('comments', { id: talk.data.comment.id, act: 'up' })).comments[0].state, 'up'); assert.equal((await ask('GET', A + '/api/comments?site=usanp')).data.comments.length, 1);
   await post('broken', { site: 'usanp', act: 'none' });
   const first = SITES.find((s) => !s.off).id; // 一次只查一批，從清單最前面開始
   await ask('GET', B + '/__scheduled?cron=*');

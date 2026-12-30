@@ -2,13 +2,14 @@
 import { normUrl, publicHost } from '../shared/url.js';
 import { isSketch } from '../shared/play.js';
 import { NOTE_MAX, WHYS } from '../shared/words.js';
+import { makeComments } from './comments.js';
 import { DAY, chars, clean, fail, json, randomHex, readJson, sameOrigin, sha256, twDay } from './http.js';
 
 export const RECS_PER_DAY = 5;       // 一台裝置
 export const REPORTS_PER_DAY = 10;   // 一台裝置
 export const ALL_RECS_PER_DAY = 300; // 全站；防止有人換裝置代號一直灌
 /** 同一個 IP 一天幾筆。學校、公司很多人共用一個 IP，所以比一台裝置寬 */
-export const PER_IP = { recs: 20, reports: 20, events: 3000 };
+export const PER_IP = { recs: 20, reports: 20, events: 3000, comments: 60, flags: 10 };
 export const EVENTS_PER_DAY = 15000; // 全站；D1 每天能寫的列數是整個帳號共用的
 const BATCH = 20, Q_MAX = 40, YEAR = 400 * 86400;
 const KINDS = ['visit', 'view', 'out', 'save', 'isle', 'miss', 'src', 'mine', 'home'], MINE = ['open', 'egg', 'hatch', 'pet', 'grow', 'decor', 'photo'];
@@ -135,6 +136,8 @@ export function makeApi({ db, sites, isles, slugs = isles, tagNames, now = Date.
   const routes = {
     'GET /api/saved': getSaved, 'PUT /api/saved': putSaved, 'GET /api/recs': getRecs, 'POST /api/recs': postRec,
     'POST /api/reports': postReport, 'POST /api/events': postEvents,
+    // 作者不想要留言的站，在 data/sites.js 寫 talk: false
+    ...makeComments({ run, device, over, now, open: (id) => live.has(id) && live.get(id).talk !== false }),
   };
   return async (request) => {
     const handler = routes[`${request.method} ${new URL(request.url).pathname}`];
