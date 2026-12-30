@@ -70,7 +70,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<meta name="robots" cont
 ${sea}</div></div>${WAVE}
 </div>
 ${body}
-<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤、看過的清單，還有小動物的名字，只存在你的裝置。<br>聯絡我們：小羊工作室 <!--email_off--><a href="mailto:games.csiesheep@gmail.com">games.csiesheep@gmail.com</a><!--/email_off--></div></footer>
+<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤、看過的清單，還有小動物的名字，只存在你的裝置。<br>聯絡我們：小羊工作室 <!--email_off--><a href="mailto:csiesheep.games@gmail.com">csiesheep.games@gmail.com</a><!--/email_off--></div></footer>
 ${dock(a, lit)}
 </body>
 </html>
