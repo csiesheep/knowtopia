@@ -69,6 +69,10 @@ test('搜尋引擎讀的：標題有別人會搜的詞、說明不重複、結�
   const touch = readdirSync(path.join(dist, 'assets')).find((f) => f.startsWith('touch-')); assert.ok(touch); assert.ok((await sharp(path.join(dist, 'assets', touch)).stats()).isOpaque, '主畫面圖示的四個角不能透明');
   const map = readFileSync(path.join(dist, 'sitemap.xml'), 'utf8'); for (const [, img] of map.matchAll(/<image:loc>([^<]+)/g)) assert.ok(there(new URL(img).pathname), img); assert.equal((map.match(/<image:loc>/g) || []).length, live.length);
 });
+test('每一頁最下面都有聯絡信箱', () => {
+  for (const [f, h] of Object.entries(html)) assert.match(h, /<footer[^]*小羊工作室[^]*href="mailto:games\.csiesheep@gmail\.com"[^]*<\/footer>/, f);
+});
+
 test('robots.txt 列出同一個網域的四份 sitemap', () => {
   const robots = readFileSync(path.join(dist, 'robots.txt'), 'utf8');
   for (const p of ['', 'fortune/', 'usanp/', '3dwiki/']) assert.ok(robots.includes(`Sitemap: https://knowtopia.csiesheep.com/${p}sitemap.xml`));

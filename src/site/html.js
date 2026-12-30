@@ -30,6 +30,7 @@ export const trail = (steps) => ({ '@type': 'BreadcrumbList', itemListElement: [
 export const SITE = { '@type': 'WebSite', '@id': ORIGIN + '/#site', name: NAME, alternateName: 'Knowtopia', url: ORIGIN + '/', inLanguage: 'zh-Hant-TW' };
 
 /** a：建置時算好的檔名 { css, js, font, icon, touch, og … } 和招牌字 logo。sea：藍色海面上、選單下面的內容。首頁的招牌字就是大標題。lit：現在在哪座島。
+    頁尾的 email_off：不讓 Cloudflare 把信箱改寫成要跑程式才看得到。
     .deck 是標題、搜尋和島；.rise 讓它黏在上面，島變大變小的時候不動（client/tide.js）。 */
 export function layout(a, { page, title, desc, path, image, imageAlt, sea = '', body, noindex, head = '', ld, lit = [] }) {
   const url = ORIGIN + path, here = (p) => (p === path ? ' aria-current="page"' : ''), top = page === 'home' ? 'h1' : 'div';
@@ -69,7 +70,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<meta name="robots" cont
 ${sea}</div></div>${WAVE}
 </div>
 ${body}
-<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤、看過的清單，還有小動物的名字，只存在你的裝置。<br>我們用 Google Analytics 算有多少人來、哪個站被點了幾次，不會送出搜尋的字、書籤和小動物的名字。我們自己也算大家養了哪種小動物、擺了什麼裝飾，不記名字。</div></footer>
+<footer class="foot"><div class="wrap">打開的都是作者自己的網站。書籤、看過的清單，還有小動物的名字，只存在你的裝置。<br>聯絡我們：小羊工作室 <!--email_off--><a href="mailto:games.csiesheep@gmail.com">games.csiesheep@gmail.com</a><!--/email_off--></div></footer>
 ${dock(a, lit)}
 </body>
 </html>
