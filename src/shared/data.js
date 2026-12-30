@@ -78,7 +78,8 @@ export function checkData({ isles = ISLES, subs = SUBS, sites = SITES, has = () 
     if (!s.langs?.length || typeof s.mobile !== 'boolean' || !s.cost) say('缺介面語言、裝置或費用');
     for (const d of [s.added, s.updated || s.added]) if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < s.added) say('上架或更新的日期不對');
     if (s.off) continue;
-    for (const x of ['.jpg', '-wide.webp', '-tall.webp']) if (!has(`shots/${s.id}${x}`)) say(`缺截圖 ${s.id}${x}`);
+    if (![0, 3].includes(s.pics?.length) || s.pics.some((x) => !x || len(x) > 24)) say('pics（介紹頁另外三張圖各在看什麼，24 字內）要剛好 3 句，真的拍不到就寫 []');
+    for (const x of ['.jpg', '-wide.webp', '-tall.webp', '-0s.webp', ...(s.pics || []).map((_, i) => i + 1).flatMap((n) => [`-${n}.webp`, `-${n}s.webp`])]) if (!has(`shots/${s.id}${x}`)) say(`缺截圖 ${s.id}${x}`);
     for (const [k, size] of Object.entries(COVERS)) {
       const box = s.crop?.[k]?.length === 3 && s.crop[k].every((n) => Number.isInteger(n) && n >= 0) && cropBox(s.crop[k], size);
       if (!box || !box.width || box.left + box.width > 1280 || box.top + box.height > 720) say(`封面的取景 ${k} 沒寫或超出畫面`);

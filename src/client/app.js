@@ -1,5 +1,6 @@
 import again from './again.js';
 import { $, $$ } from './dom.js';
+import gallery from './gallery.js';
 import { tell } from './ga.js';
 import home from './home.js';
 import { note } from './log.js';
@@ -39,7 +40,7 @@ addEventListener('pageshow', (e) => { if (e.persisted) sort(); });
 const isles = $('.isles.many');
 if (isles) slide(isles);
 reef(); tide();
-if (document.body.dataset.page === 'site') note($('main').dataset.id);
+if (document.body.dataset.page === 'site') { note($('main').dataset.id); gallery(); }
 play();
 // 「我的」比較大，到那一頁才載入
 ({ home, tag, site, my: () => import('./my.js').then((m) => m.default()) })[document.body.dataset.page]?.();

@@ -15,6 +15,7 @@ export const SITES = [
     ],
     tags: ['英文'], aliases: ['打字', '打字遊戲', '注音打字', '日文打字', '英打', '五十音', 'typing'], author: 'qoowei', note: '要用實體鍵盤。手機上畫面很小，用電腦玩。站上有「支持開發」的贊助按鈕，不贊助也能玩。',
     forms: ['互動'], langs: ['中文'], mobile: false, cost: '免費，不用登入', added: '2026-12-30',
+    pics: ['打字打巨獸：照著詞打鍵盤', '機甲整備：看看自己的機甲', '訓練中心：選語言和題庫'],
     crop: { wide: [0, 80, 940], tall: [26, 66, 416] },
   },
   {
@@ -29,6 +30,7 @@ export const SITES = [
     start: [['喵博士科學實驗室', '/kids-science-lab/'], ['人體探險館', 'human-body/'], ['宇宙探索館', 'cosmos/'], ['地震探險館', 'earthquake/']],
     tags: ['科普', '自然'], aliases: ['喵博士', '科學實驗', '昆蟲', '動物園', '人體', '太陽系', '地震', '食農教育', '環境', '垃圾分類', '3D', '草葉之下'],
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-30',
+    pics: ['人體探險館：把骨頭拼回去', '宇宙探索館：認識行星', '科學實驗室：26 個實驗'],
     crop: { wide: [320, 14, 640], tall: [650, 134, 296] },
   },
   {
@@ -43,6 +45,7 @@ export const SITES = [
     start: [['每週練習包', '/zh-tw/weekly'], ['注音練習', '/zh-tw/zhuyin'], ['九九乘法', '/zh-tw/math/multiply'], ['有注音的故事', '/zh-tw/stories']],
     tags: ['中文', '英文', '數學'], aliases: ['Tohipo', '學習單', '練習單', 'ㄅㄆㄇ', '注音符號', '成語', '看時鐘', '九九乘法', '著色', '迷宮', '集點卡', '幼兒園', '小一'],
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-30',
+    pics: ['注音練習：描一描、找一找', '九九乘法線上練習', '有注音的成語故事'],
     crop: { wide: [100, 58, 1058], tall: [672, 296, 236] },
   },
   {
@@ -56,6 +59,7 @@ export const SITES = [
     ],
     tags: ['中文'], aliases: ['ㄅㄆㄇ', '注音符號', '飄飄', '幼兒園', '小一', 'Bopomofo'], author: 'Bo',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['認識 37 個注音符號', '用手指描注音', '記憶配對：翻牌找注音'],
     crop: { wide: [20, 0, 1152], tall: [700, 150, 440] },
   },
   {
@@ -69,6 +73,7 @@ export const SITES = [
     ],
     tags: ['中文'], aliases: ['ㄅㄆㄇ', '注音符號', '鄭郁翰', '射擊', '體感', '雙人'], author: '鄭郁翰', note: '用手掌玩的時候，瀏覽器會問能不能用鏡頭。不想開就用滑鼠玩。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['夜市射氣球', '聽聲音，打對的注音', '選玩法和難度'],
     crop: { wide: [160, 20, 960], tall: [348, 0, 576] },
   },
   {
@@ -95,6 +100,7 @@ export const SITES = [
     ],
     tags: ['中文', '閱讀'], aliases: ['三字經', '國學', '親子共讀', '品德', '蔬米', '李毓秀'], author: '蔬米',
     forms: ['互動', '圖解'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['一頁一頁讀，有圖和白話', '考考你：接龍和解碼', '每日三問'],
     crop: { wide: [60, 0, 1150], tall: [150, 90, 500] },
   },
   {
@@ -108,6 +114,7 @@ export const SITES = [
     ],
     tags: ['中文'], aliases: ['大乃老師', '國學', '文言文', '會考', '學測', '修辭', '作文', '文豪笑傳'], author: '大乃老師',
     forms: ['互動', '工具'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['字詞基本功：字形、字音、六書', '文豪遊戲與對戰', '國文考古題庫'],
     crop: { wide: [230, 30, 820], tall: [388, 40, 500] },
   },
   {
@@ -121,6 +128,7 @@ export const SITES = [
     ],
     tags: ['中文'], aliases: ['大乃老師', '字音字形', '成語', '國文', '錯別字', '會考'], author: '大乃老師', note: '站上建議國小高年級以上使用，中年級可以從簡單的題目開始。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['一題一題練，寫對字', '字詞速查：打字就找得到', '每天的練習進度'],
     crop: { wide: [190, 20, 900], tall: [400, 30, 480] },
   },
   {
@@ -135,6 +143,7 @@ export const SITES = [
     start: [['iPad 溝通版', 'talk.html'], ['注音小瑪莉', 'zhuyin-mary.html'], ['注音與生字運筆', 'write.html'], ['配對學習遊戲', 'matching-learning-game.html']],
     tags: ['中文', '數學'], aliases: ['特教', 'AAC', '溝通輔具', '融合教育', '識字', '注音', '永芳國小'], author: '永芳國小特教老師',
     forms: ['互動', '工具'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['iPad 溝通版：點圖就說話', '注音小瑪莉：聽音找符號', '配對學習遊戲'],
     crop: { wide: [290, 50, 700], tall: [430, 50, 420] },
   },
   {
@@ -148,6 +157,7 @@ export const SITES = [
     ],
     tags: ['中文', '閱讀'], aliases: ['成語', '歷史故事', '貓', '漫畫', '寓言', '喵喵鎮', '春秋'], author: '斑斑工作室', note: '站上也介紹作者自己出的電子書，要另外買。遊戲免費。',
     forms: ['互動', '圖解'], langs: ['中文'], mobile: true, cost: '遊戲免費，不用登入', added: '2026-12-28',
+    pics: ['《成語原來是這樣來的》', '斑斑旅遊札記', '斑斑暖心報'],
     crop: { wide: [20, 0, 1150], tall: [600, 60, 520] },
   },
   {
@@ -161,6 +171,7 @@ export const SITES = [
     ],
     tags: ['中文', '數學', '英文'], aliases: ['成語', '修辭', '九九乘法', '除法', '國小老師', '評語', '台南'], author: '老師媽咪',
     forms: ['互動', '工具'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['九九乘法大冒險', '美味算廚：點數字湊價錢', '一字千金：全班一起玩'],
     crop: { wide: [50, 20, 1100], tall: [410, 210, 390] },
   },
   {
@@ -174,6 +185,7 @@ export const SITES = [
     ],
     tags: ['閱讀', '中文', '英文'], aliases: ['粵語', '廣東話', '繪本', '有聲書', '雙語', 'Storybooks', '非洲故事書'], author: '全球故事書計畫',
     forms: ['圖解'], langs: ['中文', '英文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['四十個有圖的故事', '一頁一句，可以聽也可以換語言', '故事《我的貓在哪裡》'],
     crop: { wide: [0, 20, 1120], tall: [650, 325, 310] },
   },
   {
@@ -187,6 +199,7 @@ export const SITES = [
     ],
     tags: ['英文'], aliases: ['大乃老師', '字鬥英雄', '英語日日聽', '單字', '會考', '學測', '統測', '7000 單字'], author: '大乃老師',
     forms: ['互動', '工具'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['單字、聽說、閱讀', '英語考古題庫', '跨科題庫總入口'],
     crop: { wide: [70, 20, 1110], tall: [388, 40, 500] },
   },
   {
@@ -201,6 +214,7 @@ export const SITES = [
     start: [['Fast English 聽力搶答', '/fast-english/'], ['Monster Phrases 看圖造句', '/monster-phrases/'], ['過去式遊戲', '/past-tense-game/'], ['現在式遊戲', '/present-simple/']],
     tags: ['英文'], aliases: ['ESL', '單字', '文法', '聽力', '介系詞', '過去式'],
     forms: ['互動'], langs: ['英文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['Fast English：聽到什麼按什麼', 'Monster Phrases：看圖造句', '過去式配對遊戲'],
     crop: { wide: [60, 40, 1080], tall: [120, 60, 520] },
   },
   {
@@ -242,6 +256,7 @@ export const SITES = [
     ],
     tags: ['英文'], aliases: ['捐米', '世界糧食計劃署', 'WFP', '單字', 'vocabulary', '公益', '聯合國'], author: '聯合國世界糧食計劃署',
     forms: ['互動'], langs: ['英文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: [],
     crop: { wide: [100, 80, 1020], tall: [140, 0, 576] },
   },
   {
@@ -255,6 +270,7 @@ export const SITES = [
     ],
     tags: ['閱讀', '英文'], aliases: ['繪本', '有聲書', '英文故事', 'picture books', '共讀'], author: 'Unite for Literacy',
     forms: ['圖解'], langs: ['英文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['一頁一句，配真的照片', '按喇叭就有人唸給你聽', '好幾百本可以翻的英文書'],
     crop: { wide: [0, 0, 1120], tall: [20, 140, 460] },
   },
   {
@@ -268,6 +284,7 @@ export const SITES = [
     ],
     tags: ['英文', '程式'], aliases: ['打字', '英打', '盲打', '鍵盤', 'typing', '指法'],
     forms: ['互動', '工具'], langs: ['中文', '英文'], mobile: false, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['照提示打字，還沒熟的鍵會常出現', '打字測驗：看你多快', '比較不同的鍵盤排法'],
     crop: { wide: [290, 110, 730], tall: [440, 110, 440] },
   },
   {
@@ -281,6 +298,7 @@ export const SITES = [
     ],
     tags: ['閱讀', '中文', '英文'], aliases: ['Room to Read', '繪本', '童書', '電子書', '雙語', '共讀'], author: 'Room to Read', note: '看書不用登入；影片和教學資源要註冊才能看。',
     forms: ['圖解'], langs: ['中文', '英文'], mobile: true, cost: '看書免費，不用登入', added: '2026-12-28',
+    pics: ['圖書：各種語言的繪本', '照主題整理的閱讀清單', '一本書的介紹，按了就能讀'],
     crop: { wide: [60, 20, 1120], tall: [72, 360, 288] },
   },
   {
@@ -295,6 +313,7 @@ export const SITES = [
     start: [['遊戲場', 'site/games.html'], ['學習地圖', 'site/map.html']],
     tags: ['數學'], aliases: ['suuuuuhaooooo', '曙光島', '國小數學', '進位', '分數', '面積', '圖解'], author: 'suuuuuhaooooo', note: '單元的圖解和互動免費。線上測驗、錯題本等功能要付費，頁面上寫每月 149 元。',
     forms: ['互動', '圖解'], langs: ['中文'], mobile: true, cost: '圖解和互動免費，不用登入', added: '2026-12-28',
+    pics: ['數光群島：每座島是一個主題', '遊戲：這台計算機算對了嗎', '遊戲場：六種玩法'],
     crop: { wide: [100, 30, 1080], tall: [352, 60, 528] },
   },
   {
@@ -309,6 +328,7 @@ export const SITES = [
     start: [['一題多解題庫', '/problems/'], ['國小基礎練功房', '/courses/elementary/dojo/'], ['數感檢測', '/check/']],
     tags: ['數學'], aliases: ['吳宗展', '一題多解', 'AMC', '段考', '會考', '學測', '數感'], author: '吳宗展', note: '題目和解法免費，完整的講義要另外買。',
     forms: ['互動', '文章'], langs: ['中文'], mobile: true, cost: '題目免費，不用登入', added: '2026-12-28',
+    pics: ['一題多解：先想，再看提示', '國小練功房：九種計算練習', '三分鐘數感檢測'],
     crop: { wide: [10, 50, 1060], tall: [10, 110, 480] },
   },
   {
@@ -336,6 +356,7 @@ export const SITES = [
     start: [['大樂透開獎模擬', 'math/probability/dalotto.html'], ['秤人之危', 'math/equations/balance-mobiles.html'], ['五連方拼圖', 'math/three-dimensional-shapes/pentomino-puzzle.html'], ['一筆劃挑戰', 'games/euler-path.html']],
     tags: ['數學'], aliases: ['機率', '樂透', 'BINGO', '五連方', '一筆畫', '聯立方程式', '國中數學'], author: 'Hsiang',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['秤人之危：看天平解方程式', '五連方：12 種拼片', '一筆劃挑戰'],
     crop: { wide: [100, 60, 1050], tall: [400, 100, 480] },
   },
   {
@@ -363,6 +384,7 @@ export const SITES = [
     start: [['數學故障修復局', 'fix-lab/'], ['一年級數學樂園', 'grade1/'], ['三年級數學樂園', 'grade3/'], ['六年級數學樂園', 'grade6/']],
     tags: ['數學'], aliases: ['基爸', '國小數學', '南一', '康軒', '翰林', '月考', '分數', '時鐘'], author: '基爸',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['一年級：點瓢蟲數一數', '三年級：位值積木撥一撥', '數學故障修復局'],
     crop: { wide: [130, 60, 1040], tall: [410, 60, 520] },
   },
   {
@@ -377,6 +399,7 @@ export const SITES = [
     start: [['國小數學，照課本排', '/topics/math-elem']],
     tags: ['數學', '科普', '英文'], aliases: ['均一', 'Junyi', '可汗學院', '國中自然', '線上課程', '題庫', '自學'], author: '均一平台教育基金會',
     forms: ['互動', '圖解'], langs: ['中文'], mobile: true, cost: '免費，記錄進度要登入', added: '2026-12-28',
+    pics: ['做一題，馬上知道對不對', '低年級的題目有注音，也能朗讀', '照課本單元，影片配練習題'],
     crop: { wide: [80, 60, 1056], tall: [690, 170, 420] },
   },
   {
@@ -391,6 +414,7 @@ export const SITES = [
     start: [['計算機套件', '/calculator'], ['幾何作圖', '/geometry'], ['3D 計算機', '/3d'], ['老師做好的教具', '/materials']],
     tags: ['數學'], aliases: ['函數', '繪圖計算機', '幾何', '3D', '動態幾何', '微積分', '三角函數'], author: 'GeoGebra 團隊',
     forms: ['互動', '工具'], langs: ['中文', '英文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['3D 計算機：把式子變成曲面', '畫函數圖形', '畫三角形和圓'],
     crop: { wide: [20, 20, 1120], tall: [730, 110, 470] },
   },
   {
@@ -419,6 +443,7 @@ export const SITES = [
     start: [['數學遊戲', '/category/math-games/'], ['分數條', '/fraction-strips/'], ['時鐘', '/clock/'], ['百格板', '/hundreds-chart/']],
     tags: ['數學', '英文'], aliases: ['教具', '分數', '時鐘', '釘板', '百格板', 'manipulatives', '電子白板'], author: 'Toy Theater', note: '頁面上有廣告。',
     forms: ['互動', '工具'], langs: ['英文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['可以撥的時鐘', '百格板：塗顏色找規律', '分數條：拼出一樣長的'],
     crop: { wide: [140, 0, 840], tall: [310, 360, 288] },
   },
   {
@@ -432,6 +457,7 @@ export const SITES = [
     ],
     tags: ['自然', '科普', '地理'], aliases: ['Bro 老師', '國小自然', '月相', '電路', '電磁鐵', '康軒', '教具'], author: 'Bro 老師',
     forms: ['互動', '工具'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['國小五年級的教具', '國小六年級的教具', '國中二年級的教具'],
     crop: { wide: [220, 0, 840], tall: [252, 18, 290] },
   },
   {
@@ -445,6 +471,7 @@ export const SITES = [
     ],
     tags: ['科普'], aliases: ['盧政良', '折射', '全反射', '司乃耳定律', '光纖', '高中物理', '光學'], author: '盧政良',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['拖動光線，看折射和全反射', '六個界面，一層一層追光線', '用一題題目練臨界角'],
     crop: { wide: [400, 220, 800], tall: [610, 240, 384] },
   },
   {
@@ -458,10 +485,11 @@ export const SITES = [
     ],
     tags: ['科普'], aliases: ['盧政良', '單擺', '簡諧運動', '向心力', '頻譜', '高中物理', '感測器', 'phyphox'], author: '盧政良', note: '要同時用一支手機和一台電腦。沒有手機可以先看示範。',
     forms: ['互動', '工具'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['單擺：手機一晃，曲線就出來', '彈簧振動', '聲音頻譜：聽出泛音'],
     crop: { wide: [90, 60, 1056], tall: [110, 110, 488] },
   },
   {
-    id: 'water-states', name: '水的三態', url: 'https://water-states-sim.pgninja.com/',
+    id: 'water-states', name: '水的三態', url: 'https://open.pgninja.com/water-states-sim/', oldUrls: ['https://water-states-sim.pgninja.com/'],
     line: '把冰加熱，看水分子一個一個鬆開。',
     can: ['按加熱或冷卻，看分子越動越快', '看溫度在 0 度和 100 度停住', '對照旁邊的折線圖'],
     key: '固態、液態、氣態的分子動畫',
@@ -471,6 +499,7 @@ export const SITES = [
     ],
     tags: ['科普', '自然'], aliases: ['固態', '液態', '氣態', '熔化', '沸騰', '分子', '國中理化'], author: 'Open Ninja',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['0 度：冰開始一個一個鬆開', '變成水：滑來滑去，還聚在一起', '變成水蒸氣：到處亂飛'],
     crop: { wide: [20, 40, 700], tall: [180, 90, 480] },
   },
   {
@@ -485,6 +514,7 @@ export const SITES = [
     start: [['建立一個原子', '/sims/html/build-an-atom/latest/build-an-atom_all.html?locale=zh_TW'], ['全部的模擬', '/zh_TW/simulations/filter?type=html']],
     tags: ['科普', '數學', '自然'], aliases: ['科羅拉多大學', '物理模擬', '化學', '原子', '電路', '浮力', 'simulation'], author: '科羅拉多大學 PhET 團隊',
     forms: ['互動'], langs: ['中文', '英文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['滑板競技場：看能量變來變去', '重力與軌道：地球為什麼繞著太陽', '拔河：哪一邊力氣大'],
     crop: { wide: [90, 0, 1130], tall: [200, 60, 480] },
   },
   {
@@ -498,6 +528,7 @@ export const SITES = [
     ],
     tags: ['科普'], aliases: ['阿Samn', '高中物理', '選修物理', '拋體', '碰撞', '電磁學', '學測', '分科測驗'], author: '阿Samn',
     forms: ['互動', '文章'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['拋體大冒險：彈弓神射手', '繩波怎麼傳過去', '電流天平實驗'],
     crop: { wide: [280, 60, 980], tall: [520, 70, 480] },
   },
   {
@@ -511,6 +542,7 @@ export const SITES = [
     ],
     tags: ['科普', '程式'], aliases: ['生科', '線鋸機', '鑽床', '3D 列印', '雷射切割', '麵包板', '機構', '工具安全'], author: 'henrychao521',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['第一次拿手電鑽', '鑽床', '認識手工具'],
     crop: { wide: [40, 60, 1056], tall: [720, 130, 400] },
   },
   {
@@ -525,6 +557,7 @@ export const SITES = [
     start: [['8 款動腦遊戲', '/games/']],
     tags: ['科普', '數學', '自然'], aliases: ['無尾熊老師', '單擺', '月相', '浮力', '週期表', '推理', '過橋問題'], author: '無尾熊老師', note: '站上也介紹老師的家教課。實驗和遊戲不用付費。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['物理 Box：調斜面看木塊滑下來', '化學 Lab：酸鹼中和滴定', '日地月觀測室'],
     crop: { wide: [40, 90, 1008], tall: [640, 320, 312] },
   },
   {
@@ -552,6 +585,7 @@ export const SITES = [
     ],
     tags: ['科普'], aliases: ['高中物理', '國中理化', '108 課綱', '學測', '分科測驗', '電路', '力學'], author: 'Yu-0312',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['看著實驗，同時畫出曲線', '雙塔合奏', '關卡挑戰'],
     crop: { wide: [30, 50, 1072], tall: [730, 190, 420] },
   },
   {
@@ -566,6 +600,7 @@ export const SITES = [
     start: [['自由調配實驗室', 'lab.html']],
     tags: ['科普'], aliases: ['高中化學', '國中理化', '酸鹼中和', '滴定', 'pH', '週期表', '108 課綱'], author: 'Yu-0312',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['酸鹼滴定：加一滴，曲線動一點', '粒子模型與三態變化', '關卡挑戰版'],
     crop: { wide: [300, 60, 976], tall: [870, 190, 360] },
   },
   {
@@ -580,6 +615,7 @@ export const SITES = [
     start: [['板塊運動沙盒', 'lab.html']],
     tags: ['自然', '地理', '科普'], aliases: ['地球科學', '板塊', '地震', '火山', '天氣', '天文', '108 課綱'], author: 'Yu-0312',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['地球的形狀與大小', '三種板塊邊界', '十二個課程模組'],
     crop: { wide: [300, 60, 976], tall: [870, 190, 360] },
   },
   {
@@ -607,6 +643,7 @@ export const SITES = [
     ],
     tags: ['自然'], aliases: ['基爸', '國小自然', '南一', '康軒', '翰林', '月考', '電路', '植物'], author: '基爸',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['植物身體大拼圖', '磁鐵吸吸樂：哪些會被吸住', '冰、水、水蒸氣實驗室'],
     crop: { wide: [140, 60, 1040], tall: [380, 50, 530] },
   },
   {
@@ -620,6 +657,7 @@ export const SITES = [
     ],
     tags: ['自然'], aliases: ['阿特老師', '運輸作用', '血液循環', '心臟', '維管束', '國中生物', '會考'], author: '阿特老師', note: '3D 地圖打不開時，可以改用「地點清單」。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['追蹤身體和植物的運輸路線', '點一座島就讀到重點', '也有晚上的樣子'],
     crop: { wide: [40, 0, 1120], tall: [40, 0, 576] },
   },
   {
@@ -633,6 +671,7 @@ export const SITES = [
     ],
     tags: ['自然'], aliases: ['阿特老師', '協調作用', '神經', '激素', '內分泌', '反射', '國中生物', '會考'], author: '阿特老師', note: '3D 地圖打不開時，可以改用「地點清單」。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['六座小島繞著燈塔', '動手模擬：光在哪，芽就彎向哪', '點一座島就讀到重點'],
     crop: { wide: [40, 0, 1120], tall: [40, 0, 576] },
   },
   {
@@ -646,6 +685,7 @@ export const SITES = [
     ],
     tags: ['自然'], aliases: ['阿特老師', '營養', '養分', '消化', '光合作用', '酵素', '國中生物', '會考'], author: '阿特老師',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['五座小島，一座講一課', '每座島都有學習單和小測驗', '也能從航海地圖選課'],
     crop: { wide: [20, 10, 1120], tall: [400, 290, 344] },
   },
   {
@@ -659,6 +699,7 @@ export const SITES = [
     ],
     tags: ['自然', '科普'], aliases: ['太陽系', '行星', '星空', '星座', '天文', '宇宙', 'planets'], author: 'Solar System Scope', note: '3D 畫面比較大，第一次打開可能要等半分鐘。',
     forms: ['互動'], langs: ['英文'], mobile: true, cost: '線上版免費，不用登入', added: '2026-12-28',
+    pics: ['行星現在各在哪裡', '拉近看太陽', '從地面看天空'],
     crop: { wide: [160, 110, 900], tall: [420, 190, 384] },
   },
   {
@@ -685,6 +726,7 @@ export const SITES = [
     ],
     tags: ['地理', '自然'], aliases: ['全球風圖', '颱風', '洋流', '氣象', '天氣', 'wind map', 'nullschool'], author: 'Cameron Beccario',
     forms: ['互動', '圖解'], langs: ['英文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['洋流怎麼流', '空氣裡的 PM2.5', '高空的噴射氣流'],
     crop: { wide: [130, 50, 960], tall: [440, 60, 480] },
   },
   {
@@ -699,6 +741,7 @@ export const SITES = [
     start: [['安平港的四個年代', 'atlas/anping.html'], ['地方誌與事件', 'atlas/places.html'], ['史前臺灣', 'atlas/prehistory.html']],
     tags: ['歷史'], aliases: ['台灣時序', '台灣歷史', '臺灣史', '歷史地圖', '年表', 'Victor Fu'], author: 'Victor Fu',
     forms: ['互動', '圖解'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['拉時間軸到 1684 年', '1895 年發生了什麼、在哪裡', '一路看到現代的臺灣'],
     crop: { wide: [0, 66, 832], tall: [250, 66, 415] },
   },
   {
@@ -712,6 +755,7 @@ export const SITES = [
     ],
     tags: ['自然'], aliases: ['阿特老師', '恆定性', '體溫', '血糖', '呼吸', '生物', '會考'], author: '阿特老師', note: '3D 地圖打不開時，可以改用右上角的「地點清單」。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['六座小島，講身體怎麼保持穩定', '動手模擬：體溫、呼吸、水分', '點一座島就讀到重點'],
     crop: { wide: [90, 110, 960], tall: [330, 110, 400] },
   },
   {
@@ -725,6 +769,7 @@ export const SITES = [
     ],
     tags: ['中文'], aliases: ['基爸', '國文', '生字', '注音', '月考', '南一', '康軒', '翰林'], author: '基爸', note: '課次照 115 學年度上學期的課本排。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-28',
+    pics: ['照課本的課次一關一關走', '打開寶箱，認識這一課的字', '錯字偵探：找出寫錯的字'],
     crop: { wide: [180, 150, 800], tall: [450, 345, 270] },
   },
   {
@@ -738,6 +783,7 @@ export const SITES = [
     ],
     tags: ['中文'], aliases: ['Ashley', '生字', '注音', '部首', '南一', '康軒', '翰林', '練習卷'], author: 'Ashley', note: '頁面上方有站長的印表機團購廣告，跟學習內容無關。',
     forms: ['互動', '工具'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-27',
+    pics: ['筆順練習：一筆一筆看著寫', '部首小測驗', '讀音、部首、詞語一次看完'],
     crop: { wide: [200, 126, 590], tall: [322, 134, 292] },
   },
   {
@@ -764,6 +810,7 @@ export const SITES = [
     ],
     tags: ['數學'], aliases: ['時鐘', '認識時間', '幾點幾分', 'clock'],
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-27',
+    pics: ['看時鐘，選出幾點幾分', '撥時鐘：把指針撥到對的時間', '還不會看？先跟著教學走'],
     crop: { wide: [170, 60, 1020], tall: [136, 74, 430] },
   },
   {
@@ -792,6 +839,7 @@ export const SITES = [
     start: [['最近的天空大事', 'sky/'], ['太陽系模擬器', 'tools/solar-system/'], ['月相模擬器', 'tools/moon-phase/'], ['潮汐模擬器', 'tools/tides/'], ['太陽一年的路線', 'tools/sun-path/']],
     tags: ['科普', '自然'], aliases: ['天文', '星星', '月亮', '太陽系', '南十字天文台', '車城國小', '流星雨'], author: '車城國小南十字天文台', note: '太陽系和月相的檔案比較大，建議用 Wi-Fi 開。',
     forms: ['互動', '圖解'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-27',
+    pics: ['太陽系模擬器', '潮汐模擬器：月亮怎麼拉海水', '太陽一年四季走的路'],
     crop: { wide: [250, 150, 660], tall: [470, 172, 340] },
   },
   {
@@ -806,6 +854,7 @@ export const SITES = [
     start: [['紅血球與溶液張力', '#tonicity'], ['關卡挑戰版', 'duo/'], ['食物檢測實驗室', 'lab.html'], ['全部實驗', 'experiments.html']],
     tags: ['自然', '科普'], aliases: ['生物', '細胞', '實驗', '遺傳', '108 課綱', 'biology'],
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-27',
+    pics: ['食物檢測：滴碘液，澱粉變藍紫色', '酵素與受質怎麼配對', '紅血球在鹽水裡會怎樣'],
     crop: { wide: [372, 96, 380], tall: [440, 90, 236] },
   },
   {
@@ -848,6 +897,7 @@ export const SITES = [
     start: [['練拼寫', 'spell-part/'], ['標聲調', 'tone-draw/'], ['選音值', 'pitch-choice/'], ['練打字', 'type/'], ['聲調教材', '#learn']],
     tags: ['台語'], aliases: ['台語', '臺語', '閩南語', '台文', '台羅', 'tailo', '拼音', '聲調'], author: '陳建中',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-27',
+    pics: ['聽聲音，選出韻母', '選音值：這個音怎麼升降', '標聲調：把調號畫上去'],
     crop: { wide: [396, 26, 500], tall: [410, 24, 334] },
   },
   {
@@ -875,6 +925,7 @@ export const SITES = [
     start: [['第 1 課 脆餅街來了一隻貓', '#u1'], ['第二冊第 1 課', '#u101'], ['各課文法重點', '#focus']],
     tags: ['英文'], aliases: ['酥酥老師', 'crispyyyyytutor', '文法', '單字', '英文故事'], author: '酥酥老師', note: '每課的「會員練習區」要登入，只給老師的家教學生和會員用。故事和其他遊戲不用登入。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-27',
+    pics: ['先點圖片認單字，再讀故事', '照著地圖一課一課走', '第二冊：燈塔裡的奧莉船長'],
     crop: { wide: [262, 90, 740], tall: [770, 190, 215] },
   },
   {
@@ -889,6 +940,7 @@ export const SITES = [
     start: [['搜尋運動', '?view=finder'], ['3D 人體圖：胸大肌', '?view=anatomy&id=pectoralis_major'], ['每週課表', '?view=schedule'], ['放鬆恢復', '?view=recovery']],
     tags: ['運動'], aliases: ['Strength Atlas', 'dheatlas', '健身', '重訓', '肌肉', '解剖'], note: '網站裡的「不適排查」是自我觀察，不是看病。身體不舒服請找醫生。',
     forms: ['互動', '圖解'], langs: ['中文', '英文', '日文', '韓文'], mobile: true, cost: '免費，不用登入', added: '2026-12-27',
+    pics: ['3D 人體圖：每塊肌肉在哪裡', '看動作示範和用到的肌肉', '放鬆和伸展'],
     crop: { wide: [206, 72, 470], tall: [308, 72, 270] },
   },
   {
@@ -903,6 +955,7 @@ export const SITES = [
     start: [['黃石', 'parks/yellowstone/'], ['優勝美地', 'parks/yosemite/'], ['大峽谷', 'parks/grand-canyon/'], ['錫安', 'parks/zion/'], ['冰河', 'parks/glacier/'], ['夏威夷火山', 'parks/hawaii-volcanoes/'], ['全部 64 座', 'parks/']],
     tags: ['旅遊', '美國'], aliases: ['usanp', 'national park', '地圖'], author: '小羊', mine: true,
     forms: ['互動'], langs: ['中文', '英文'], mobile: true, cost: '免費，不用登入', added: '2026-12-26', updated: '2026-12-27',
+    pics: ['黃石國家公園', '優勝美地國家公園', '大峽谷國家公園'],
     crop: { wide: [216, 188, 836], tall: [236, 188, 420] }, // 量的是它的分享圖 img/og.jpg
   },
   {
@@ -916,6 +969,7 @@ export const SITES = [
     ],
     tags: ['算命'], aliases: ['紫微斗數', '星座', '命理'], author: '小羊', mine: true, note: '僅供娛樂參考。生日不會傳出去。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-26', updated: '2026-12-27',
+    pics: ['西洋星盤', '紫微斗數命盤', '用白話說給你聽'],
     crop: { wide: [560, 30, 720], tall: [650, 60, 432] },
   },
   {
@@ -930,6 +984,7 @@ export const SITES = [
     start: [['汽車引擎', 'car-engine'], ['心臟', 'heart'], ['月相', 'moon-phases'], ['火山', 'volcano'], ['暴龍', 'fossil-trex-bite'], ['彈子鎖', 'pin-tumbler-lock'], ['魔術方塊', 'toy-rubik-cube'], ['天燈', 'tw-sky-lantern']],
     tags: ['科普'], aliases: ['3dwiki', '3D 模型', '科學'], author: '小羊', mine: true,
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-26', updated: '2026-12-27',
+    pics: ['心臟：打開看血怎麼流', '汽車引擎：踩油門看活塞動', '月相：拖動月亮看圓缺'],
     crop: { wide: [600, 0, 616], tall: [840, 40, 340] },
   },
   {
@@ -944,6 +999,7 @@ export const SITES = [
     ],
     tags: ['英文'], aliases: ['vowel forest', '發音', '自然發音', 'phonics'],
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-26', updated: '2026-12-27',
+    pics: ['聽單字，補上缺的母音', '單字卡：同一個音放在一起', '選一條路：短母音、長母音'],
     crop: { wide: [350, 85, 580], tall: [745, 85, 152] },
   },
   {
@@ -959,6 +1015,7 @@ export const SITES = [
     start: [['第 1 課 拍拍手', '?lesson=1'], ['第 2 課 這是誰的', '?lesson=2'], ['第 3 課 秋千', '?lesson=3'], ['第 4 課 大個子，小個子', '?lesson=4'], ['第 5 課 比一比', '?lesson=5'], ['第 6 課 小路', '?lesson=6'], ['國字恐龍島', '../']],
     tags: ['中文'], aliases: ['國字恐龍島', '寫字', '生字', '國語'],
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-26', updated: '2026-12-27',
+    pics: ['小恐龍一筆一筆寫給你看', '換你寫：從橘點沿著虛線', '看完再自己寫一次'],
     crop: { wide: [388, 288, 505], tall: [499, 300, 234] }, // 按「看筆順」、寫到第三筆的畫面
   },
   {
@@ -972,6 +1029,7 @@ export const SITES = [
     ],
     tags: ['中文', '唐詩'], aliases: ['背詩', '詩詞', '親子'], note: '第一次打開要輸入孩子的名字。名字和進度存在那台裝置的瀏覽器裡。',
     forms: ['互動'], langs: ['中文'], mobile: true, cost: '免費，不用登入', added: '2026-12-26', updated: '2026-12-27',
+    pics: ['春曉：先聽，再跟著讀', '一百首，從最簡單的開始', '每天練一首'],
     crop: { wide: [112, 8, 428], tall: [104, 10, 200] },
   },
 ];

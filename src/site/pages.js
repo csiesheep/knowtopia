@@ -123,6 +123,15 @@ const langs = (list) => (list.length > 1 ? `有${list.slice(0, -1).join('、')}�
 /** 介紹頁的兩行字。 */
 export const facts = (s) => [`${s.cost}。${s.mobile ? '手機可以用' : '用電腦看比較好'}。`, `${s.author ? `${s.author}${/\w$/.test(s.author) ? ' ' : ''}做的，` : ''}${langs(s.langs)}。`];
 
+/** 上面一張大圖，下面一排小圖。大圖那一格可以左右滑，後面三張等要看才載入。pics：[大圖, 小圖] 四組，第一組是封面。只有封面的站不放小圖。 */
+const gallery = (s, pics) => {
+  const says = [`「${s.name}」的畫面`, ...(s.pics || [])].map(esc);
+  if (pics.length < 2) return `<div class="gallery"><div class="stage going"><img class="cover" src="${pics[0][0]}" alt="${says[0]}" width="960" height="600"></div></div>`;
+  return `<div class="gallery" data-gallery>
+<div class="stage going">${pics.map(([big], i) => `<img class="cover" src="${big}" alt="${says[i]}" width="960" height="600"${i ? ' loading="lazy" decoding="async"' : ''}>`).join('')}</div>
+<div class="thumbs needs-js" role="group" aria-label="畫面">${pics.map(([, small], i) => `<button type="button" aria-label="第 ${i + 1} 張：${says[i]}" aria-pressed="${!i}"><img src="${small}" alt="" width="240" height="150"></button>`).join('')}</div>
+</div>`;
+};
 export function site(a, s) {
   const isle = isleOf(s), v = a.view(s), next = nextSites(s), talk = s.talk !== false;
   return layout(a, {
@@ -134,7 +143,7 @@ export function site(a, s) {
     sea: `<div class="wrap"><a class="back b-${isle.slug}" href="/tag/${isle.slug}/"><svg aria-hidden="true" focusable="false" width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2L3 8L9 14"/></svg><img src="${a.isles[isle.slug]}" alt="" width="200" height="150">回${isle.name}島</a></div>`,
     body: `<main id="main" class="wrap list" data-id="${s.id}" data-name="${esc(s.name)}">
 <div class="intro i-${isle.slug}">
-<img class="cover going" src="${v.wide}" alt="「${esc(s.name)}」的畫面" width="960" height="600">
+${gallery(s, a.pics?.[s.id] || [[v.wide, v.wide]])}
 <div>
 <h1>${esc(s.name)}</h1>
 <p class="lead">${esc(s.line)}</p>

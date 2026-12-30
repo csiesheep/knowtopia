@@ -140,6 +140,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--sea);flex:none;ma
 .back{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin-bottom:4px;color:#fff;text-decoration:none}.back:hover{color:#fff;text-decoration:underline}.back img{width:76px;height:auto}
 .intro{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 44px;align-items:start}
 .cover{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:18px}
+.gallery{min-width:0}.stage{display:flex;aspect-ratio:16/10;overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;border-radius:18px;background:var(--mist);outline:1px solid rgb(10 63 102/.14);outline-offset:-1px}.stage::-webkit-scrollbar,.thumbs::-webkit-scrollbar{display:none}.stage .cover{flex:0 0 100%;min-width:0;border-radius:0;scroll-snap-align:start;scroll-snap-stop:always}
+.thumbs{display:flex;gap:10px;margin:6px -4px 0;padding:4px;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none}.thumbs button{flex:0 0 calc((100% - 30px)/4);padding:0;border:0;border-radius:12px;background:var(--mist);cursor:pointer}.thumbs img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:12px;opacity:.72;outline:1px solid rgb(10 63 102/.18);outline-offset:-1px;transition:opacity .2s}.thumbs button:hover img{opacity:1}.thumbs [aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--sun)}.thumbs [aria-pressed=true] img{opacity:1}
 .intro h1{font-size:40px;line-height:1.25}.intro .lead{margin:6px 0 16px;text-wrap:balance}
 .go{display:flex;gap:10px}.go .big{min-height:54px}.go .sunny{flex:1;font-size:18px}.go .keep{flex:none;min-width:116px;padding:0 18px}
 .facts{margin-top:14px;font-size:15px;color:#3c5268}.facts+.facts{margin-top:6px}
@@ -298,6 +300,6 @@ input[type=text],input[type=url],textarea{width:100%;border:2px solid var(--ink)
 .cards{grid-template-columns:minmax(0,1fr);gap:12px}
 .card{display:grid;grid-template-columns:116px minmax(0,1fr)}.card picture,.card img{height:100%}.card img{aspect-ratio:auto}
 .card-foot:has(.tag:nth-child(3)){gap:0 4px}.card-foot:has(.tag:nth-child(3)) .tag span{padding:2px 6px}.card-foot:has(.tag:nth-child(3)) .open{padding:0 12px}
-.intro,.two-up,.what ul{grid-template-columns:minmax(0,1fr)}.intro h1{font-size:28px}.what{margin-top:32px}
+.intro,.two-up,.what ul{grid-template-columns:minmax(0,1fr)}.thumbs button{flex-basis:28%}.intro h1{font-size:28px}.what{margin-top:32px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.art,.card,.card img{transition:none}.isle:hover .art{translate:none}.card:hover,.card:hover img{transform:none}}

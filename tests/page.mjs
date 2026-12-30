@@ -269,7 +269,7 @@ for (const [size, o] of [['手機', PHONE], ['電腦大島', DESK]]) check(`島�
 check('圖沒載到，自己再拿一次：卡片的直圖、介紹頁的橫圖、島的照片；手機記住了「沒有」也拿得回來', { ...PHONE, expectErrors: true }, async ({ page, go }) => {
   await page.route((u) => (/\/shots\/.*\.webp$|\/isle-math-.*\.svg$/.test(u.pathname) && !u.search), (r) => r.fulfill({ status: 404, contentType: 'text/html', headers: { 'cache-control': 'public, max-age=31536000, immutable' }, body: '沒有' }));
   const all = () => page.evaluate(() => [...document.images].filter((x) => x.checkVisibility() && x.src.includes('/shots/') && x.complete).map((x) => [x.naturalWidth, x.currentSrc]));
-  for (const p of ['/tag/math/', '/site/usanp/']) { await go(p); await page.waitForTimeout(900); const list = await all(); assert.ok(list.length > 0, p); for (const [w, src] of list) { assert.ok(w > 300, `${p} ${src} ${w}`); assert.match(src, /\.webp\?/); } }
+  for (const p of ['/tag/math/', '/site/usanp/']) { await go(p); await page.waitForTimeout(900); const list = await all(); assert.ok(list.length > 0, p); for (const [w, src] of list) { assert.ok(w >= 240, `${p} ${src} ${w}`); assert.match(src, /\.webp\?/); } }
   await go('/tag/math/'); await page.waitForSelector('.fleet', { state: 'attached' });
 });
 check('首頁點一座大島：先縮成一排、移到中間，再換到那一頁，島的位置一模一樣；上一頁和「首頁」變回兩排大島', PHONE, async ({ page, go }) => {
@@ -312,6 +312,19 @@ check('大島和手機不出現左右箭頭', DESK, async ({ page, go }) => {
   assert.equal(await page.locator('[data-slide]:visible').count(), 0);
   await page.evaluate(() => localStorage.setItem('knowtopia.big', '')); await page.setViewportSize({ width: 390, height: 800 }); await go('/');
   assert.equal(await page.locator('[data-slide]:visible').count(), 0);
+});
+for (const [size, o] of [['手機', PHONE], ['電腦', DESK]]) check(`${size}：介紹頁有四張圖，按小圖或滑大圖都會換，小圖跟著亮`, o, async ({ page, go }) => {
+  await go('/site/3dwiki/'); assert.equal(await page.locator('.stage img').count(), 4);
+  const now = () => page.evaluate(() => { const s = document.querySelector('.stage'), row = document.querySelector('.thumbs'), r = row.getBoundingClientRect(), on = [...row.children].findIndex((x) => x.getAttribute('aria-pressed') === 'true'), b = row.children[on].getBoundingClientRect(); return { big: Math.round(s.scrollLeft / s.clientWidth * 100) / 100, on, lit: row.querySelectorAll('[aria-pressed=true]').length, seen: b.left >= r.left - 1 && b.right <= r.right + 1 }; });
+  const is = async (n, why) => { for (let i = 0; i < 40; i++) { const x = await now(); if (x.big === n && x.on === n) break; await page.waitForTimeout(50); } assert.deepEqual(await now(), { big: n, on: n, lit: 1, seen: true }, why); };
+  await is(0, '一開始是封面'); await page.waitForFunction(() => [...document.querySelectorAll('.stage img')].every((x) => x.complete && x.naturalWidth === 960));
+  await page.locator('.thumbs button').nth(2).click(); await is(2, '按第 3 張小圖'); await page.locator('.thumbs button').nth(3).click(); await is(3, '按第 4 張小圖');
+  await page.evaluate(() => { const s = document.querySelector('.stage'); s.dispatchEvent(new PointerEvent('pointerdown')); s.scrollTo({ left: s.clientWidth, behavior: 'instant' }); }); await is(1, '滑大圖，小圖跟著換');
+  if (size === '手機') { assert.ok(await page.evaluate(() => { const r = document.querySelector('.thumbs'); return r.scrollWidth > r.clientWidth + 40; }), '小圖一排放不下，可以左右滑'); }
+  await page.setViewportSize({ width: o.viewport.width - 60, height: 700 }); await is(1, '換方向以後還是同一張');
+});
+check('介紹頁的四張圖：JS 沒開也能滑大圖，不出現按不動的小圖', { ...PHONE, javaScriptEnabled: false }, async ({ page, go }) => {
+  await go('/site/3dwiki/'); assert.equal(await page.locator('.thumbs').isVisible(), false); const b = await page.locator('.stage').boundingBox(), alts = await page.locator('.stage img').evaluateAll((a) => a.map((x) => x.alt)).catch(() => null); assert.ok(Math.abs(b.width / b.height - 1.6) < 0.02, JSON.stringify(b)); if (alts) assert.equal(new Set(alts).size, 4);
 });
 check('「打開」直接到作者的網站，每個站一頁只記一次', DESK, async ({ page, context, go, events }) => {
   await context.route(/^https:\/\/(knowtopia|vowel)/, (r) => r.fulfill({ body: 'ok' }));

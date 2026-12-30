@@ -22,10 +22,12 @@ for (const d of ['dist', 'dist-admin']) rmSync(at(d), { recursive: true, force: 
 const asset = (base, name, data) => { const [stem, ext] = [path.parse(name).name, path.extname(name)]; const p = `${base}/${stem}-${hash(data)}${ext}`; put(p, data); return '/' + p.split('/').slice(1).join('/'); };
 
 // 封面：卡片用的寬版、窄版，和分享到社群用的整張圖
-const shots = {}, share = {};
-for (const { id } of live) {
+const shots = {}, share = {}, pics = {};
+for (const { id, pics: says } of live) {
   shots[id] = Object.fromEntries(['wide', 'tall'].map((k) => [k, asset('dist/shots', `${id}-${k}.webp`, readFileSync(at(`data/shots/${id}-${k}.webp`)))]));
   share[id] = asset('dist/shots', `${id}.jpg`, readFileSync(at(`data/shots/${id}.jpg`)));
+  const pic = (name) => asset('dist/shots', `${id}-${name}.webp`, readFileSync(at(`data/shots/${id}-${name}.webp`)));
+  pics[id] = [0, ...says.map((_, i) => i + 1)].map((n) => [n ? pic(n) : shots[id].wide, pic(n + 's')]); // 介紹頁的四張圖：大圖、小圖
 }
 const view = viewer(shots);
 
@@ -69,7 +71,7 @@ const drawing = (n) => read(`data/isles/${n}.svg`).trim();
 const logo = read('assets/logo.svg').trim().replace(' xmlns="http://www.w3.org/2000/svg"', ' class="logo"'), surf = logo.match(/<g id="surf".*?<\/g>/s)[0];
 const fontUrl = asset('dist/assets', 'huninn.woff2', font);
 const a = {
-  view, slugs, share, play: (name) => { if (!play[name]) throw new Error('沒有這張圖：' + name); return `${PLAY}/${name}.svg`; }, font: fontUrl,
+  view, slugs, share, pics, play: (name) => { if (!play[name]) throw new Error('沒有這張圖：' + name); return `${PLAY}/${name}.svg`; }, font: fontUrl,
   isles: Object.fromEntries(ISLES.map(({ slug }) => [slug, asset('dist/assets', `isle-${slug}.svg`, drawing(slug).replace('<svg ', '<svg width="212" height="159" '))])),
   art: Object.fromEntries(ISLES.map(({ slug }) => [slug, drawing(slug).replace(' xmlns="http://www.w3.org/2000/svg"', ' class="art" width="200" height="150"')])),
   logo: logo.replace(surf, '') + logo.replace(/^(<svg[^>]*>).*(<\/svg>)$/s, (_, open, close) => open.replace('class="logo', 'class="logo surf') + surf + close),
