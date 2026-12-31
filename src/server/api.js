@@ -13,7 +13,7 @@ export const PER_IP = { recs: 20, reports: 20, events: 3000, comments: 60, flags
 export const EVENTS_PER_DAY = 15000; // 全站；D1 每天能寫的列數是整個帳號共用的
 const BATCH = 20, Q_MAX = 40, YEAR = 400 * 86400;
 const KINDS = ['visit', 'view', 'out', 'save', 'isle', 'miss', 'src', 'mine', 'home'], MINE = ['open', 'egg', 'hatch', 'pet', 'grow', 'decor', 'photo'];
-const REFS = ['threads', 'google', 'direct', 'line', 'other'];
+const REFS = ['threads', 'google', 'bing', 'yahoo', 'direct', 'line', 'other'];
 
 const cookies = (request) => Object.fromEntries((request.headers.get('cookie') || '').split(/;\s*/).map((p) => { const i = p.indexOf('='); return [p.slice(0, i), p.slice(i + 1)]; }));
 const setCookie = (name, value, age = YEAR) => ({ 'set-cookie': `${name}=${value}; Max-Age=${age}; Path=/api/; HttpOnly; Secure; SameSite=Lax` });

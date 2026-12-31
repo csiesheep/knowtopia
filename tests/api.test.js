@@ -138,6 +138,11 @@ test('事件：不認得的略過，日期用台灣時間', async () => {
     { t: 'visit', k: null, ref: 'threads', dev: 'desktop', day: '2026-12-27' }, { t: 'view', k: 'usanp', ref: null, dev: 'desktop', day: '2026-12-27' },
     { t: 'isle', k: 'travel', ref: null, dev: 'desktop', day: '2026-12-27' }, { t: 'miss', k: '量子', ref: null, dev: 'desktop', day: '2026-12-27' }]);
 });
+test('Bing 和 Yahoo 分開記，不認得的來源算其他', async () => {
+  const { db, person } = setup();
+  for (const ref of ['bing', 'yahoo', 'google', 'duckduckgo']) await person()('POST', '/api/events', { dev: 'mobile', ref, events: [{ t: 'visit', k: 'home' }] });
+  assert.deepEqual(db.rows('SELECT ref FROM events ORDER BY id').map((r) => r.ref), ['bing', 'yahoo', 'google', 'other']);
+});
 test('進站記下從哪一頁、哪篇貼文；我的島只記做了哪一種事', async () => {
   const { db, person } = setup(), go = person();
   const page = (k) => ({ t: 'visit', k });

@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { COVERS, ISLES, TAGS, live, startUrl, withTag } from '../src/shared/data.js';
 import { facts } from '../src/site/pages.js';
 import { cover } from '../tools/shot.mjs';
+import { body, pick } from '../tools/indexnow.mjs';
 
 const dist = path.join(import.meta.dirname, '../dist');
 const files = readdirSync(dist, { recursive: true }).map((f) => f.replaceAll(path.sep, '/')).filter((f) => f.endsWith('.html'));
@@ -76,6 +77,14 @@ test('每一頁最下面都有聯絡信箱', () => {
 test('robots.txt 列出同一個網域的四份 sitemap', () => {
   const robots = readFileSync(path.join(dist, 'robots.txt'), 'utf8');
   for (const p of ['', 'fortune/', 'usanp/', '3dwiki/']) assert.ok(robots.includes(`Sitemap: https://knowtopia.csiesheep.com/${p}sitemap.xml`));
+});
+test('IndexNow：確認檔的內容就是檔名；只送 sitemap 裡夠新的頁', () => {
+  const key = readFileSync(path.join(dist, '../assets/indexnow.txt'), 'utf8'); assert.match(key, /^[0-9a-f]{32}$/);
+  assert.equal(readFileSync(path.join(dist, key + '.txt'), 'utf8'), key);
+  const xml = '<url><loc>https://knowtopia.csiesheep.com/</loc><lastmod>2026-12-31</lastmod></url><url><loc>https://knowtopia.csiesheep.com/tag/math/</loc><lastmod>2026-12-20</lastmod></url><url><loc>https://knowtopia.csiesheep.com/x/</loc></url>';
+  assert.deepEqual(pick(xml, '2026-12-30'), ['https://knowtopia.csiesheep.com/']); assert.equal(pick(xml).length, 3);
+  const map = readFileSync(path.join(dist, 'sitemap.xml'), 'utf8'); assert.equal(pick(map).length, (map.match(/<loc>/g) || []).length);
+  assert.deepEqual(body(key, ['a']), { host: 'knowtopia.csiesheep.com', key, keyLocation: `https://knowtopia.csiesheep.com/${key}.txt`, urlList: ['a'] });
 });
 test('沒有 JavaScript 也讀得到每個站的介紹和連結', () => {
   for (const s of live) {

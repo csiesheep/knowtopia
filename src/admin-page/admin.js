@@ -4,7 +4,7 @@ import { PETS, THINGS } from '../shared/play.js';
 import { REASONS, SUBS_MAX, TAG_MAX, WHYS } from '../shared/words.js';
 
 const API = '/knowtopia/api/';
-const REFS = { threads: 'Threads', google: 'Google', direct: '直接打網址', line: 'LINE', other: '其他' };
+const REFS = { threads: 'Threads', google: 'Google', bing: 'Bing', yahoo: 'Yahoo', direct: '直接打網址', line: 'LINE', other: '其他' };
 const nameOf = Object.fromEntries(SITES.map((s) => [s.id, s.name])), isleOf = Object.fromEntries(ISLES.map((i) => [i.slug, i.name])), tagOf = Object.fromEntries(Object.entries(SLUGS).map(([name, slug]) => [slug, name]));
 const subNames = [...new Set(SITES.flatMap((s) => s.tags.slice(1)))];
 const md = (day) => day.slice(5).split('-').map(Number).join('/');

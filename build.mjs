@@ -104,6 +104,8 @@ const sizes = [16, 32, 48], dots = await Promise.all(sizes.map((s) => sharp(Buff
 ico.writeUInt16LE(1, 2); ico.writeUInt16LE(sizes.length, 4);
 sizes.forEach((s, i) => { const o = 6 + 16 * i; ico[o] = ico[o + 1] = s; ico.writeUInt16LE(1, o + 4); ico.writeUInt16LE(32, o + 6); ico.writeUInt32LE(dots[i].length, o + 8); ico.writeUInt32LE(ico.length + dots.slice(0, i).reduce((n, d) => n + d.length, 0), o + 12); });
 put('dist/favicon.ico', Buffer.concat([ico, ...dots]));
+// IndexNow：Bing 用這個檔確認通知是網站自己送的。內容就是檔名，本來就公開
+put(`dist/${read('assets/indexnow.txt')}.txt`, read('assets/indexnow.txt'));
 copyFileSync(at('assets/robots.txt'), at('dist/robots.txt'));
 copyFileSync(at('assets/_headers'), at('dist/_headers'));
 copyFileSync(at('assets/_redirects'), at('dist/_redirects'));

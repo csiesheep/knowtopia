@@ -22,6 +22,8 @@ function ref() {
   const host = new URL(document.referrer).hostname;
   if (/(^|\.)threads\.(net|com)$/.test(host)) return 'threads';
   if (/(^|\.)google\.[a-z.]+$/.test(host)) return 'google';
+  if (/(^|\.)bing\.com$/.test(host)) return 'bing';
+  if (/(^|\.)search\.yahoo\.com$/.test(host)) return 'yahoo';
   if (/(^|\.)line\.me$/.test(host)) return 'line';
   return 'other';
 }

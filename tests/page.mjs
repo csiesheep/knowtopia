@@ -513,6 +513,9 @@ check('在 Threads 裡：有提醒，剪貼簿被擋時代碼已選好', { ...PH
   assert.equal(await page.evaluate(() => { const c = document.querySelector('[data-code]'); return c.value.slice(c.selectionStart, c.selectionEnd); }), 'KT1:usanp,fortune');
   assert.equal((await events())[0].ref, 'threads');
 });
+for (const [from, want] of [['https://www.bing.com/', 'bing'], ['https://tw.search.yahoo.com/', 'yahoo'], ['https://www.google.com.tw/', 'google'], ['https://notbing.com/', 'other']]) check(`從 ${from} 來的記成 ${want}`, PHONE, async ({ page, site, events }) => {
+  await page.goto(site.url + '/tag/zhuyin/', { referer: from }); assert.equal((await events())[0].ref, want);
+});
 check('資料被瀏覽器清掉會補回來，自己刪光的不補', PHONE, async ({ page, go }) => {
   await go('/'); await page.click('[data-save=usanp]'); await page.waitForTimeout(700);
   await page.evaluate(() => localStorage.clear());

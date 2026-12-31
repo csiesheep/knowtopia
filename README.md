@@ -46,6 +46,8 @@ npx wrangler@4 d1 migrations apply knowtopia --remote # 有新的 migrations/ �
 
 需要 `CLOUDFLARE_API_TOKEN`，權限：Workers Scripts、Workers Routes、D1、Browser Rendering。推到 GitHub 不會自動部署。
 
+部署的最後一步 `node tools/indexnow.mjs` 把這三天改過的頁通知 Bing（台灣的 Yahoo 搜尋也用它的結果）。只改了標題、`updated` 沒變的頁要自己指定：`node tools/indexnow.mjs /tag/zhuyin/`。確認檔的名字在 `assets/indexnow.txt`，本來就公開，不是密碼。
+
 在 Claude 的雲端環境裡，金鑰不能存成 Network secrets：上傳網頁檔案時用的是 Cloudflare 發的臨時通行證，代理會把它換成存的金鑰，部署就會 401。建資料庫、跑 migration 不受影響。
 
 管理頁的 Worker 有三個 secret：`ACCESS_AUD`、`ACCESS_TEAM`、`OWNER_EMAIL`，跟遊戲間統計用同一個 Access。值不寫進 repo。
