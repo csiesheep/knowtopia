@@ -84,7 +84,7 @@ export function tag(a, t) {
   const chip = (href, sub, name, on) => `<a class="chip" href="${href}"${isle ? ` data-sub="${sub}"` : ''}${on ? ` aria-current="${isle ? 'true' : 'page'}"` : ''}>${name}</a>`;
   const others = homes.length ? elsewhere(homes[0].name, 3, live, list) : [];
   return layout(a, {
-    page: 'tag', path: `/tag/${t.slug}/`, title: `${t.name}：${isle ? t.about.replace(/站$/, '網站') : `跟${t.name}有關的網站`}｜${NAME}`,
+    page: 'tag', path: `/tag/${t.slug}/`, title: `${t.name}：${isle ? t.about.replace(/站$/, '網站') : t.about || `跟${t.name}有關的網站`}｜${NAME}`,
     desc: `${introOf(t)}收錄 ${list.length} 個站：${list.slice(0, 6).map((s) => `${s.name}（${s.key}）`).join('、')}。`,
     ld: [{ '@type': 'CollectionPage', name: `${t.name}${isle ? '島' : ''}`, description: introOf(t), url: `${ORIGIN}/tag/${t.slug}/`, isPartOf: { '@id': SITE['@id'] }, mainEntity: listOf(list) }, trail([[`${t.name}${isle ? '島' : ''}`, `/tag/${t.slug}/`]])],
     lit: homes, sea: shore(a, homes, isle ? 'page' : 'true'),

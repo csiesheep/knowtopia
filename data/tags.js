@@ -1,6 +1,6 @@
 // 主標籤就是島，畫面上照這裡的順序排。每座島要有一張 data/isles/<slug>.svg。
 // about 接在島名後面當網頁標題；intro 是那座島頁面上的一句話，有站的島才需要。
-// 還沒有站的島，畫面上不會出現；有站上架就會自己出現在首頁和「換島」。細分標籤沒有插圖。slug 會出現在網址，上線後不改。
+// 還沒有站的島，畫面上不會出現；有站上架就會自己出現在首頁和「換島」。細分標籤沒有插圖，about 是接在名稱後面的標題，寫別人會搜的說法。slug 會出現在網址，上線後不改。
 export const ISLES = [
   { slug: 'chinese', name: '中文', about: '學中文的站', intro: '認國字、練筆順、讀唐詩，在家也能一點一點學中文。', color: '#f7a896' },
   { slug: 'english', name: '英文', about: '學英文的站', intro: '聽發音、認母音，用小遊戲把英文變熟。', color: '#ffb976' },
@@ -27,4 +27,10 @@ export const ISLES = [
 export const SUBS = [
   { slug: 'us', name: '美國', intro: '想認識美國的風景和地方，從這裡開始。' },
   { slug: 'tang-poetry', name: '唐詩', intro: '一首一首讀唐詩、背唐詩，親子可以一起。' },
+  { slug: 'zhuyin', name: '注音', about: '注音符號練習、注音遊戲和學習單', intro: '認 37 個注音符號、聽發音、練拼音，可以線上玩，也有能印出來寫的。' },
+  { slug: 'idioms', name: '成語', about: '成語故事、成語遊戲和練習題', intro: '看成語故事，再用闖關和對戰把成語記起來。' },
+  { slug: 'elementary-math', name: '國小數學', about: '數學遊戲、圖解和練習題', intro: '加減乘除、分數、看時鐘，國小一到六年級都找得到可以玩、可以練的。' },
+  { slug: 'english-words', name: '英文單字', about: '背英文單字的遊戲和練習', intro: '聽單字、選意思、玩拼字，不用死背也能多記幾個字。' },
+  { slug: 'physics-lab', name: '物理實驗', about: '線上物理實驗和模擬動畫', intro: '單擺、拋體、折射、電路，在畫面上動手調，看結果怎麼變。' },
+  { slug: 'junior-biology', name: '國中生物', about: '互動教材、3D 小島和實驗', intro: '營養、運輸、協調、恆定性，用 3D 小島和實驗把國中生物看懂。' },
 ];
