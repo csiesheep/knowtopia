@@ -15,7 +15,7 @@ export const ISLES = [
   { slug: 'art', name: '美術', about: '畫畫、看畫的站', color: '#dcec9a' },
   { slug: 'code', name: '程式', about: '學寫程式的站', intro: '從認識電腦開始，用積木寫程式，做出自己的遊戲。', color: '#a8b3f8' },
   { slug: 'cooking', name: '料理', about: '學做菜的站', color: '#ffeabb' },
-  { slug: 'health', name: '健康', about: '照顧身體的站', color: '#c0efd9' },
+  { slug: 'health', name: '健康', about: '照顧身體的站', intro: '身體怎麼長大、怎麼照顧，自己先看懂一點。', color: '#c0efd9' },
   { slug: 'sports', name: '運動', about: '動一動、看比賽的站', intro: '動作怎麼做、練到哪裡，先看懂再動。', color: '#f8a58f' },
   { slug: 'money', name: '理財', about: '學存錢、看懂錢的站', color: '#cadcee' },
   { slug: 'taiwanese', name: '台語', about: '學台語的站', intro: '聽發音、練拼音、學聲調，把台語說出來也寫出來。', color: '#ffc99a' },
