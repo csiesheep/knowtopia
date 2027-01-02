@@ -48,7 +48,7 @@ async function run([name, options, fn, start = () => serve({ worker })]) {
   page.on('pageerror', (e) => { if (!/^Transition was aborted because of invalid state\. (ViewTransition opt-in disabled|Page already revealed)$/.test(e.message)) errors.push(e.message); });
   page.on('console', (m) => { if (m.type() === 'error' && !options.expectErrors) errors.push(m.text()); });
   try {
-    await fn({ page, context, site, go: (p) => page.goto(site.url + p), text: (s) => page.locator(s).innerText(), events: async () => { await page.waitForTimeout(450); return site.db.rows('SELECT t, k, ref, dev FROM events'); } });
+    await fn({ page, context, site, go: (p) => page.goto(site.url + p), text: (s) => page.locator(s).innerText(), events: async (least = 0) => { await page.waitForTimeout(450); const rows = () => site.db.rows('SELECT t, k, ref, dev FROM events'); for (let i = 0; least && rows().length < least && i < 100; i++) await page.waitForTimeout(50); return rows(); } });
     assert.deepEqual(errors, [], '頁面有錯誤');
     console.log(`ok     ${name}（${((Date.now() - t0) / 1000).toFixed(1)} 秒）`);
   } catch (e) {
@@ -296,7 +296,7 @@ for (const big of ['', '1']) check(`電腦換島：藏在兩邊的島，換頁�
   await page.evaluate(() => document.querySelector('.shore .many').scrollTo({ left: 0, behavior: 'instant' })); await page.waitForTimeout(200); await page.locator('header a[href="/my/"]').first().click(); await there('**/my/'); clean(await seen(), '選中的島滑到外面，再去別頁');
   if (!big) return;
   // 大島縮成一排：縮好、還沒換頁的時候，排到外面的島已經看不到
-  await go('/'); await page.waitForTimeout(500);
+  await go('/'); await page.waitForFunction((n) => document.querySelectorAll('.ship').length === n, HOME.length); // 島的照片有空才拍，電腦忙的時候要等
   await page.evaluate(() => addEventListener('pagehide', () => { sessionStorage.setItem('ships', JSON.stringify([...document.querySelectorAll('.ship')].filter((x) => !x.hidden).map((x) => { const m = new DOMMatrix(x.style.transform); return [x.innerText || x.textContent, parseFloat(x.style.left) + m.e + parseFloat(x.style.width) * m.a / 2, +(x.style.opacity || 1)]; }))); }));
   await isle('science'); await there('**/tag/science/'); const ships = JSON.parse(await page.evaluate(() => sessionStorage.getItem('ships'))), out = ships.filter(([, x]) => x < 140 || x > 1300);
   assert.equal(ships.length, HOME.length); assert.ok(out.length > 3, '有島排到外面'); assert.ok(out.every(([, , o]) => o < 0.02), `外面的島要看不到 ${JSON.stringify(out)}`);
@@ -511,10 +511,10 @@ check('在 Threads 裡：有提醒，剪貼簿被擋時代碼已選好', { ...PH
   await page.click('[data-tabs] >> text=設定'); await page.click('[data-open=out]'); await page.click('[data-copy]');
   await page.waitForFunction(() => /已經選好/.test(document.querySelector('[data-exported]').textContent));
   assert.equal(await page.evaluate(() => { const c = document.querySelector('[data-code]'); return c.value.slice(c.selectionStart, c.selectionEnd); }), 'KT1:usanp,fortune');
-  assert.equal((await events())[0].ref, 'threads');
+  assert.equal((await events(1))[0].ref, 'threads');
 });
 for (const [from, want] of [['https://www.bing.com/', 'bing'], ['https://tw.search.yahoo.com/', 'yahoo'], ['https://www.google.com.tw/', 'google'], ['https://notbing.com/', 'other']]) check(`從 ${from} 來的記成 ${want}`, PHONE, async ({ page, site, events }) => {
-  await page.goto(site.url + '/tag/zhuyin/', { referer: from }); assert.equal((await events())[0].ref, want);
+  await page.goto(site.url + '/tag/zhuyin/', { referer: from }); assert.equal((await events(1))[0].ref, want);
 });
 check('資料被瀏覽器清掉會補回來，自己刪光的不補', PHONE, async ({ page, go }) => {
   await go('/'); await page.click('[data-save=usanp]'); await page.waitForTimeout(700);
